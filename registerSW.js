@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/cpp-mastery/sw.js', { scope: '/cpp-mastery/' })})}

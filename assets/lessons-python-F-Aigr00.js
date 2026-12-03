@@ -1,0 +1,1183 @@
+const e=[{id:"ch-24",chapterNumber:1,trackId:7,language:"python",title:"Python Basics, Types & Operators",subtitle:"Interpreter, comments/docstrings, dynamic typing, input/print, // vs /, in & bitwise",mentalModel:'Unlike C++ where you declare a fixed box type BEFORE putting a value inside, Python works like sticky notes: `x = 10` sticks the name tag `x` onto an object in memory — you can move the sticky note to `"India"` anytime!',keyTakeaways:["Python is Interpreted (executes line-by-line without an ahead-of-time binary), Dynamically Typed, and runs cleanly in Interactive mode, `.py` scripts, or Google Colab.",'Comments use `#` for single lines and triple quotes `"""..."""` immediately inside functions/modules as documentation strings (Docstrings).','`input()` ALWAYS returns a `str` — wrap with `int(input())` or `float(input())` for math! Use `print(..., sep=" ", end="\\n")` and `"Hi" * 3`.',"Math gotchas: `/` ALWAYS gives float (`23 / 2 == 11.5`), `//` floors toward negative infinity (`-11 // 3 == -4`), `**` is exponent (`2 ** 3 == 8`), and use English keywords `and`, `or`, `not`, `in`."],conceptSteps:[{title:'1. Interpreter, Colab, Comments (#) & Docstrings (""")',analogy:"A C++ compiler translates the whole book before printing; Python acts like a live simultaneous interpreter reading one sentence at a time.",explanation:'Created by Guido van Rossum (first released 1991), Python runs source code line-by-line using an interpreter (great in Google Colab notebooks or `.py` script mode). Syntax errors stop execution immediately when a rule is broken (missing `:`); Runtime errors crash mid-run (dividing by zero). Write `#` for comments and `"""What this function does."""` for Docstrings.',snippet:`def add(a, b):
+    """Return the sum of two values."""
+    # Single-line comment ignored by Python
+    return a + b
+
+print("Python" * 2)      # Repeats string: PythonPython
+print("I", "Love", "Py") # Comma inserts space automatically`,symbolBreakdown:[{symbol:"# comment",meaning:"Single-line comment ignored by Python"},{symbol:'"""Docstring"""',meaning:"Triple-quoted documentation string stored on a function/module"},{symbol:'"ABC" * 3',meaning:'String repetition -> "ABCABCABC"'}],rememberHook:'C++ compiles whole file first; Python interprets line-by-line. `#` = comment, `"""..."""` = docstring.'},{title:"2. Dynamic Typing, Binding, int/float/complex & Strings",analogy:'In C++, variables are welded metal boxes (`int x`). In Python, variables are luggage tags tied to objects — rebinding `a = "India"` just moves the tag!',explanation:"Identifiers use letters, digits, or `_` (never start with a digit, never a keyword like `def`, `elif`, `lambda`, `None`). Python numbers never overflow `int` (arbitrary precision!), use `float` for decimals, and `2 + 3j` (NO space before `j`!) for `complex`. Strings are Unicode sequences supporting negative indexes: `s[-1]` is the LAST letter!",snippet:`a = 100
+b = 90.5
+c = 2 + 3j
+name = "Python"
+
+x = y = z = 10          # Chained assignment
+v1, v2, v3 = 1, 2.5, "Ram" # Multiple assignment
+
+print(type(c), name[0], name[-1]) # <class 'complex'> P n`,symbolBreakdown:[{symbol:"type(x)",meaning:"Reveals the runtime class of the object tagged by x"},{symbol:"s[-1]",meaning:"Negative indexing counts backward from the end (-1 = last char)"},{symbol:"2 + 3j",meaning:"Built-in complex number (note: j, not i, and no space!)"}],rememberHook:"Python `int` has unlimited digits; `s[-1]` always grabs the last character!"},{title:"3. Input/Output Functions & Formatting",analogy:'`input()` hands you text inside a sealed envelope (even if the user typed `42`, Python hands you `"42"`). Open the math value with `int(...)`!',explanation:'Always remember `input()` returns `str`. Adding `"4" + "2"` gives `"42"`, NOT `6`! Wrap it: `age = int(input())`. `print(v1, v2, sep="-", end="!")` customizes the glue (`sep`) and trailing ending (`end`, default newline). Python supports classic `%` formatting (`"%.2f" % val`) and clean f-strings (`f"{val:.2f}"`).',snippet:`# Reading typed input & formatting:
+marks = int("85") # int(input()) converts string to integer
+avg = 87.456
+
+print("A", "B", "C", sep="-", end=" | ")
+print("Avg=%.2f" % avg) # Avg=87.46`,symbolBreakdown:[{symbol:"int(input())",meaning:"Converts typed text into an integer for arithmetic"},{symbol:'sep="..." / end="..."',meaning:"Controls separator between items and character at line end"},{symbol:'"%.2f" % x',meaning:'Formats float to 2 decimal places (or f"{x:.2f}")'}],rememberHook:'`input()` ALWAYS returns text (`str`). Forget `int(...)` and `"5" + "5"` becomes `"55"`!'},{title:"4. Python Operators: // vs /, **, and/or/not, in & Bitwise",analogy:"Single slash `/` is exact decimal pizza sharing; double slash `//` rounds DOWN to the floor below (even on negative numbers, `-11 // 3` floors to `-4`!).",explanation:"Unlike C++, `/` ALWAYS returns a `float` (`23 / 2 == 11.5`), while `//` does floor division (`23 // 2 == 11`, `-11 // 3 == -4`). Power uses `**` (`2 ** 3 == 8`), NOT `^` (`^` is Bitwise XOR just like C++!). Logical operators are words (`and`, `or`, `not`), NOT `&&`/`||`/`!`. Membership operators `in` / `not in` check if an item exists inside a string or collection.",snippet:`print(23 / 2, 23 // 2, -11 // 3) # 11.5 11 -4
+print(2 ** 4, 5 ^ 3)             # 16 6 (power vs XOR!)
+print("am" in "I am working")    # True
+print(ord("A"), (12 << 2))       # 65 48`,symbolBreakdown:[{symbol:"/ vs //",meaning:"/ is true float division; // is floor division (rounds toward -infinity)"},{symbol:"** vs ^",meaning:"** is exponentiation (2**3=8); ^ is Bitwise XOR!"},{symbol:"in / not in",meaning:"Tests membership inside a string, list, tuple, set, or dict"},{symbol:"ord(ch)",meaning:'Returns integer Unicode/ASCII code point (e.g. ord("A") == 65)'}],rememberHook:"In Python: `^` is XOR (NOT power — use `**`!), and `-11 // 3` floors DOWN to `-4`!"}],memoryHooks:[{question:"What is the difference between `23 / 2`, `23 // 2`, and `-11 // 3` in Python?",answer:"`23 / 2 = 11.5` (float), `23 // 2 = 11` (floor), `-11 // 3 = -4` (floors toward -infinity, NOT -3!)."},{question:'What does `"5" * 3` produce vs `int("5") * 3`?',answer:'`"5" * 3` repeats the string `"555"`; `int("5") * 3` multiplies numerically to `15`.'},{question:"Why does `2 ^ 3` evaluate to `1` instead of `8` in Python?",answer:"`^` is Bitwise XOR (`010 ^ 011 = 001`), NOT power! Exponentiation uses `2 ** 3 == 8`."}],predictBeforeRun:{prompt:"Look closely at this beginner bug. What happens when the user types `5` and `3` into `input()` without `int(...)`?",brokenCode:`a = input()
+b = input()
+print(a + b) # Expects 8, what does it print?!`,fixedCode:`a = int(input())
+b = int(input())
+print(a + b)`,options:["8",'"53" (string concatenation because input() always returns str!)',"TypeError crash","5.3"],correctIndex:1,explanation:'`input()` ALWAYS returns a `str`. The `+` operator joins strings (`"5" + "3" -> "53"`). Wrap with `int(input())` before doing math!'},visualizerSteps:[{step:1,line:1,caption:"`x = 10` creates an `int(10)` object on the Heap and binds name `x` to it.",codeExcerpt:"x = 10; y = x",cells:[{id:"nx",name:"x (name ref)",type:"ref",value:"-> Heap 0x5010",address:"Frame",region:"stack",pointsTo:"h10"},{id:"ny",name:"y (name ref)",type:"ref",value:"-> Heap 0x5010",address:"Frame",region:"stack",pointsTo:"h10"},{id:"h10",name:"int object",type:"int",value:"10",address:"0x5010",region:"heap",note:"Shared immutable object"}]},{step:2,line:2,caption:'Rebinding `x = "Py"` moves ONLY `x`’s tag to a new `str` object — `y` stays pointing to `10`!',codeExcerpt:'x = "Py"',cells:[{id:"nx",name:"x (name ref)",type:"ref",value:"-> Heap 0x5080",address:"Frame",region:"stack",pointsTo:"hpy"},{id:"ny",name:"y (name ref)",type:"ref",value:"-> Heap 0x5010",address:"Frame",region:"stack",pointsTo:"h10"},{id:"h10",name:"int object",type:"int",value:"10",address:"0x5010",region:"heap"},{id:"hpy",name:"str object",type:"str",value:'"Py"',address:"0x5080",region:"heap",note:"Dynamic typing swapped the tag target!"}]}],parsons:{prompt:"Order the lines to read two integers `a`, `b`, print exact `/` ratio (`%.2f`), floor division `//`, and power `**`:",lines:["a = int(input())","b = int(input())",'print("%.2f" % (a / b), a // b, a ** 2)'],correctOrder:[0,1,2],hint:"Convert both inputs to int first, then compute /, //, and **."},challenge:{title:"Python Lab 1: Input, Division, Power & Membership",prompt:'Read three lines from stdin: integer `a`, integer `b` (`b != 0`), and a text word `w`. On line 1 print `a / b` rounded to 2 decimal places (`"%.2f" % (a / b)`), `a // b`, and `a ** 2` separated by spaces. On line 2 print `True` or `False` for `"py" in w.lower()` followed by a space and `ord(w[0])`.',starterFiles:{"main.py":`a = int(input())
+b = int(input())
+w = input().strip()
+
+# TODO: line 1 -> a/b (2 decimals), a//b, a**2
+# TODO: line 2 -> ("py" in w.lower()) and ord(w[0])
+`},solutionCode:`a = int(input())
+b = int(input())
+w = input().strip()
+
+print("%.2f" % (a / b), a // b, a ** 2)
+print("py" in w.lower(), ord(w[0]))
+`,testCases:[{id:"t1",tier:"basic",label:"Positive floor + contains py",stdin:`23
+2
+Python
+`,expectedStdout:`11.50 11 529
+True 80`},{id:"t2",tier:"edge",label:"Negative floor division (-11 // 3)",stdin:`-11
+3
+Code
+`,expectedStdout:`-3.67 -4 121
+False 67`},{id:"t3",tier:"stress",label:"Negative power + lowercase",stdin:`-4
+2
+py
+`,expectedStdout:`-2.00 -2 16
+True 112`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Python Syntax & Operator Traps",context:"Select ALL lines that fail or do the wrong math in Python 3.",lines:["1_score = 95","c = 2 + 3 j","power_val = 2 ^ 3",'msg = "Hello" + 5','ok = "a" in "cat"'],acceptedLines:[0,1,2,3],explanation:"Line 1 starts identifier with a digit (`1_score`); Line 2 puts a space between `3` and `j` in complex literal (`2 + 3j`); Line 3 uses XOR `^` instead of `**`; Line 4 adds `str + int` (TypeError—use `str(5)`!). Only Line 5 is valid.",fixSnippet:`score_1 = 95
+c = 2 + 3j
+power_val = 2 ** 3
+msg = "Hello" + str(5)
+ok = "a" in "cat"`,bugTag:"python-logic"},feynman:{question:"Contrast a Compiler vs an Interpreter (like C++ vs Python), and explain why `input()` needs `int(...)` and how `/` differs from `//`.",rubricKeywords:["interpreter","line","string","int","float","floor"],sampleChecklist:["Compiler translates the whole program first; Interpreter executes statement-by-statement.","input() returns str, so arithmetic requires int() or float() conversion.","/ returns a float, whereas // floors toward negative infinity."]},drawers:{oaPatterns:["PPS Unit 4 MCQ Favorite: `-11 // 3 == -4` (NOT `-3`!), because Python floors toward `-infinity`.","PPS Exam Question: Compiler vs Interpreter table + Docstring vs `#` comment rules."],underTheHood:["This app executes your code natively inside WebAssembly CPython 3.12 (Pyodide) with zero server calls."]}},{id:"ch-25",chapterNumber:2,trackId:7,language:"python",title:"Control Flow, Strings, Lists, Sets & Dicts",subtitle:"Indentation if/elif, for/while else:, slicing, tuples (1,), unique sets & dictionaries",mentalModel:"Think of Python’s 4 containers like organizing tools: List `[ ]` = editable shelf in order; Tuple `( )` = laminated sealed menu; Set `{1, 2}` = unique badge bin (no duplicates!); Dictionary `{k: v}` = fast phonebook lookup by unique key!",keyTakeaways:["Python uses INDENTATION (4 spaces) + colons `:` instead of `{ }` braces. `else` on `for`/`while` runs ONLY if the loop finished normally without `break`!","`slice[start:stop:step]`: `stop` is excluded (`a[1:4]` gives indices 1, 2, 3), and `a[::-1]` reverses a string or list cleanly.","List `[]` is Mutable (can change); Tuple `()` is Immutable (write-protected, single item needs a comma `(1,)`, valid dict key!).","Set `{...}` stores UNIQUE immutable items (`set()` for empty set, because `{}` creates an empty Dict!). `.discard()` avoids KeyError; `.remove()` raises KeyError if missing."],conceptSteps:[{title:"1. if/elif/else, Indentation & Loop-else",analogy:"Instead of `{ }` braces, Python draws invisible fence walls using indentation — move one tab left, and you stepped outside the `if` or loop!",explanation:'Check ranges with `if ... elif ... else:`. Truthiness treats `0`, `""`, `[]`, `{}`, `None`, and `False` as false. Loop through ranges with `for i in range(start, stop, step):` (`stop` excluded!). Uniquely in Python, a `for` or `while` can have an `else:` block that runs ONLY when NO `break` fired (super clean for search loops!). Use `pass` as an empty placeholder.',snippet:`nums = [4, 7, 9]
+for x in nums:
+    if x == 5:
+        print("Found 5")
+        break
+else:
+    print("No Break: 5 missing") # Runs because break never happened!`,symbolBreakdown:[{symbol:"elif",meaning:'Short for "else if" in Python condition chains'},{symbol:"range(1, 6)",meaning:"Generates 1, 2, 3, 4, 5 (stops BEFORE 6!)"},{symbol:"for ... else:",meaning:"Runs ONLY if loop finished naturally without hitting break"}],rememberHook:'Loop `else:` = "NO-BREAK clause" — it runs ONLY if `break` was skipped!'},{title:"2. Strings & Mutable Lists + Slicing [start:stop:step]",analogy:"Slicing `[start:stop:step]` cuts a ribbon between scissors marks `start` and `stop` (never including `stop`). Writing `b = a` only ties another string to the SAME balloon (`a.copy()` buys a new balloon)!",explanation:'Lists `[10, "India", 3.5]` can mix types, grow/shrink (`.append()`, `.pop()`), and slice (`a[1:4]`, `a[::-1]` reverses, `a[-3:]` last 3). Built-ins: `len`, `sum`, `min`, `max`, `sorted` (returns a NEW sorted list without altering original), `enumerate`, `all`, `any`. Warning: `b = a` aliases the SAME list — mutating `b[0]` mutates `a[0]`! Use `b = a.copy()` or `b = a[:]`.',snippet:`a = [9, 8, 7, 6, 5, 4]
+print(a[0:3], a[::-1]) # [9, 8, 7]  [4, 5, 6, 7, 8, 9]
+
+orig = [5, 1, 9]
+s_copy = sorted(orig)  # orig stays [5, 1, 9]!
+alias = orig
+clone = orig.copy()
+print(s_copy, clone)`,symbolBreakdown:[{symbol:"a[start:stop:step]",meaning:"Slice from start up to stop-1 stepping by step"},{symbol:"sorted(lst)",meaning:"Returns a new sorted list while keeping lst unchanged"},{symbol:"a.copy() vs b = a",meaning:"copy() makes an independent shallow clone; = shares the same list"}],rememberHook:"`sorted(a)` leaves `a` untouched. Slice `a[start:stop]` stops ONE BEFORE `stop`!"},{title:"3. Immutable Tuples () & the Single-Item (1,) Trap",analogy:"A List is a whiteboard you can erase; a Tuple is printed under laminated plastic — faster, write-protected, and allowed as a Dictionary key!",explanation:"Tuples use parentheses `t = (10, 20, 30)`. Once created, you cannot add or reassign elements (`t[0] = 9` -> TypeError). CRITICAL: a 1-element tuple MUST end with a comma `t1 = (5,)` — without the comma, `(5)` is just the integer `5`! If a tuple contains a mutable list `t = (1, [4, 5])`, the inner list items can still change (`t[1][0] = 42`).",snippet:`not_a_tuple = (5)
+real_tuple = (5,)
+print(type(not_a_tuple), type(real_tuple)) # <class 'int'> <class 'tuple'>
+
+t = (1, 2, [4, 5])
+t[2][0] = 42 # Valid because t[2] is a mutable list!
+print(t)`,symbolBreakdown:[{symbol:"(x,)",meaning:"Single-element tuple MUST include trailing comma"},{symbol:"list() / tuple()",meaning:"Convert cleanly back and forth between mutable list and tuple"}],rememberHook:"Empty? `()`. One item? `(x,)` with trailing comma! Tuple = immutable -> safe Dict key!"},{title:"4. Unique Sets & Key-Value Dictionaries",analogy:"A Set is a bouncer who drops duplicates at the door; a Dictionary is a coat check giving each unique ticket (`key`) its matching coat (`value`).",explanation:'Create an empty set with `set()` (NOT `{}` — `{}` is an empty `dict`!). Sets eliminate duplicates, disallow mutable items (`list`), and support `.add()`, `.discard(x)` (no crash if missing) vs `.remove(x)` (crashes if missing), `s1 | s2` (union), `s1 & s2` (intersection), `issubset`/`isdisjoint`, and `frozenset` (completely immutable set). Dictionaries `d = {"day1": 420}` require immutable unique keys (`str`, `int`, `tuple`), with `.get(k)` and `.pop(k)`.',snippet:`s = {1, 2, 2, 3}
+s.discard(99)          # Safe: no error even though 99 absent
+empty_set = set()      # NEVER {} (that's dict!)
+
+d = {"A": 90, "B": 80}
+d["C"] = 95            # Insert or update
+print(sorted(s), d.get("Z", -1)) # [1, 2, 3] -1`,symbolBreakdown:[{symbol:"set() vs {}",meaning:"set() creates empty set; {} creates empty dictionary!"},{symbol:"discard vs remove",meaning:"discard(x) ignores missing items; remove(x) raises KeyError"},{symbol:"d.get(k, default)",meaning:"Safe lookup returning default instead of crashing with KeyError"}],rememberHook:"`{}` is a DICT! Use `set()` for empty set. `discard()` never crashes on missing items!"}],memoryHooks:[{question:"What creates an empty Set vs an empty Dictionary in Python?",answer:"`set()` creates an empty Set; `{}` creates an empty Dictionary!"},{question:"Why does `(10)` have type `int` while `(10,)` has type `tuple`?",answer:"Python needs the trailing comma `,` inside single-element parentheses to distinguish a 1-item tuple from grouping parentheses."},{question:"What is the difference between `s.discard(x)` and `s.remove(x)` on a Set?",answer:"Both remove `x` if present; if `x` is missing, `discard(x)` does nothing while `remove(x)` raises a `KeyError`."}],predictBeforeRun:{prompt:"Trace `for-else` AND list aliasing (`b = a`): what gets printed?",brokenCode:`a = [1, 2, 3]
+b = a
+b[0] = 99
+for x in a:
+    if x == 50:
+        break
+else:
+    print("A:", a[0], "LoopDone")`,fixedCode:`a = [1, 2, 3]
+b = a.copy() # Separate copy so edits to b leave a intact!
+b[0] = 99
+print("A:", a[0], "B:", b[0])`,options:["Nothing prints because else is skipped","A: 99 LoopDone (b modified shared list a, and break never fired so else ran!)","A: 1 LoopDone","SyntaxError on for-else"],correctIndex:1,explanation:"`b = a` binds both names to the SAME list object (`a[0]` becomes `99`). And since `50` was never found, `break` never ran — triggering the `else:` block!"},visualizerSteps:[{step:1,line:1,caption:"`a = [1, 2, 3]; b = a` ties TWO labels to ONE mutable Heap list.",codeExcerpt:`a = [1, 2, 3]
+b = a`,cells:[{id:"va",name:"a",type:"ref",value:"-> List @ 0x6100",address:"Frame",region:"stack",pointsTo:"hlst"},{id:"vb",name:"b",type:"ref",value:"-> List @ 0x6100",address:"Frame",region:"stack",pointsTo:"hlst"},{id:"hlst",name:"list object",type:"list",value:"[1, 2, 3]",address:"0x6100",region:"heap",note:"Mutating through b hits a too!"}]},{step:2,line:3,caption:"After `c = a.copy()`, `c` gets its OWN independent list on the Heap.",codeExcerpt:"b[0] = 99; c = a.copy(); c[0] = 7",cells:[{id:"va",name:"a",type:"ref",value:"-> 0x6100",address:"Frame",region:"stack",pointsTo:"hlst"},{id:"vb",name:"b",type:"ref",value:"-> 0x6100",address:"Frame",region:"stack",pointsTo:"hlst"},{id:"vc",name:"c",type:"ref",value:"-> 0x6240",address:"Frame",region:"stack",pointsTo:"hc"},{id:"hlst",name:"shared list",type:"list",value:"[99, 2, 3]",address:"0x6100",region:"heap"},{id:"hc",name:"copied list",type:"list",value:"[7, 2, 3]",address:"0x6240",region:"heap",note:"Independent shallow copy"}]}],parsons:{prompt:"Order the lines to parse comma-separated words into a deduplicated sorted list and count vowels in each word:",lines:['words = input().strip().split(",")',"unique_sorted = sorted(set(words))","counts = {}","for w in unique_sorted:","    counts[w] = len(w)","print(unique_sorted)"],correctOrder:[0,1,2,3,4,5],hint:"Split string on comma -> deduplicate with set() + sorted() -> build dict in loop -> print."},challenge:{title:"Python Lab 2: List Slice, Set Union & Word-Length Dictionary",prompt:'Read 3 lines from stdin:\nLine 1: comma-separated integers (e.g. `4,1,2,2,9`).\nLine 2: comma-separated integers for a second set (e.g. `2,5`).\nLine 3: comma-separated unique keys + lookup key separated by `|`? Even simpler: comma-separated `k:v` pairs like `a:10,b:20` AND on line 4 a lookup key `k`.\nPrint:\n- Line 1: reversed slice of list 1 (`lst1[::-1]`)\n- Line 2: sorted union of set1 | set2 (`sorted(set1 | set2)`)\n- Line 3: `d.get(k, "MISSING")`',starterFiles:{"main.py":`lst1 = [int(x) for x in input().strip().split(",")]
+lst2 = [int(x) for x in input().strip().split(",")]
+pairs = input().strip().split(",")
+lookup = input().strip()
+
+# TODO: build set1, set2, dictionary d, then print the 3 outputs
+`},solutionCode:`lst1 = [int(x) for x in input().strip().split(",")]
+lst2 = [int(x) for x in input().strip().split(",")]
+pairs = input().strip().split(",")
+lookup = input().strip()
+
+set1 = set(lst1)
+set2 = set(lst2)
+d = {}
+for p in pairs:
+    k, v = p.split(":")
+    d[k] = int(v)
+
+print(lst1[::-1])
+print(sorted(set1 | set2))
+print(d.get(lookup, "MISSING"))
+`,testCases:[{id:"t1",tier:"basic",label:"Reverse + Set union + Found key",stdin:`4,1,2,2,9
+2,5
+a:10,b:20
+b
+`,expectedStdout:`[9, 2, 2, 1, 4]
+[1, 2, 4, 5, 9]
+20`},{id:"t2",tier:"edge",label:"Missing dict key",stdin:`7,7
+7
+red:1
+blue
+`,expectedStdout:`[7, 7]
+[7]
+MISSING`},{id:"t3",tier:"stress",label:"Disjoint sets + negative ints",stdin:`-3,0,5
+10,2
+x:99,y:-1
+y
+`,expectedStdout:`[5, 0, -3]
+[-3, 0, 2, 5, 10]
+-1`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Python Collection & Tuple/Set Traps",context:"Select ALL lines that crash with a TypeError/KeyError or fail to create what the comment expects.",lines:["empty = {} # intends to create an empty set","single = (42) # intends to create a 1-item tuple","bad_set = {[1, 2], [3, 4]}","tup = (10, 20)","tup[0] = 99",'ok_dict = {(1, 2): "origin"}'],acceptedLines:[0,1,2,4],explanation:"Line 1 creates an empty dict `{}` instead of `set()`; Line 2 creates an `int` `(42)` instead of `(42,)`; Line 3 puts unhashable mutable lists inside a set (`TypeError`); Line 5 tries to mutate an immutable tuple (`TypeError`). Line 6 is valid because tuples can be dict keys!",fixSnippet:`empty = set()
+single = (42,)
+good_set = {(1, 2), (3, 4)}
+tup = (10, 20)
+ok_dict = {(1, 2): "origin"}`,bugTag:"python-logic"},feynman:{question:"Compare List, Tuple, Set, and Dictionary (mutability, ordering, duplicates, and valid keys/elements), and explain Python’s loop `else:` clause.",rubricKeywords:["mutable","immutable","unique","duplicate","key","break"],sampleChecklist:["List [] is ordered & mutable; Tuple () is ordered & immutable.","Set {} stores unique immutable items; Dict {k:v} maps unique immutable keys to values.","for/while else: runs only when the loop completes normally without break."]},drawers:{oaPatterns:["Classic PPS Exam Comparison: List vs Tuple vs Set vs Dictionary table.",'Why can a Tuple be a Dictionary key (`{(1, 2): "ok"}`) while a List cannot (`{[1, 2]: "err"}`)? Lists are mutable (unhashable)!'],underTheHood:["Python Sets and Dictionaries use O(1) hash tables underneath — which is why `x in my_set` is nearly instant compared to O(N) scanning a list!"]}},{id:"ch-26",chapterNumber:3,trackId:7,language:"python",title:"NumPy Arrays, Slicing & Statistics",subtitle:"ndarray vs list, shape/ndim/dtype/astype, slice views, vectorization, percentile & variance",mentalModel:"A Python list is a chain of pointers scattered across RAM (each item wearing a heavy type-label jacket); a NumPy `ndarray` packs identical items shoulder-to-shoulder in one flat block so math happens at C-speed without `for` loops!",keyTakeaways:["NumPy arrays (`import numpy as np`) store **homogeneous** data in contiguous RAM -> **vectorization** computes `arr * 2` or `arr ** 0.5` across millions of values with zero Python loops.","Inspect shape & type with `.ndim` (dimensions), `.shape` (rows, cols tuple), `.dtype` (element type), and convert safely with `.astype(np.int32)` or `.astype(float)`.","**CRITICAL VIEW TRAP:** Unlike Python lists where `s = a[1:3]` creates a copy, NumPy slices are **VIEWS** sharing the SAME memory — changing `s[0] = 99` mutates the original `arr` unless you write `.copy()`!","Descriptive Stats: `np.percentile(arr, q)` uses `q` in `[0, 100]` (`np.quantile` uses `[0, 1]`), `iqr = p75 - p25`, and variance `np.var(a)` computes mean of squared deviations (`ddof=0`)."],conceptSteps:[{title:"1. Python List vs NumPy ndarray & Creation Functions",analogy:"A Python list is 1,000 individual gift-wrapped boxes with address tags; a NumPy array is an egg carton storing identical raw numbers side-by-side.",explanation:"Create `ndarray`s using `np.array(...)`, `np.asarray(...)` (avoids copying if already ndarray), `np.arange(start, stop, step)`, `np.zeros((r, c))`, `np.ones((r, c))`, `np.zeros_like(a)`, and `np.ones_like(a)`. Vectorized math operates element-by-element (`arr * arr`, `1 / arr`, `arr ** 0.5`) — 10x to 100x faster than Python `for` loops!",snippet:`import numpy as np
+
+a = np.array([1.0, 4.0, 9.0])
+m = np.array([[1, 2, 3], [4, 5, 6]])
+print(m.ndim, m.shape, m.dtype) # 2 (2, 3) int64
+print(np.sqrt(a))               # [1. 2. 3.] vectorized!`,symbolBreakdown:[{symbol:".ndim / .shape",meaning:"Number of axes (2 for matrix) and tuple of axis lengths ((rows, cols))"},{symbol:".dtype",meaning:"Single uniform element type (e.g., int64, float64)"},{symbol:".astype(np.int32)",meaning:"Returns converted array (float -> int truncates decimals!)"}],rememberHook:"Uniform box (`dtype`) + Contiguous RAM = Vectorized math at C speed with NO `for` loop!"},{title:"2. Indexing, 2D Slicing & The Critical Slice-View Rule",analogy:"A Python list slice prints a photocopy; a NumPy array slice cuts a live skylight window right into the original array — paint through the window and you paint the original wall!",explanation:"NumPy supports 1D (`arr[2:7:2]` or `slice(2, 7, 2)`) and 2D slicing (`arr2d[row_slice, col_slice]`). Broadcasting fills slices: `arr[5:8] = 12`. To grab the last column as a 2D column vector (from your Unit 5 slide activity!), write `arr2d[:, -1:]`. To avoid accidental edits to the original array, call `arr[1:3].copy()`!",snippet:`import numpy as np
+
+arr = np.arange(6)        # [0 1 2 3 4 5]
+sub = arr[2:4]            # VIEW (not a copy!)
+sub[0] = 999
+print(arr)                # [0 1 999 3 4 5] -> ORIGINAL CHANGED!
+
+mat = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+print(mat[:, -1:])        # Last column [[3], [6], [9]]`,symbolBreakdown:[{symbol:"mat[r_slice, c_slice]",meaning:"Comma separates row slice from column slice in 2D arrays"},{symbol:"sub = arr[2:4]",meaning:"View sharing RAM with arr! Use .copy() for an independent copy"},{symbol:"mat[:, -1:]",meaning:"All rows `:`, last column kept 2D `-1:`"}],rememberHook:"Python list slice = COPY. NumPy slice = LIVE VIEW into original RAM (`.copy()` to detach)!"},{title:"3. Type Casting with .astype() & Vectorized Scalars",analogy:"Think of `.astype()` like pouring water (`float64`) into integer ice-cube trays (`np.int32`) — decimals get chopped off cleanly.",explanation:"Calling `arr.astype(np.int32)` truncates floats toward zero (`3.7 -> 3`, `-2.6 -> -2`). You can also parse string arrays into numbers with `str_arr.astype(float)`. Remember: `.astype()` ALWAYS creates a new array copy rather than editing in place.",snippet:`import numpy as np
+
+nums = np.array([3.7, -1.2, -2.6])
+print(nums.astype(np.int32)) # [3 -1 -2] truncated
+
+s = np.array(["1.25", "-9.5", "42"])
+print(s.astype(float))       # [ 1.25 -9.5  42.  ]`,symbolBreakdown:[{symbol:"arr.astype(dtype)",meaning:"Casts all elements to a new array with target dtype"}],rememberHook:"`.astype()` returns a brand-new casted array; floats truncate toward zero (`-2.6 -> -2`)."},{title:"4. Descriptive Statistics: Mean, Percentile, IQR & Variance",analogy:"Mean & Median find the center of your exam scores; Percentile, IQR (`p75 - p25`), and Variance tell you how widely scores spread out!",explanation:"NumPy calculates whole-array or axis-wise stats in one call (`axis=0` works down each column; `axis=1` works across each row!). `np.percentile(a, q)` takes `q` from `0` to `100` (`np.percentile(a, 50)` == median!), whereas `np.quantile(a, q)` takes `0.0` to `1.0` (`0.5`). `np.var(a)` computes $\\sigma^2 = \\frac{\\sum (x_i - \\mu)^2}{N}$ (`ddof=0` default).",snippet:`import numpy as np
+
+data = np.array([2, 4, 4, 4, 5, 5, 7, 9])
+p25 = np.percentile(data, 25)
+p75 = np.percentile(data, 75)
+print("Med:", np.median(data), "IQR:", p75 - p25, "Var:", np.var(data))`,symbolBreakdown:[{symbol:"np.percentile(a, 75)",meaning:"75th percentile (q in 0..100); quantile uses 0..1"},{symbol:"axis=0 vs axis=1",meaning:"0 = collapse down rows (per column); 1 = collapse across columns (per row)"},{symbol:"np.var(a)",meaning:"Population variance by default (ddof=0); pass ddof=1 for sample variance"}],rememberHook:"Axis rule: `axis=0` goes DOWN columns (v); `axis=1` goes ACROSS rows (->)."}],memoryHooks:[{question:"Why are NumPy arrays 10x–100x faster than Python lists for math?",answer:"NumPy stores uniform-type elements in one contiguous C-style RAM block, avoiding per-element Python object/pointer indirection and enabling vectorized math."},{question:"If `s = arr[1:4]` on a NumPy array and you run `s[0] = 999`, what happens to `arr[1]`?",answer:"`arr[1]` ALSO becomes `999` because NumPy slicing returns a View, not a copy!"},{question:"In `np.percentile(mat, 50, axis=0)`, does `axis=0` summarize each row or each column?",answer:"`axis=0` summarizes down each COLUMN; `axis=1` summarizes across each ROW."}],predictBeforeRun:{prompt:"Predict what `print(arr)` outputs after modifying `slice_view` in NumPy!",brokenCode:`import numpy as np
+arr = np.arange(5)      # [0, 1, 2, 3, 4]
+slice_view = arr[1:4]   # [1, 2, 3]
+slice_view[:] = 77
+print(arr)`,fixedCode:`import numpy as np
+arr = np.arange(5)
+safe_copy = arr[1:4].copy()
+safe_copy[:] = 77
+print(arr) # Original stays [0 1 2 3 4]!`,options:["[0 1 2 3 4] (unchanged, just like Python lists)","[0 77 77 77 4] (NumPy slices are live Views into original memory!)","[77 77 77]","TypeError: slices cannot be assigned scalars"],correctIndex:1,explanation:"Unlike Python lists, NumPy basic slicing returns a **View** sharing the exact same buffer! Assigning scalar `77` broadcasts across indices 1, 2, 3 in `arr`."},visualizerSteps:[{step:1,line:2,caption:"`arr = np.arange(5)` allocates one flat contiguous buffer `[0, 1, 2, 3, 4]` on the Heap.",codeExcerpt:"arr = np.arange(5)",cells:[{id:"varr",name:"arr",type:"ndarray(5,)",value:"-> Buffer 0x8000",address:"Frame",region:"stack",pointsTo:"buf"},{id:"buf",name:"C Buffer [0..4]",type:"int64[5]",value:"[0, 1, 2, 3, 4]",address:"0x8000",region:"heap",note:"Contiguous homogeneous block!"}]},{step:2,line:3,caption:"`s = arr[1:4]` points INSIDE the SAME buffer at offset +8 bytes (`0x8008`) — ZERO copy created!",codeExcerpt:"s = arr[1:4]; s[:] = 77",cells:[{id:"varr",name:"arr",type:"ndarray(5,)",value:"-> 0x8000",address:"Frame",region:"stack",pointsTo:"buf2"},{id:"vs",name:"s (slice View)",type:"ndarray(3,)",value:"-> 0x8008 (shared!)",address:"Frame",region:"stack",pointsTo:"buf2"},{id:"buf2",name:"Shared Buffer",type:"int64[5]",value:"[0, 77, 77, 77, 4]",address:"0x8000",region:"heap",note:"Write through view updated indices 1..3"}]}],parsons:{prompt:"Order the lines to create a `3x3` NumPy array, slice the last 2 elements of the middle row, and print the variance of the whole array:",lines:["import numpy as np","arr2d = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])","mid_tail = arr2d[1, 1:]","print(mid_tail)",'print("%.2f" % np.var(arr2d))'],correctOrder:[0,1,2,3,4],hint:"import numpy as np -> create 3x3 array -> slice row index 1 cols 1: -> print slice -> print variance."},challenge:{title:"Python Lab 3: NumPy 2D Slicing & Descriptive Stats",prompt:'Read two integers `r` and `c`, followed by `r` space-separated lines of `c` integers each.\nBuild a 2D `np.array` `mat` (dtype `int`). Print:\n- Line 1: `"shape=" + str(mat.shape)`\n- Line 2: the last row sliced (`mat[-1, :].tolist()` or `list(mat[-1, :])`)\n- Line 3: column-wise means rounded to 2 decimals formatted cleanly (`" ".join("%.2f" % x for x in np.mean(mat, axis=0))`)\n- Line 4: `"p50=%.2f var=%.2f" % (np.percentile(mat, 50), np.var(mat))`',starterFiles:{"main.py":`import numpy as np
+
+r = int(input())
+c = int(input())
+rows = []
+for _ in range(r):
+    rows.append([int(x) for x in input().split()])
+
+mat = np.array(rows)
+# TODO: print shape, last row list, axis=0 column means, and overall p50 + var
+`},solutionCode:`import numpy as np
+
+r = int(input())
+c = int(input())
+rows = []
+for _ in range(r):
+    rows.append([int(x) for x in input().split()])
+
+mat = np.array(rows)
+print("shape=" + str(mat.shape))
+print(mat[-1, :].tolist())
+print(" ".join("%.2f" % x for x in np.mean(mat, axis=0)))
+print("p50=%.2f var=%.2f" % (np.percentile(mat, 50), np.var(mat)))
+`,testCases:[{id:"t1",tier:"basic",label:"2x3 matrix from Unit 5",stdin:`2
+3
+1 2 3
+4 5 6
+`,expectedStdout:`shape=(2, 3)
+[4, 5, 6]
+2.50 3.50 4.50
+p50=3.50 var=2.92`},{id:"t2",tier:"edge",label:"Uniform 2x2 matrix",stdin:`2
+2
+5 5
+5 5
+`,expectedStdout:`shape=(2, 2)
+[5, 5]
+5.00 5.00
+p50=5.00 var=0.00`},{id:"t3",tier:"stress",label:"3x2 negative & positive",stdin:`3
+2
+2 4
+4 4
+5 5
+`,expectedStdout:`shape=(3, 2)
+[5, 5]
+3.67 4.33
+p50=4.00 var=1.00`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot NumPy Axis & Slice-View Mistakes",context:"Select ALL lines that cause unintended mutation or Type/Axis mistakes.",lines:["import numpy as np","a = np.array([10, 20, 30, 40])","b = a[1:3]","b[0] = 999 # developer assumes a[1] stays 20!","m = np.array([[1, 2], [3, 4]])","col_means = np.mean(m, axis=2)"],acceptedLines:[3,5],explanation:"Line 4 mutates `a[1]` to `999` because `b = a[1:3]` is a View (should use `b = a[1:3].copy()`). Line 6 crashes with `AxisError: axis 2 is out of bounds for array of dimension 2` (`m` only has `axis=0` and `axis=1`).",fixSnippet:`import numpy as np
+a = np.array([10, 20, 30, 40])
+b = a[1:3].copy()
+b[0] = 999 # a stays intact!
+m = np.array([[1, 2], [3, 4]])
+col_means = np.mean(m, axis=0)`,bugTag:"python-logic"},feynman:{question:"Explain why NumPy `ndarray` beats Python lists on large numerical datasets, why NumPy slices can mutate the original array, and what `axis=0` vs `axis=1` means.",rubricKeywords:["homogeneous","contiguous","view","copy","column","row"],sampleChecklist:["ndarray packs uniform dtype items contiguously in RAM for vectorized C-speed ops.","Slicing a NumPy array returns a View sharing memory unless .copy() is called.","axis=0 computes down each column; axis=1 computes across each row."]},drawers:{oaPatterns:["Slide Activity: Given `arr2d = np.array([[1,2,3],[4,5,6],[7,8,9]])`, last column as 2D is `arr2d[:, -1:]` -> `[[3],[6],[9]]`; last 2 elements of middle row is `arr2d[1, 1:]` -> `[5, 6]`.","Remember: `np.percentile(arr, 75)` == `np.quantile(arr, 0.75)`."],underTheHood:["Pyodide loads compiled WebAssembly wheels for `numpy` right into your browser RAM on first import — zero backend server needed."]}},{id:"ch-27",chapterNumber:4,trackId:7,language:"python",title:"Pandas Series, DataFrames, Query & Apply",subtitle:"Series & DataFrame, loc/iloc, isnull/notnull, query(), apply(axis=0 vs 1) & NumPy vs Pandas",mentalModel:"Think of a spreadsheet in Excel: one named column is a **Pandas Series**, and the whole sheet with labeled rows & columns (possibly mixing text names and float ages!) is a **Pandas DataFrame**.",keyTakeaways:["Pandas builds on NumPy for **tabular/labeled data**: `Series` = 1D column with index labels; `DataFrame` = 2D table of rows and columns.",'Select columns via `df["Age"]` or `df[["Name", "Age"]]`; select rows via `.loc[label]` (by row label!) vs `.iloc[pos]` (by integer index `0, 1, ...`).','Inspect missing `np.nan` gaps with `df.isnull()` / `df.notnull()`. Filter rows cleanly with `df.query("age > 35")`.',"`df.apply(fn, axis=0)` passes each **column** (down index); `df.apply(fn, axis=1)` passes each **row** (across columns)! Pandas shines on heterogeneous tables; NumPy shines on pure numeric matrix math."],conceptSteps:[{title:"1. Series & DataFrame Creation (with Named Indexes)",analogy:"A `Series` is like a single column sticky-noted with row labels (`day1 -> 420`); a `DataFrame` glues multiple columns together into a full Excel table.",explanation:'Build a `Series` from a list (`pd.Series([1, 7, 2], index=["x", "y", "z"])`) or dictionary (`pd.Series({"day1": 420, "day2": 380})`). Build a `DataFrame` from a dictionary of equal-length lists (`pd.DataFrame(data)`), a list of lists, or `pd.read_csv("file.csv")`. Pass `index=[...]` to name your rows.',snippet:`import pandas as pd
+
+cal = pd.Series([420, 380], index=["day1", "day2"])
+df = pd.DataFrame({
+    "name": ["Sally", "Mary", "John"],
+    "age": [50, 40, 30]
+}, index=["r1", "r2", "r3"])
+
+print(cal["day2"], df["age"].tolist()) # 380 [50, 40, 30]`,symbolBreakdown:[{symbol:"pd.Series(list, index=...)",meaning:"1D labeled array like one table column"},{symbol:"pd.DataFrame(dict)",meaning:"2D table where dict keys become column headers"},{symbol:"pd.read_csv(path)",meaning:"Reads CSV file directly into a DataFrame"}],rememberHook:"Series = 1 Column (`dict` keys = row index). DataFrame = Full Table (`dict` keys = column names)!"},{title:"2. Selecting Columns, .loc[] vs .iloc[], and isnull()",analogy:'`.loc["day2"]` asks the librarian by **NAME label**; `.iloc[1]` asks by **shelf NUMBER** (`i` = integer position)!',explanation:'Select one column as a Series with `df["age"]`, or multiple columns as a smaller DataFrame with double brackets `df[["name", "age"]]`. Use `df.loc["r2"]` for row labels (or a list `df.loc[["r1", "r2"]]`), and `df.iloc[1]` for 0-based integer positions. Missing values (`np.nan`) are flagged `True`/`False` using `df.isnull()` or `df.notnull()`.',snippet:`import pandas as pd
+import numpy as np
+
+df = pd.DataFrame({"score": [100, np.nan, 95]}, index=["a", "b", "c"])
+print(df.loc["a", "score"]) # 100.0 (by label)
+print(df.iloc[2, 0])        # 95.0 (by 0-based integer pos)
+print(df["score"].isnull().sum()) # 1 missing value`,symbolBreakdown:[{symbol:'df[["c1", "c2"]]',meaning:"Double brackets select multiple columns as a DataFrame"},{symbol:".loc[label]",meaning:"Selects rows/cols by label name"},{symbol:".iloc[int_idx]",meaning:"Selects rows/cols by 0-based integer position"},{symbol:"isnull() / notnull()",meaning:"Boolean mask spotting NaN missing values"}],rememberHook:"Remember `i` in `iloc` stands for **integer position** (`df.iloc[0]`); `loc` looks up **labels**!"},{title:"3. Querying Rows with .query() & Applying with .apply()",analogy:'`df.query("age > 35")` asks a plain-English SQL filter question; `df.apply(fn, axis=...)` runs a machine across every column (`axis=0`) or every row (`axis=1`)!',explanation:'`df.query("age > 35")` returns a new filtered DataFrame (default `inplace=False`). `df.apply(np.sqrt)` transforms every element. When using reductions like `np.sum`, `axis=0` (default) sums down each column, returning one result per column (`P: 27, Q: 75`), while `axis=1` sums across columns for each row (`0: 34, 1: 34, ...`). Optional `result_type="expand"` turns returned lists into columns!',snippet:`import numpy as np
+import pandas as pd
+
+df = pd.DataFrame([[9, 25], [9, 25], [9, 25]], columns=["P", "Q"])
+print(df.apply(np.sum, axis=0).to_dict()) # {'P': 27, 'Q': 75}
+print(df.apply(np.sum, axis=1).tolist())  # [34, 34, 34]`,symbolBreakdown:[{symbol:'df.query("age > 35")',meaning:"Filters rows matching the boolean string expression"},{symbol:"apply(fn, axis=0)",meaning:"Applies fn to each COLUMN down row index (0=index)"},{symbol:"apply(fn, axis=1)",meaning:"Applies fn to each ROW across columns (1=columns)"}],rememberHook:"In `apply`: `axis=0` outputs 1 value per COLUMN; `axis=1` outputs 1 value per ROW!"},{title:"4. Pandas vs NumPy & the Python Data Ecosystem",analogy:"NumPy is a Formula-1 engine for raw grids of numbers; Pandas is a full pickup truck built ON TOP of NumPy to haul messy labeled tables.",explanation:"From PPS Unit 5: NumPy focuses on homogeneous numerical arrays (`ndarray`), uses less memory, and indexes faster for pure math (`<= 50K` ops); Pandas provides heterogeneous `Series`/`DataFrame` tables (great for 500K+ rows of business/CSV analytics) using more memory. Other key libraries in the ecosystem: **SciPy** (scientific math), **Matplotlib** (plots/charts), **Scikit-learn** (ML), **TensorFlow / PyTorch** (deep learning), **Scrapy** (web crawling).",snippet:`# Quick ecosystem cheat sheet:
+# - NumPy: fast numerical ndarrays (vectors/matrices)
+# - Pandas: tabular Series & DataFrames (CSV/Excel cleanup)
+# - Matplotlib: charts & graphs | Scikit-learn: ML models`,symbolBreakdown:[{symbol:"NumPy vs Pandas",meaning:"NumPy = numerical homogeneous arrays (low RAM, fast indexing); Pandas = tabular DataFrames"}],rememberHook:"Pure homogeneous math grids -> **NumPy**. Labeled/mixed columns, missing NaNs, CSV queries -> **Pandas**!"}],memoryHooks:[{question:"In Pandas, when does `df.loc[0]` fail while `df.iloc[0]` still works?",answer:'When your DataFrame has string row labels (e.g. `index=["day1", "day2"]`), `loc[0]` looks for label `0` (KeyError), whereas `iloc[0]` grabs the first row by position!'},{question:'For a 3x2 DataFrame (`columns=["P", "Q"]`), what shape/labels does `df.apply(np.sum, axis=0)` vs `axis=1` return?',answer:"`axis=0` sums down columns returning labels `P, Q`; `axis=1` sums across rows returning labels `0, 1, 2`."},{question:"How do you check which cells in a DataFrame contain `np.nan`?",answer:"`df.isnull()` (returns `True` where missing; `df.isnull().sum()` counts missing values per column)."}],predictBeforeRun:{prompt:'Inspect `df = pd.DataFrame({"val": [10, 20]}, index=["x", "y"])`. What happens on `print(df.loc[0])`?',brokenCode:`import pandas as pd
+df = pd.DataFrame({"val": [10, 20]}, index=["x", "y"])
+print(df.loc[0])`,fixedCode:`import pandas as pd
+df = pd.DataFrame({"val": [10, 20]}, index=["x", "y"])
+print(df.iloc[0]) # or df.loc["x"]`,options:["Prints val 10 cleanly",'KeyError: 0 is not a row label (the labels are "x" and "y" — use iloc[0] or loc["x"]!)',"Prints None","Returns column 0"],correctIndex:1,explanation:'`.loc[]` strictly searches **row labels**! Because the index labels were set to `["x", "y"]`, integer `0` raises `KeyError`. Use `.iloc[0]` for 0-based position.'},visualizerSteps:[{step:1,line:3,caption:'`df` holds 2 columns `["P", "Q"]` backed by contiguous NumPy blocks under labeled axes.',codeExcerpt:'df = pd.DataFrame([[9, 25], [9, 25]], columns=["P", "Q"])',cells:[{id:"cidx",name:"Row Index",type:"Index",value:"[0, 1]",address:"Meta",region:"static"},{id:"cp",name:"Series P",type:"int64[2]",value:"[9, 9]",address:"0x9010",region:"heap"},{id:"cq",name:"Series Q",type:"int64[2]",value:"[25, 25]",address:"0x9030",region:"heap"}]},{step:2,line:5,caption:"`apply(np.sum, axis=0)` aggregates each column (`P->18, Q->50`); `axis=1` aggregates each row (`0->34, 1->34`).",codeExcerpt:"df.apply(np.sum, axis=0) vs axis=1",cells:[{id:"ax0",name:"axis=0 result",type:"Series(cols)",value:"P: 18, Q: 50",address:"0x9100",region:"heap",note:"Collapsed rows -> per-column"},{id:"ax1",name:"axis=1 result",type:"Series(rows)",value:"0: 34, 1: 34",address:"0x9140",region:"heap",note:"Collapsed cols -> per-row"}]}],parsons:{prompt:"Order the lines to build a DataFrame, filter rows where `age > 35` using `.query()`, and print matching names as a list:",lines:["import pandas as pd",'df = pd.DataFrame({"name": ["Sally", "Mary", "John"], "age": [50, 40, 30]})','filtered = df.query("age > 35")','print(filtered["name"].tolist())'],correctOrder:[0,1,2,3],hint:'import pandas -> build DataFrame -> query("age > 35") -> print name list.'},challenge:{title:"Python Lab 4: DataFrame Query, Missing NaNs & Apply",prompt:'Read `n` rows from stdin. Each line has `name,age,score` where `score` may be `"NA"` (convert `"NA"` to `np.nan`, otherwise `int`). Build a Pandas `DataFrame` with columns `["name", "age", "score"]`. Print:\n- Line 1: list of names where `age >= 25` using `df.query("age >= 25")["name"].tolist()`\n- Line 2: count of missing scores `int(df["score"].isnull().sum())`\n- Line 3: row-wise sum of `age` and `score` (`score` filled with `0` via `.fillna(0)` inside `[ ["age", "score"] ].apply(np.sum, axis=1).astype(int).tolist()`)',starterFiles:{"main.py":`import numpy as np
+import pandas as pd
+
+n = int(input())
+rows = []
+for _ in range(n):
+    name, age_s, score_s = input().strip().split(",")
+    score = np.nan if score_s == "NA" else float(score_s)
+    rows.append([name, int(age_s), score])
+
+df = pd.DataFrame(rows, columns=["name", "age", "score"])
+# TODO: print queried names list, null count, and axis=1 sum with fillna(0)
+`},solutionCode:`import numpy as np
+import pandas as pd
+
+n = int(input())
+rows = []
+for _ in range(n):
+    name, age_s, score_s = input().strip().split(",")
+    score = np.nan if score_s == "NA" else float(score_s)
+    rows.append([name, int(age_s), score])
+
+df = pd.DataFrame(rows, columns=["name", "age", "score"])
+print(df.query("age >= 25")["name"].tolist())
+print(int(df["score"].isnull().sum()))
+print(df[["age", "score"]].fillna(0).apply(np.sum, axis=1).astype(int).tolist())
+`,testCases:[{id:"t1",tier:"basic",label:"3 students with 1 NA score",stdin:`3
+Sally,50,100
+Mary,40,NA
+John,20,80
+`,expectedStdout:`['Sally', 'Mary']
+1
+[150, 40, 100]`},{id:"t2",tier:"edge",label:"None match query + all NA",stdin:`2
+Amy,18,NA
+Bob,22,NA
+`,expectedStdout:`[]
+2
+[18, 22]`},{id:"t3",tier:"stress",label:"Boundary age=25 exact",stdin:`2
+Jai,25,50
+Anuj,32,75
+`,expectedStdout:`['Jai', 'Anuj']
+0
+[75, 107]`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Pandas Selection & Axis Mistakes",context:"Select ALL buggy lines in this Pandas script.",lines:["import pandas as pd",'df = pd.DataFrame({"name": ["A", "B"], "age": [10, 20]}, index=["r1", "r2"])','two_cols = df["name", "age"]',"first_row = df.loc[0]",'df.query("age > 15") # assumes df itself was modified in place!','col_totals = df[["age"]].apply(sum, axis=0)'],acceptedLines:[2,3,4],explanation:'Line 3 misses inner brackets `df[["name", "age"]]` (`KeyError` tuple); Line 4 calls `.loc[0]` instead of `.iloc[0]` or `.loc["r1"]` (`KeyError`); Line 5 forgets `inplace=True` or reassignment `df = df.query(...)`, leaving `df` unchanged!',fixSnippet:`two_cols = df[["name", "age"]]
+first_row = df.iloc[0]
+older = df.query("age > 15")`,bugTag:"python-logic"},feynman:{question:"Explain the difference between a Pandas `Series` and `DataFrame`, `.loc` vs `.iloc`, and when you should pick NumPy vs Pandas.",rubricKeywords:["series","dataframe","label","integer","tabular","numerical"],sampleChecklist:["Series is a 1D labeled column; DataFrame is a 2D labeled table.",".loc selects by label name; .iloc selects by 0-based integer position.","Pick NumPy for fast homogeneous numerical math; pick Pandas for labeled/mixed tabular data and CSV cleanup."]},drawers:{oaPatterns:["PPS Unit 5 10-Mark Question: Write the comparison table between **Pandas** and **NumPy** (Tabular DataFrame/Series vs Numerical ndarray, memory efficiency, row scale).","PPS Unit 5 Exam Favorite: Trace `df.apply(np.sum, axis=0)` vs `df.apply(np.sum, axis=1)` diagram!"],underTheHood:["Under the hood, each homogeneous group of columns in a Pandas DataFrame is stored inside a NumPy BlockManager array."]}}],t=[{id:"ch-28",chapterNumber:5,trackId:8,language:"python",title:"Functional & Logic Programming Paradigms",subtitle:"Pure functions, immutability, lambda/map/filter/reduce/partial, closures & pyDatalog logic rules",mentalModel:"Imperative code gives Python a step-by-step recipe mutating variables (`x = x + 1`). Functional programming is an assembly line of math expressions where nothing mutates in place; Logic programming flips it again — you state Facts and Rules, then ask queries and let inference deduce the answer!",keyTakeaways:["Pure Functions always return the same output for identical inputs and cause ZERO side effects (no global mutation, no random numbers, no file/network writes). Together with immutable data, this gives Referential Transparency.","Functions in Python are First-Class (assignable, passable, returnable, storable). Closures capture enclosing variables (remember `def counter()`), while recursion replaces `for`/`while` loops in pure FP.","Higher-Order Functions (`map`, `filter`, `functools.reduce`, `functools.partial`) combine with single-expression `lambda args: expr` functions; Python `and`, `or`, `if-else` use Non-Strict (short-circuit/lazy) evaluation.",'Logic Programming builds predicates from Clauses = Facts (`+male("adam")`, `+parent(...)`) and Rules (`son(X, Y) <= male(X) & parent(Y, X)`), including recursive inference (`indirect_manager`), solved by Queries.'],conceptSteps:[{title:"1. Pure Functions, Immutability & Referential Transparency",analogy:"A pure function is like a sealed vending machine: press `B2` with `$2`, get the same snack without secretly changing the bank balance outside.",explanation:"Functional programming focuses on *what* to compute using expressions rather than statements mutating shared state. A pure function depends strictly on its arguments (no `global` writes, no I/O, no `random`). Because **pure function + immutable data = referential transparency**, `add(3, 5)` can always be replaced directly by `8` without changing program behavior.",snippet:`def multiply_2_pure(numbers):
+    new_numbers = []              # Builds new list instead of mutating input
+    for n in numbers:
+        new_numbers.append(n * 2)
+    return new_numbers
+
+A = 5
+def impure_sum(b):                # Impure! Reads external global A
+    return b + A
+
+orig = [1, 3, 5, 10]
+changed = multiply_2_pure(orig)   # orig stays [1, 3, 5, 10]`,symbolBreakdown:[{symbol:"Pure function",meaning:"Deterministic output + zero observable side effects"},{symbol:"Referential Transparency",meaning:"Call can be swapped with its returned value safely"},{symbol:"FP vs Procedural/OOP",meaning:"FP uses immutable data + expressions; OOP mutates state via methods"}],rememberHook:"Pure + Immutable = Referentially Transparent. Reading files, random(), or `global` makes a function impure!"},{title:"2. First-Class Functions, Recursion, Closures & Lazy Evaluation",analogy:"A closure is a backpack worn by an inner function — even after the outer factory finishes, the inner function still carries those enclosing variables inside.",explanation:'Python functions are First-Class objects: assign `greet = say_hello`, pass `len` to `map`, or return an inner function (`Closure`) that remembers enclosing variables (`counter(start, step)` or `twice` -> `square`). In pure FP, loops are replaced with recursion (`sum_list(lst)`). Python logical operators `and`, `or`, and ternary `if-else` are **Non-Strict (lazy / short-circuit)**: `0 and print("right")` never evaluates the right side!',snippet:`def counter(start=0, step=1):
+    x = [start]                   # Mutable cell captured in closure
+    def _inc():
+        x[0] += step
+        return x[0]
+    return _inc
+
+c1 = counter()
+c2 = counter(100, -10)
+print(c1(), c2())                 # 1 90
+
+def sum_list(lst):                # Recursion replaces loops
+    return lst[0] if len(lst) == 1 else lst[0] + sum_list(lst[1:])
+
+# Short-circuit (non-strict) evaluation:
+0 and print("never runs")`,symbolBreakdown:[{symbol:"Closure",meaning:"Inner function remembering enclosing scope bindings"},{symbol:"Non-strict / Lazy",meaning:"Arguments/branches only evaluated when actually needed (`and`, `or`)"},{symbol:"sum_list(lst[1:])",meaning:"Head + tail recursion replacing imperative iteration"}],rememberHook:"Closures remember enclosing scope; `0 and expr` skips `expr` (non-strict evaluation)!"},{title:"3. Lambda, map(), filter(), reduce(), partial() & Comprehensions",analogy:"Think of `filter` as the bouncer picking valid items, `map` as the painter transforming each item, and `reduce` as the compressor folding everything into one value.",explanation:"Anonymous `lambda arguments: expression` functions hold only a single expression (no multi-line statements). Built-in Higher-Order tools: `map(fn, iter1, iter2)` applies `fn` element-wise (returning a lazy iterator in Python 3 — wrap in `list(...)`), `filter(pred, iter)` keeps elements where `pred(x)` is `True`, `functools.reduce(fn, iter, init)` folds pairs left-to-right, and `functools.partial(fn, fixed_args)` freezes leading parameters. Pythonic **List Comprehensions** `[x*x for x in seq if x >= 3]` express `map + filter` cleanly.",snippet:`from functools import reduce, partial
+
+nums = [1, 2, 3, 4]
+# Chaining filter -> map -> reduce:
+total = reduce(lambda x, y: x + y,
+               map(lambda x: x + x, filter(lambda x: x >= 3, nums)))
+print(total)                      # 14 (i.e. 6 + 8)
+
+def s_total(a, b, c):
+    return a * b + c
+
+fixed = partial(s_total, 5, 15)   # Fixes a=5, b=15; only c remains
+print([fixed(c) for c in [13, 10]]) # [88, 65]`,symbolBreakdown:[{symbol:"map(fn, a, b)",meaning:"Applies fn pairwise across one or more iterables (lazy iterator)"},{symbol:"filter(pred, it)",meaning:"Keeps elements where predicate returns True (1 iterable only)"},{symbol:"reduce(fn, it, init)",meaning:"Cumulatively reduces sequence from left to right"},{symbol:"partial(fn, ...)",meaning:"Pre-fills arguments and returns a simpler specialized callable"}],rememberHook:"Python 3 `map` and `filter` return lazy iterators — wrap with `list(...)` or pass directly to `reduce(...)`!"},{title:"4. Logic Programming Paradigm: Facts, Rules & Queries (pyDatalog)",analogy:"SQL queries tables; Logic Programming (`pyDatalog` / Prolog) queries a family tree of Facts and Rules using resolution & inference.",explanation:'In Logic Programming, a program is a set of predicates with Syntax, Semantics, and Inference Rules. A Clause is either a **Fact** (axiom assumed true, e.g. `+male("adam")`, `+parent("barney", "adam")`) or a **Rule** (`son(X, Y) <= male(X) & parent(Y, X)` — equivalent to Prolog `:-` with `,` for AND and `;` for OR). **Recursive rules** resolve chains like `indirect_manager(X, Y) <= (manager[X] == Z) & indirect_manager(Z, Y)` or `factorial[N] = N * factorial[N-1]`, answered via **Queries** (`pyDatalog.ask(...)`).',snippet:`# Conceptual pyDatalog syntax from APP Unit 4:
+# pyDatalog.create_atoms('parent,male,female,son,X,Y')
+# +male('adam')
+# +parent('barney', 'adam')
+# son(X, Y) <= male(X) & parent(Y, X)
+# print(pyDatalog.ask('son(adam, Y)'))  # {('barney',)}
+
+# Pure Python equivalent of recursive Logic Inference:
+direct = {'Mary': 'John', 'Sam': 'Mary', 'Tom': 'Mary'}
+def reaches_managers(emp):
+    mgr = direct.get(emp)
+    return [] if mgr is None else [mgr] + reaches_managers(mgr)
+print(reaches_managers('Sam'))          # ['Mary', 'John']`,symbolBreakdown:[{symbol:"+pred('a')",meaning:"Asserts an axiom Fact into the pyDatalog knowledge base"},{symbol:"A <= B & C",meaning:"Rule (implication): A holds if both B AND C hold"},{symbol:"ask(query)",meaning:"Evaluates goal against facts + rules via resolution inference"}],rememberHook:"Clause = Fact (base axiom) OR Rule (`Head <= Body`). Combine `&` (AND) with recursive rules for transitive queries!"}],memoryHooks:[{question:"Why is `map(fn, seq)` in Python 3 wrapped in `list(...)` when printing?",answer:"In Python 3, `map()` and `filter()` return lazy iterator objects, so printing directly shows `<map object at ...>` instead of elements."},{question:"Name 3 differences between Functional Programming and OOP (Unit 4 Table):",answer:'FP uses immutable data, declarative model ("what"), and pure recursion with zero side effects; OOP uses mutable data, imperative model ("how"), loops/conditionals, and methods with state side effects.'},{question:"What is a Clause in Logic Programming?",answer:'Either a Fact (axiom like `+black("cat")`) or a Rule (inference like `dark(X) <= black(X)`).'}],predictBeforeRun:{prompt:"What does this pure Python functional + lazy evaluation snippet output?",brokenCode:`from functools import reduce
+nums = [1, 2, 3, 4]
+res = reduce(lambda a, b: a + b, map(lambda x: x * 2, filter(lambda x: x >= 3, nums)))
+print(0 and print("hit"))
+print(res)`,fixedCode:`0
+14`,options:["hit then 0 then 14","0 then 14","False then 20","TypeError"],correctIndex:1,explanation:'`0 and print("hit")` short-circuits immediately and returns `0` without calling `print("hit")`. Filter keeps `[3, 4]`, map doubles to `[6, 8]`, reduce sums to `14`.'},visualizerSteps:[{step:1,line:3,caption:"Pure `filter` -> `map` -> `reduce` transforms `[1, 2, 3, 4]` without mutating the original list.",codeExcerpt:"reduce(+, map(*2, filter(>=3, [1,2,3,4])))",cells:[{id:"orig",name:"nums (untouched)",type:"list[int]",value:"[1, 2, 3, 4]",address:"0xA100",region:"heap",note:"Immutability preserved"},{id:"flt",name:"filter >= 3",type:"iterator",value:"3 -> 4",address:"0xA120",region:"heap",note:"Lazy stream"},{id:"red",name:"reduce sum",type:"int",value:"14 (6 + 8)",address:"0xA140",region:"stack"}]},{step:2,line:5,caption:"Closure counter & Logic Inference: `counter(100, -10)` keeps its private enclosing state; rule `indirect_manager` unwinds recursion.",codeExcerpt:'c2() -> 90 | reaches_managers("Sam") -> ["Mary", "John"]',cells:[{id:"clo",name:"c2.__closure__",type:"cell[int]",value:"[90]",address:"0xA200",region:"heap",note:"Remembers enclosing scope"},{id:"kb",name:"direct facts",type:"dict",value:"Sam->Mary, Mary->John",address:"0xA240",region:"heap",note:"Base axioms + recursive rule"}]}],parsons:{prompt:"Order the Functional Python lines to compute the sum of doubled even numbers using `filter`, `map`, and `reduce`:",lines:["from functools import reduce","nums = [1, 2, 3, 4, 5]","evens = filter(lambda x: x % 2 == 0, nums)","doubled = map(lambda x: x * 2, evens)","print(reduce(lambda a, b: a + b, doubled, 0))"],correctOrder:[0,1,2,3,4],hint:"Import reduce -> define data -> filter evens -> map * 2 -> reduce with sum."},challenge:{title:"Python Lab 5: Pure Functional Pipeline & Recursive Logic Inference",prompt:'Implement two Unit-4 paradigms in Python 3:\n1. Read `n` integers on Line 1 (space-separated) and integer `k` on Line 2. Using **`filter`**, **`map`**, **`functools.reduce`**, and **`functools.partial`** with pure functions, keep numbers `>= k`, double each via `partial(scale, 2)`, and sum them (printing `0` if none qualify).\n2. Read `m` manager facts (`emp,mgr` lines), then a target employee name `target` on the last line. Resolve all **direct & indirect managers** of `target` in order (or `"none"` if `target` has no manager; stop if a cycle occurs). Print:\n- Line 1: functional sum integer\n- Line 2: comma-separated manager chain (or `"none"`)',starterFiles:{"main.py":`from functools import reduce, partial
+
+nums = list(map(int, input().split()))
+k = int(input())
+m = int(input())
+manager_of = {}
+for _ in range(m):
+    emp, mgr = input().strip().split(",")
+    manager_of[emp] = mgr
+target = input().strip()
+
+def scale(factor, x):
+    return factor * x
+
+# TODO: 1) Use filter, map, partial(scale, 2), and reduce(..., 0)
+# TODO: 2) Recursively resolve all indirect managers of target
+`},solutionCode:`from functools import reduce, partial
+
+nums = list(map(int, input().split()))
+k = int(input())
+m = int(input())
+manager_of = {}
+for _ in range(m):
+    emp, mgr = input().strip().split(",")
+    manager_of[emp] = mgr
+target = input().strip()
+
+def scale(factor, x):
+    return factor * x
+
+doubler = partial(scale, 2)
+total = reduce(
+    lambda a, b: a + b,
+    map(doubler, filter(lambda x: x >= k, nums)),
+    0,
+)
+
+def infer_managers(emp, seen):
+    mgr = manager_of.get(emp)
+    if mgr is None or mgr in seen:
+        return []
+    return [mgr] + infer_managers(mgr, seen | {mgr})
+
+chain = infer_managers(target, {target})
+print(total)
+print(",".join(chain) if chain else "none")
+`,testCases:[{id:"tc-28-1",tier:"basic",label:"Slide pipeline + Sam -> Mary -> John chain",stdin:`1 2 3 4
+3
+3
+Mary,John
+Sam,Mary
+Tom,Mary
+Sam
+`,expectedStdout:`14
+Mary,John`},{id:"tc-28-2",tier:"edge",label:"Empty filter (initial=0) & top boss with no manager",stdin:`1 2
+10
+2
+Mary,John
+Sam,Mary
+John
+`,expectedStdout:`0
+none`},{id:"tc-28-3",tier:"stress",label:"Negative filter threshold + 3-hop chain",stdin:`-5 0 4 6
+0
+3
+A,B
+B,C
+C,D
+A
+`,expectedStdout:`20
+B,C,D`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Unit-4 Functional & Legacy Slide Bugs",context:"Select ALL buggy lines in this snippet adapted from the APP slides.",lines:["from functools import reduce, partial","double = lambda x: return x * 2","vals = map(lambda x: x + 1, [1, 2, 3])","print(vals[0])","print(reduce(lambda a, b: a + b, []))","f = partial(lambda a, b, c: a * b + c, 5, 15)"],acceptedLines:[1,3,4],explanation:"Line 2 puts `return` inside `lambda` (`SyntaxError` — lambdas hold a single expression); Line 4 indexes `vals[0]` directly on a Python 3 lazy `map` iterator (`TypeError`); Line 5 calls `reduce` on an empty list without an initializer (`TypeError`).",fixSnippet:`double = lambda x: x * 2
+vals = list(map(lambda x: x + 1, [1, 2, 3]))
+print(reduce(lambda a, b: a + b, [], 0))`,bugTag:"python-logic"},feynman:{question:"Explain Pure Functions, Referential Transparency, Closures, and how Logic Programming (`pyDatalog`) differs from Imperative Python.",rubricKeywords:["pure","side effect","immutable","closure","fact","rule"],sampleChecklist:["Pure functions depend solely on arguments and cause zero side effects.","Pure function + immutable data guarantees referential transparency.","Closures retain enclosing scope bindings even after the outer function returns.","Logic programming defines Facts + Rules and derives answers declaratively via Queries."]},drawers:{oaPatterns:["21CSC203P Unit 4 Lecture Trap: On Slide 16 `team_names = map(...)` is followed by `print(names)` (printing the original list!), and on Slide 26 `input.split` lacks parentheses `input().split()`. Write `list(map(...))` in Python 3!","APP 10-Mark Favorite: Compare Functional vs Procedural vs Object-Oriented paradigms (Immutability, State/Side Effects, Loops vs Recursion, Abstraction over Data + Behavior)."],underTheHood:["Every Python closure stores captured outer variables inside `fn.__closure__` cell objects, keeping them alive after the outer stack frame pops."]}},{id:"ch-29",chapterNumber:6,trackId:8,language:"python",title:"Parallel, Concurrent & Socket Programming",subtitle:"Shared vs message passing, Work Pool, Threads/Locks/Semaphores & TCP/UDP Client-Server sockets",mentalModel:"Parallel models split one big job across workers (either sharing one whiteboard with a `Lock` key, or mailing envelopes in Message Passing). Network sockets work like two telephones: TCP dials a continuous connected stream (`SOCK_STREAM`), while UDP mails standalone postcards (`SOCK_DGRAM`).",keyTakeaways:["Parallel architectures split into Shared Memory (threads sharing address space) and Message Passing (separate local memories communicating via send/receive). Decomposition can be Functional (split by task) or Domain (split by data).","5 Parallel Models (Unit 4): Phase-Parallel (supersteps = computation + barrier), Divide & Conquer, Pipeline, Process Farm (Master-Slave), and Work Pool (dynamic load balancing).","Shared threads cause Race Conditions on non-atomic steps (`x += 1`). Protect critical sections with `Lock` (`acquire`/`release`), `RLock` (same thread re-entry), `Semaphore(count)`, `Event`, `Condition`, or `queue.Queue` (Producer-Consumer).","TCP Server (`SOCK_STREAM`): `socket() -> bind() -> listen() -> accept() -> recv()/send() -> close()`. UDP (`SOCK_DGRAM`) is connectionless and skips `listen()`/`accept()`, using `recvfrom()` and `sendto()`."],conceptSteps:[{title:"1. Parallel Architectures, Decomposition & 5 Parallel Models",analogy:"Shared Memory is five chefs cooking in one shared kitchen; Message Passing is five separate kitchens texting each other over a network.",explanation:"Parallelism can be **Explicit** (`fork/join`, threads, semaphores coded manually) or **Implicit** (declarative languages letting the runtime parallelize safely). Two main decompositions exist: **Functional Decomposition** (split tasks across machines) and **Domain Decomposition** (partition data slices). Unit 4 covers 5 classic models: **Phase-Parallel** (supersteps alternating independent compute + synchronous interaction barrier), **Divide & Conquer**, **Pipeline** (overlapped stream stages `P -> Q -> R`), **Process Farm** (Master-Slave), and **Work Pool** (idle workers fetch jobs from a shared pool until empty — automatic load balancing!).",snippet:`# Process Farm / Work Pool conceptual workflow:
+# 1. Master or pool holds pending tasks [T1, T2, T3, ...]
+# 2. Free worker P fetches next task, computes, optionally adds subtasks
+# 3. Terminates when the Work Pool is empty!
+
+# Phase-Parallel superstep pattern:
+# Superstep 1: [C1, C2, C3 compute in parallel] -> Synchronous Barrier
+# Superstep 2: [C1, C2, C3 compute next step] -> Synchronous Barrier`,symbolBreakdown:[{symbol:"Shared Memory",meaning:"CPUs share global RAM; requires synchronization against races"},{symbol:"Message Passing",meaning:"Isolated node memories; communicate via explicit send/receive"},{symbol:"Work Pool",meaning:"Shared task queue pulling dynamically -> automatic load balancing"}],rememberHook:"Shared Memory = one RAM + locks; Message Passing = separate RAM + network send/recv; Work Pool = dynamic load balance!"},{title:"2. Python Threads, Processes, Race Conditions & Lock/RLock",analogy:"Without a bathroom key (`Lock`), two threads reading `x = 0` at the same instant both think they updated `0 -> 1` and overwrite each other (`Race Condition`).",explanation:"Create threads via `threading.Thread(target=fn, args=(...,))` or subclass `Thread` and override `def run(self):`, then call `.start()` and `.join()`. Use `multiprocessing.Process` to bypass the GIL across CPU cores. When multiple threads mutate shared `global x` (`x += 1` and `x -= 1`), interleaved scheduling triggers a **Race Condition**. A **`Lock`** has 4 rules: unlocked -> `acquire()` locks; locked -> `acquire()` blocks; unlocked -> `release()` raises **`RuntimeError`**; locked -> `release()` unlocks. **`RLock`** lets the *same* owning thread re-acquire without deadlocking itself (`incr()` calling `add(1)`).",snippet:`import threading
+
+x = 0
+lock = threading.Lock()
+
+def incr(count):
+    global x
+    with lock:                    # Equivalent to acquire() ... release() cleanly
+        for _ in range(count):
+            x += 1
+
+class SafeCounter:
+    def __init__(self):
+        self.rlock = threading.RLock()
+        self.val = 0
+    def add(self, n):
+        with self.rlock: self.val += n
+    def inc(self):
+        with self.rlock: self.add(1) # Safe re-entry via RLock!`,symbolBreakdown:[{symbol:"t.start() / t.join()",meaning:"Spawns concurrent execution and waits for thread completion"},{symbol:"threading.Lock()",meaning:"Binary mutex (calling release() when unlocked -> RuntimeError!)"},{symbol:"threading.RLock()",meaning:"Re-entrant lock allowing nested acquisition by the same owner thread"}],rememberHook:"Normal `Lock` deadlocks if the same thread acquires it twice; use `RLock` for nested `self.incr() -> self.add()`!"},{title:"3. Semaphores, Events, Conditions & Producer-Consumer Queue",analogy:"`Semaphore(k)` is a parking lot with `k` spaces; `Event` is a green traffic flag (`set`/`wait`); `queue.Queue` is a thread-safe conveyor belt!",explanation:"Beyond binary locks: **`Semaphore(N)`** tracks an internal counter (`Semaphore(0)` makes consumer wait on `acquire()` until producer calls `release()`). **`Event`** signals state (`clear()`, `set()`, `wait()`). **`Condition`** lets threads `wait()` for `not items` and wake up on `notify()` while holding the lock. For classic Producer-Consumer in Python 3, **`import queue`** (`queue.Queue()`) gives a built-in thread-safe FIFO buffer (note: slides show legacy Python 2 `Queue.Queue()` and `setDaemon(True)` — Python 3 uses lowercase `queue.Queue()` and `daemon=True`).",snippet:`# Modern Python 3 Producer-Consumer with queue.Queue:
+import threading, queue
+
+items = queue.Queue()
+
+def producer():
+    for i in range(5):
+        items.put(i)              # Thread-safe enqueue
+    items.put(None)               # Sentinel stops consumer cleanly
+
+def consumer():
+    while True:
+        val = items.get()
+        if val is None: break
+        print("Got:", val)`,symbolBreakdown:[{symbol:"Semaphore(0)",meaning:"Signaling barrier: wait (`acquire`) until producer calls `release`"},{symbol:"Event / Condition",meaning:"Cross-thread signaling (`wait()`, `set()`, `notify()`)"},{symbol:"queue.Queue()",meaning:"Python 3 thread-safe FIFO queue (`Queue` was renamed lowercase!)"}],rememberHook:"Unit 4 slides print Python 2 `Queue.Queue` — always write lowercase `import queue` in Python 3!"},{title:"4. Python Network Programming: TCP vs UDP Sockets",analogy:"TCP (`SOCK_STREAM`) is a phone call (`listen`, `accept`, continuous conversation); UDP (`SOCK_DGRAM`) is sending postcards (`sendto`, `recvfrom`, no connection setup).",explanation:"A **Socket** is a software endpoint identified by `(IP_address, port)`. Create one with `socket.socket(family, type)`: `AF_INET` (IPv4) with **`SOCK_STREAM`** (connection-oriented TCP) or **`SOCK_DGRAM`** (connectionless, unreliable UDP). **Client/Server Symmetry (TCP):** Server runs `socket() -> bind((host, port)) -> listen(backlog) -> accept() -> recv()/send() -> close()`, while Client runs `socket() -> connect((host, port)) -> send()/recv() -> close()`. In Python 3, socket payloads must be **`bytes`** (`msg.encode()` / `data.decode()`).",snippet:`# Modern Python 3 TCP Server vs UDP Client:
+import socket
+
+# TCP Server skeleton:
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.bind((socket.gethostname(), 9999))
+srv.listen(5)
+# conn, addr = srv.accept()       # Blocks until client connects
+# conn.send(b"Server Saying Hi")  # Python 3 requires bytes (b"...")
+# conn.close()
+
+# UDP Client snippet (connectionless):
+udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+# udp.sendto(b"Hello Python!", (socket.gethostname(), 12345))`,symbolBreakdown:[{symbol:"SOCK_STREAM",meaning:"Connected, reliable byte stream (TCP: send/recv)"},{symbol:"SOCK_DGRAM",meaning:"Connectionless datagrams (UDP: sendto/recvfrom)"},{symbol:"bind/listen/accept",meaning:"Server lifecycle trio before reading TCP data"}],rememberHook:"TCP = `SOCK_STREAM` (`bind->listen->accept` + `send`/`recv`); UDP = `SOCK_DGRAM` (`sendto`/`recvfrom`)."}],memoryHooks:[{question:"What happens if you call `release()` on an already unlocked `threading.Lock`?",answer:"Python raises a `RuntimeError: release unlocked lock` exception."},{question:"List the exact 6 steps of a TCP Server socket lifecycle in order:",answer:"`socket()` -> `bind((host, port))` -> `listen(backlog)` -> `accept()` -> `recv()/send()` -> `close()`."},{question:"Compare `SOCK_STREAM` (TCP) vs `SOCK_DGRAM` (UDP) methods:",answer:"TCP is connection-oriented and uses `send()`/`recv()` after `connect()`/`accept()`; UDP is connectionless and uses `sendto()`/`recvfrom()` directly."}],predictBeforeRun:{prompt:"Look at this Lock + Threading snippet. Why does `release()` crash on Line 4?",brokenCode:`import threading
+lock = threading.Lock()
+# forgot lock.acquire()!
+lock.release()
+print("Done")`,fixedCode:`lock.acquire()
+lock.release()`,options:["Prints Done safely","Deadlocks forever","Raises RuntimeError: release unlocked lock","Resets lock to locked"],correctIndex:2,explanation:"Rule 3 from APP Unit 4 (`LOCK in python`): calling `release()` when the lock is already in the unlocked state raises `RuntimeError`!"},visualizerSteps:[{step:1,line:4,caption:"Mutex State Machine: `Lock` starts `unlocked`; `acquire()` switches it to `locked`, blocking Thread-2 until `release()`.",codeExcerpt:"lock.acquire() -> write critical section -> lock.release()",cells:[{id:"lk",name:"lock state",type:"threading.Lock",value:"LOCKED (owner=T1)",address:"0xB100",region:"heap",note:"T2 blocked waiting"},{id:"sh",name:"shared x",type:"int (global)",value:"100",address:"0xB120",region:"static",note:"Protected by Lock"}]},{step:2,line:8,caption:"TCP Server-Client Symmetry: `bind((host, 9999))` + `listen(5)` + `accept()` opens a dedicated `conn` socket per client.",codeExcerpt:"conn, addr = s.accept() | client.connect((host, 9999))",cells:[{id:"srv",name:"server socket",type:"SOCK_STREAM",value:"LISTENING :9999",address:"0xB200",region:"heap",note:"backlog=5"},{id:"cli",name:"client endpoint",type:"(IP, port)",value:"CONNECTED -> conn",address:"0xB240",region:"heap",note:"Bidirectional TCP"}]}],parsons:{prompt:"Order the lines to start a Python 3 TCP Server socket on port `9999` and accept one client:",lines:["import socket","s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",'s.bind(("localhost", 9999))',"s.listen(5)","conn, addr = s.accept()"],correctOrder:[0,1,2,3,4],hint:"Create SOCK_STREAM socket -> bind -> listen -> accept."},challenge:{title:"Python Lab 6: Work-Pool Mutex & TCP/UDP Socket State Simulator",prompt:'Because browser WASM cannot open real OS threads or network ports, implement a deterministic Python 3 simulator for Unit 4 concurrency & sockets!\nRead integer `n` commands:\n- `ADD worker v`: simulated lock-protected increment (`x += v`)\n- `LOCK_REL`: if `locked` is `False`, record `"RuntimeError"`; else unlock\n- `LOCK_ACQ`: set `locked = True`\n- `WORK_ENQ job`: append `job` to Work Pool queue\n- `WORK_POP worker`: pop next job (FIFO) or record `"EMPTY"`\n- `TCP_STEP op`: track TCP server state transitions `INIT -> BOUND -> LISTENING -> CONNECTED -> CLOSED` (`ACCEPT` only succeeds from `LISTENING` and records `"ACCEPT_OK"`, otherwise `"ERR"`)\nOutput **Line 1:** final `x`, **Line 2:** comma-separated event log (or `"none"` if empty) for `LOCK_REL` errors, `WORK_POP` results, and `TCP_STEP ACCEPT` outcomes.',starterFiles:{"main.py":`from collections import deque
+
+n = int(input())
+x = 0
+locked = False
+pool = deque()
+tcp_state = "INIT"
+events = []
+
+for _ in range(n):
+    parts = input().strip().split()
+    cmd = parts[0]
+    # TODO: handle ADD, LOCK_ACQ, LOCK_REL, WORK_ENQ, WORK_POP, TCP_STEP
+`},solutionCode:`from collections import deque
+
+n = int(input())
+x = 0
+locked = False
+pool = deque()
+tcp_state = "INIT"
+events = []
+
+for _ in range(n):
+    parts = input().strip().split()
+    cmd = parts[0]
+    if cmd == "ADD":
+        x += int(parts[2])
+    elif cmd == "LOCK_ACQ":
+        locked = True
+    elif cmd == "LOCK_REL":
+        if not locked:
+            events.append("RuntimeError")
+        else:
+            locked = False
+    elif cmd == "WORK_ENQ":
+        pool.append(parts[1])
+    elif cmd == "WORK_POP":
+        events.append(pool.popleft() if pool else "EMPTY")
+    elif cmd == "TCP_STEP":
+        op = parts[1]
+        if op == "BIND" and tcp_state == "INIT":
+            tcp_state = "BOUND"
+        elif op == "LISTEN" and tcp_state == "BOUND":
+            tcp_state = "LISTENING"
+        elif op == "ACCEPT":
+            if tcp_state == "LISTENING":
+                tcp_state = "CONNECTED"
+                events.append("ACCEPT_OK")
+            else:
+                events.append("ERR")
+        elif op == "CLOSE":
+            tcp_state = "CLOSED"
+
+print(x)
+print(",".join(events) if events else "none")
+`,testCases:[{id:"tc-29-1",tier:"basic",label:"Work Pool dispatch + unlocked release + full TCP lifecycle",stdin:`9
+ADD T1 5
+LOCK_REL
+WORK_ENQ J1
+WORK_POP W1
+WORK_POP W2
+TCP_STEP BIND
+TCP_STEP LISTEN
+TCP_STEP ACCEPT
+TCP_STEP CLOSE
+`,expectedStdout:`5
+RuntimeError,J1,EMPTY,ACCEPT_OK`},{id:"tc-29-2",tier:"edge",label:"Accept before listen fails + valid Lock cycle",stdin:`5
+LOCK_ACQ
+LOCK_REL
+TCP_STEP BIND
+TCP_STEP ACCEPT
+ADD T2 -3
+`,expectedStdout:`-3
+ERR`},{id:"tc-29-3",tier:"stress",label:"Only ADD commands -> no logged events",stdin:`2
+ADD A 10
+ADD B 20
+`,expectedStdout:`30
+none`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Unit-4 Python 2/3 Socket & Concurrency Bugs",context:"Select ALL buggy lines in this Python 3 TCP/Queue code.",lines:["import socket, queue","s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)",'s.bind("localhost", 9999)','s.send("Hello")',"q = Queue.Queue()",'print "Socket Ready"'],acceptedLines:[2,3,4,5],explanation:'Line 3 misses the tuple around address `s.bind(("localhost", 9999))`; Line 4 passes a `str` instead of `bytes` (`b"Hello"`) and calls `send` on an unbound listening socket; Line 5 uses removed Python 2 `Queue` instead of `queue.Queue()`; Line 6 uses Python 2 `print` without parentheses.',fixSnippet:`s.bind(("localhost", 9999))
+# after accept(): conn.send(b"Hello")
+q = queue.Queue()
+print("Socket Ready")`,bugTag:"python-logic"},feynman:{question:"Explain Shared Memory vs Message Passing, `Lock` vs `RLock`, and the exact steps distinguishing a TCP (`SOCK_STREAM`) server from a UDP (`SOCK_DGRAM`) endpoint.",rubricKeywords:["shared","message","lock","rlock","listen","datagram"],sampleChecklist:["Shared memory shares one RAM space with locks/semaphores; message passing uses isolated RAM + send/receive.","Lock blocks re-entry by the same thread; RLock permits nested re-entry by the owning thread.","TCP binds, listens, accepts, and uses send/recv; UDP skips listen/accept and uses sendto/recvfrom."]},drawers:{oaPatterns:["APP Unit 4 OA Question: Distinguish **Process Farm (Master-Slave)** vs **Work Pool** (coordinator assigns vs dynamic shared pool) and **Functional Decomposition** vs **Domain Decomposition**.","APP Exam Diagram: Draw Client/Server Symmetry for TCP sockets (`socket -> bind -> listen -> accept -> recv/send -> close`)."],underTheHood:["In CPython, CPU-bound `threading.Thread` workers share a single core lock (the **GIL**), which is why Unit 4 pairs `threading` with `multiprocessing.Process` for true multi-core parallelism!"]}},{id:"ch-30",chapterNumber:7,trackId:8,language:"python",title:"Automata-Based & Symbolic Programming (DFA, NFA & SymPy)",subtitle:"5-tuple DFA/NFA, epsilon transitions, Regex-to-FA, automata library & SymPy calculus/algebra/matrices",mentalModel:"Automata programming treats your code as a board game with circles (states) and arrows (inputs) deciding YES/NO acceptance. Symbolic programming (SymPy) keeps `pi`, `x`, and `1/2` exact like algebra on paper instead of rounding to `0.5` or `3.14159`!",keyTakeaways:["A DFA is a 5-tuple `(Q, Σ, δ, q0, F)` where `δ: Q × Σ -> Q` maps each `(state, symbol)` to exactly ONE next state; an NFA (`NDFA`) maps `δ: Q × Σ -> P(Q)` (set of states) and allows `ε`-transitions.","Convert any Regex to an NFA structurally using `R + S` (parallel branches), `R S` (chaining), and `R*` (loop with `ε` entry/exit). Python `automata.fa` checks inputs via `read_input()`, `read_input_stepwise()`, and `accepts_input()`.",'SymPy handles exact symbolic math: `Rational(1, 2)`, `Symbol("x")`, exact constants (`pi`, `E`, `oo`), and converts to decimals only when you call `.evalf()`.',"SymPy Calculus & Algebra: `limit(f, x, a)`, `diff(f, x, n)`, `integrate(f, x)` or definite `(x, a, b)`, `.series()`, `expand()`, `simplify()`, `trigsimp()`, `factor()`, `Eq` + `solve()` / `solveset()`, `satisfiable()`, and `Matrix`."],conceptSteps:[{title:"1. Formal Languages, 3 Automata Types & DFA 5-Tuple",analogy:"A light switch DFA only needs 1 bit of memory (`off` or `on`). An odd number of flips stops on the double-circled accepting state `on`!",explanation:"Computational machines fall into 3 levels: **Finite Automata** (finite memory — small controllers), **Push-Down Automata** (infinite stack — parsers), and **Turing Machines** (unrestricted tape — any computer). An **Alphabet (`Σ`)** is a finite symbol set, a **String** is a sequence over `Σ` (`ε` = empty string), and a **Language (`L`)** is a set of accepted strings. A **DFA** is `(Q, Σ, δ, q0, F)` with `δ: Q × Σ -> Q` deterministic transitions and accepting states `F` drawn with double loops.",snippet:`# Pure Python DFA transition table (accepts binary ending in '0'):
+delta = {
+    'q0': {'0': 'q1', '1': 'q0'},
+    'q1': {'0': 'q1', '1': 'q0'},
+}
+state = 'q0'
+for ch in "1010":
+    state = delta[state][ch]
+print(state in {'q1'})            # True (ends with '0')`,symbolBreakdown:[{symbol:"(Q, Σ, δ, q0, F)",meaning:"States, Alphabet, Transition fn, Start state, Accepting set"},{symbol:"ε (epsilon)",meaning:"The empty string of length 0"},{symbol:"Double circle",meaning:"Visual marker for an accepting/final state in `F`"}],rememberHook:"DFA = 5-tuple `(Q, Σ, δ, q0, F)` with ONE deterministic next state per `(state, symbol)`!"},{title:"2. NFA (NDFA), Regex-to-FA & Python `automata` Library",analogy:"A DFA must follow one rail track; an NFA can split into multiple clones simultaneously (`{q0, q1}`) and jump across `ε` bridges for free!",explanation:'An **NFA** extends DFA so `δ: Q × Σ -> P(Q)` returns a *set* of possible next states and allows `ε` (empty-string `""`) transitions. You can compile any regular expression into an NFA with 3 rules: **Union (`R + S`)** = parallel edges, **Concatenation (`R S`)** = intermediate node, **Kleene Star (`R*`)** = `ε`-loop. In Python `automata-lib`, build `DFA(...)` or `NFA(...)` with dictionaries and query `.read_input()`, `.read_input_stepwise()`, `.accepts_input()`, and `.validate()`.',snippet:`# From APP Unit 5 (automata-lib syntax):
+# from automata.fa.dfa import DFA
+# from automata.fa.nfa import NFA
+# dfa = DFA(
+#     states={'q0', 'q1', 'q2'},
+#     input_symbols={'0', '1'},
+#     transitions={
+#         'q0': {'0': 'q0', '1': 'q1'},
+#         'q1': {'0': 'q0', '1': 'q2'},
+#         'q2': {'0': 'q2', '1': 'q1'},
+#     },
+#     initial_state='q0',
+#     final_states={'q1'},
+# )
+# print(dfa.accepts_input('01'))   # True  (odd number of '1's after '0')`,symbolBreakdown:[{symbol:"δ -> P(Q)",meaning:"NFA transition returns a subset of states (Power Set)"},{symbol:"'' (empty key)",meaning:"Represents `ε` / lambda jump in `automata.fa.nfa.NFA`"},{symbol:"read_input_stepwise",meaning:"Yields the exact sequence of visited states for debugging"}],rememberHook:"NFA differs from DFA in 3 ways: `ε`-edges allowed, zero/missing transitions allowed, multiple edges with the same symbol allowed!"},{title:"3. SymPy Foundations: Symbols, Rational & .evalf()",analogy:"Normal Python `1 / 2 + 1 / 3` immediately smashes numbers into `0.8333333333333333`. SymPy keeps `5/6` exact until you explicitly ask for `.evalf()`.",explanation:'SymPy is a pure-Python **Computer Algebra System (CAS)**. Declare algebraic unknowns explicitly with `x = sym.Symbol("x")` or `x, y = sym.symbols("x y")`. Construct exact fractions via `sym.Rational(1, 2)` and use exact constants `sym.pi`, `sym.E` / `sym.exp(1)`, and infinity `sym.oo`. Call `.evalf()` whenever you want a floating-point decimal approximation.',snippet:`import sympy as sym
+
+a = sym.Rational(1, 2)
+b = sym.Rational(1, 3)
+print(a + b)                      # 5/6 (exact!)
+
+x, y = sym.symbols('x y')
+print(x + y + x - y)              # 2*x
+print(round(float(sym.pi.evalf()), 4)) # 3.1416`,symbolBreakdown:[{symbol:"symbols('x y')",meaning:"Declares symbolic variables for algebraic manipulation"},{symbol:"Rational(p, q)",meaning:"Exact fraction p/q with zero float rounding loss"},{symbol:"expr.evalf()",meaning:"Evaluates symbolic constant/expression into floating-point"}],rememberHook:"Always declare unknowns via `symbols()` first; keep fractions exact with `Rational(p, q)`!"},{title:"4. SymPy Calculus, Algebra, Solvers & Symbolic Matrices",analogy:"SymPy is like having a pocket mathematician inside Python who knows derivatives, integrals, Taylor series, trig identities, and symbolic matrices.",explanation:"Unit 5 SymPy toolkit spans 4 operations: **Calculus**: `limit(expr, x, 0)`, `diff(expr, x[, n])`, `integrate(expr, x)` (indefinite) or `integrate(expr, (x, a, b))` (definite), and `.series()`. **Algebra**: `expand((x+y)**2)`, `simplify(expr)`, `trigsimp(sin(x)**2 + cos(x)**2)`, `factor()`. **Equations & Logic**: `solve(Eq(x + 1, 3), x)`, `solveset(x**4 - 1, x)`, `satisfiable(x & y)`. **Linear Algebra**: `Matrix([[1, x], [y, 1]]) ** 2` multiplies matrices symbolically!",snippet:`import sympy as sym
+x = sym.Symbol('x')
+
+print(sym.limit(sym.sin(x) / x, x, 0))        # 1
+print(sym.diff(3 * x**2 + 1, x))              # 6*x
+print(sym.integrate(6*x**3 + 2*x**2 + 3*x, (x, 0, 1))) # 11/3
+print(sym.simplify(sym.sin(x)**2 + sym.cos(x)**2))     # 1
+print(sym.solve(sym.Eq(x + 1, 3), x))         # [2]
+print(sym.Matrix([[1, 2], [3, 4], [0, 3]]) * sym.Matrix([2, 2]))`,symbolBreakdown:[{symbol:"diff(f, x, n)",meaning:"nth derivative of symbolic expression f with respect to x"},{symbol:"integrate(f, (x,a,b))",meaning:"Definite integral from a to b (omit bounds for antiderivative)"},{symbol:"Eq(lhs, rhs)",meaning:"Symbolic equation lhs = rhs passed into solve() / solveset()"}],rememberHook:"`limit`, `diff`, `integrate`, `series`, `expand`, `simplify`, `solve`, `Matrix` — the complete Unit-5 SymPy toolkit!"}],memoryHooks:[{question:"What is `sym.integrate(6*x**3 + 2*x**2 + 3*x, (x, 0, 1))` (Unit 5 Slide 39)?",answer:"`3/2 + 2/3 + 3/2 = 11/3` (exact `Rational`, never rounded to `3.6666...`)."},{question:"Name the 3 Automata types ordered by memory power (Slide 6):",answer:"1. Finite Automata (finite memory) -> 2. Push-Down Automata (stack memory) -> 3. Turing Machines (unrestricted memory)."},{question:"What does `sym.expand((x + y)**2)` vs `sym.simplify(sin(x)**2 + cos(x)**2)` produce?",answer:"`x**2 + 2*x*y + y**2` and `1` respectively."}],predictBeforeRun:{prompt:"What does this SymPy calculus + algebra block print?",brokenCode:`import sympy as sym
+x = sym.symbols('x')
+print(sym.limit(sym.sin(x) / x, x, 0))
+print(sym.diff(sym.sin(2 * x), x))`,fixedCode:`1
+2*cos(2*x)`,options:["0 then cos(2*x)","1 then 2*cos(2*x)","ZeroDivisionError","oo then 2*sin(x)"],correctIndex:1,explanation:"Classic limit `lim(sin(x)/x, x->0) = 1`, and chain-rule derivative `d/dx(sin(2x)) = 2*cos(2*x)`."},visualizerSteps:[{step:1,line:3,caption:'DFA Slide 16 trace: reading `"01"` transitions `q0 -(0)-> q0 -(1)-> q1` (final_states = `{q1}`) -> ACCEPTED!',codeExcerpt:"q0 -> q0 -> q1 (final={'q1'})",cells:[{id:"st",name:"current state",type:"str",value:"q1 (ACCEPT)",address:"0xC100",region:"stack",note:"In final_states"},{id:"path",name:"stepwise trace",type:"list[str]",value:'["q0", "q0", "q1"]',address:"0xC140",region:"heap"}]},{step:2,line:6,caption:"SymPy Expression Tree stores `6*x**3 + 2*x**2 + 3*x` symbolically so `integrate(..., (x, 0, 1))` yields exact `11/3`.",codeExcerpt:"sym.integrate((6*x**3 + 2*x**2 + 3*x), (x, 0, 1))",cells:[{id:"symx",name:"x",type:"sym.Symbol",value:"Symbol('x')",address:"0xC200",region:"heap",note:"Algebraic indeterminate"},{id:"res",name:"integral result",type:"sym.Rational",value:"11/3",address:"0xC240",region:"heap",note:"Zero float precision loss"}]}],parsons:{prompt:"Order the lines to declare `x`, compute the definite integral of `sin(x)` from `0` to `sym.pi/2`, and solve `Eq(x + 1, 3)`:",lines:["import sympy as sym","x = sym.Symbol('x')","area = sym.integrate(sym.sin(x), (x, 0, sym.pi / 2))","sol = sym.solve(sym.Eq(x + 1, 3), x)","print(area, sol)"],correctOrder:[0,1,2,3,4],hint:"Import sympy -> declare Symbol x -> integrate -> solve Eq -> print."},challenge:{title:"Python Lab 7: DFA Trace + Real SymPy Calculus & Equation Solver",prompt:'Using real **`import sympy as sym`** plus the Slide 16 DFA transition table (`q0: {0:q0, 1:q1}`, `q1: {0:q0, 1:q2}`, `q2: {0:q2, 1:q1}`, `initial="q0"`, `final={"q1"}`), read 2 lines from stdin:\n- Line 1: binary string `bits` for the DFA\n- Line 2: one of `DIFF <expr>`, `INT <expr> <a> <b>`, `EXPAND <expr>`, `SOLVE <lhs> <rhs>` using symbol `x` (parsed safely with `sym.sympify(...)`)\nPrint:\n- Line 1: `"ACCEPT"` or `"REJECT"` followed by `->` path joined by `"-"` (e.g. `ACCEPT q0-q0-q1`)\n- Line 2: `str(...)` of the exact SymPy result (`sym.solve(sym.Eq(lhs, rhs), x)` for `SOLVE`)',starterFiles:{"main.py":`import sympy as sym
+
+bits = input().strip()
+parts = input().strip().split()
+cmd = parts[0]
+
+transitions = {
+    'q0': {'0': 'q0', '1': 'q1'},
+    'q1': {'0': 'q0', '1': 'q2'},
+    'q2': {'0': 'q2', '1': 'q1'},
+}
+x = sym.Symbol('x')
+
+# TODO: 1) Trace bits on DFA starting at q0, check final_states={'q1'}
+# TODO: 2) Run DIFF / INT / EXPAND / SOLVE with sympy and print result
+`},solutionCode:`import sympy as sym
+
+bits = input().strip()
+parts = input().strip().split()
+cmd = parts[0]
+
+transitions = {
+    'q0': {'0': 'q0', '1': 'q1'},
+    'q1': {'0': 'q0', '1': 'q2'},
+    'q2': {'0': 'q2', '1': 'q1'},
+}
+x = sym.Symbol('x')
+locals_map = {'x': x, 'sin': sym.sin, 'cos': sym.cos, 'exp': sym.exp, 'pi': sym.pi}
+
+state = 'q0'
+path = [state]
+for ch in bits:
+    state = transitions[state][ch]
+    path.append(state)
+
+status = 'ACCEPT' if state == 'q1' else 'REJECT'
+print(status, "-".join(path))
+
+if cmd == 'DIFF':
+    expr = sym.sympify(parts[1], locals=locals_map)
+    print(sym.diff(expr, x))
+elif cmd == 'INT':
+    expr = sym.sympify(parts[1], locals=locals_map)
+    a = sym.sympify(parts[2], locals=locals_map)
+    b = sym.sympify(parts[3], locals=locals_map)
+    print(sym.integrate(expr, (x, a, b)))
+elif cmd == 'EXPAND':
+    expr = sym.sympify(parts[1], locals=locals_map)
+    print(sym.expand(expr))
+elif cmd == 'SOLVE':
+    lhs = sym.sympify(parts[1], locals=locals_map)
+    rhs = sym.sympify(parts[2], locals=locals_map)
+    print(sym.solve(sym.Eq(lhs, rhs), x))
+`,testCases:[{id:"tc-30-1",tier:"basic",label:'Slide 16 DFA "01" ACCEPT + Slide 39 definite integral (11/3)',stdin:`01
+INT 6*x**3+2*x**2+3*x 0 1
+`,expectedStdout:`ACCEPT q0-q0-q1
+11/3`},{id:"tc-30-2",tier:"edge",label:'Slide 16 DFA "011" REJECT + DIFF 3*x**2+1 -> 6*x',stdin:`011
+DIFF 3*x**2+1
+`,expectedStdout:`REJECT q0-q0-q1-q2
+6*x`},{id:"tc-30-3",tier:"stress",label:"Empty input epsilon + SOLVE x+1 = 3 -> [2]",stdin:`
+SOLVE x+1 3
+`,expectedStdout:`REJECT q0
+[2]`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot SymPy & Automata Mistakes",context:"Select ALL buggy lines in this Unit-5 script.",lines:["import sympy as sym","print(x + x)","print(sym.diff(sin(x), x, x))","frac = 1 / 2",'ans = sym.solve(sym.Eq(sym.Symbol("t") + 1, 3), sym.Symbol("t"))'],acceptedLines:[1,2,3],explanation:'Line 2 uses `x` without declaring `x = sym.Symbol("x")` (`NameError`); Line 3 calls `sin(x)` unqualified without `sym.sin` and passes `x, x` (second arg can be symbol, optional int order — `sym.diff(sym.sin(x), x, 2)` uses an integer order); Line 4 creates Python float `0.5` instead of `sym.Rational(1, 2)`.',fixSnippet:`x = sym.Symbol('x')
+print(sym.diff(sym.sin(x), x, 2))
+frac = sym.Rational(1, 2)`,bugTag:"python-logic"},feynman:{question:"Explain the 5-tuple `(Q, Σ, δ, q0, F)` for DFA vs NFA, and why SymPy uses `Symbol` and `Rational` instead of standard floats.",rubricKeywords:["5-tuple","power set","epsilon","symbol","rational","exact"],sampleChecklist:["DFA maps (state, symbol) -> single next state; NFA maps -> subset in P(Q) and allows ε transitions.","SymPy uses Symbol objects to build algebraic trees for exact diff/integrate/solve.","Rational prevents binary float approximation (preserving 11/3 or pi until .evalf())."]},drawers:{oaPatterns:["APP Unit 5 Exam Question: Convert a Regex like `(ab)* + ba` into an NFA using `R + S`, `RS`, `R*` rules (Slide 25).","APP SymPy Cheat Sheet: `limit()`, `diff()`, `integrate()`, `series()`, `expand()`, `simplify()`, `trigsimp()`, `Eq() + solve()`, `Matrix()`."],underTheHood:["In `automata-lib`, `nfa` evaluates inputs by maintaining a reachable-state set updated through `ε`-closure at every character step."]}},{id:"ch-31",chapterNumber:8,trackId:8,language:"python",title:"Event-Driven Programming & Tkinter GUI",subtitle:"Event loop, callbacks/triggers, pack/grid/place geometry managers, widgets & IntVar/DoubleVar",mentalModel:"Normal scripts run top-to-bottom until finished. A GUI app flips upside down: you wire buttons, sliders, and menu callbacks onto a canvas, then call `root.mainloop()` to wait infinitely for mouse clicks and key presses!",keyTakeaways:['Event-Driven programs center on an Event Loop checking: "Any event?" -> "Is there an event handler?" -> "Run callback (`command=fn`)". Trigger functions map user events to handlers.',"Every Tkinter app follows 4 steps: `import tkinter as tk` -> `root = tk.Tk()` -> add widgets & position them -> `root.mainloop()`. Other Python GUIs include `wxPython`, `PyQt`, and `JPython`.","3 Geometry Managers: `pack(expand, fill, side)`, `grid(row, column, columnspan, rowspan, padx, pady)`, and `place(x, y, relx, rely, anchor)`. Rule: NEVER mix `pack()` and `grid()` inside the same parent container!","Core Widgets & State Vars: `Label`, `Button` (`command=fn`), `Entry` (`.get()`), `Canvas` (`create_line`, `create_arc`), `Checkbutton` (`IntVar` toggle), `Radiobutton` (shared `IntVar` mutually exclusive), `Scale` (`DoubleVar`), `Spinbox`, `Menubutton` + `Menu`, and `messagebox.showinfo()`."],conceptSteps:[{title:"1. Event-Driven Architecture & Tkinter 4-Step Lifecycle",analogy:"A waiter in a restaurant (`mainloop()`) stands ready until a customer clicks a bell (`Event`), then runs that table’s assigned handler (`command=fn`).",explanation:"Unlike linear batch scripts, Event-Driven GUIs have no fixed step sequence — the user controls execution order via mouse clicks, key presses, and widget interactions. Python ships with **`tkinter`** (wrapper around Tk/Tcl; alternatives: `wxPython`, `PyQt`, `JPython`). Always follow 4 lifecycle steps: (1) `import tkinter as tk`, (2) `root = tk.Tk()`, (3) create & lay out widgets, (4) `root.mainloop()`. Pass functions **without parentheses** as callbacks (`command=hello`, NOT `command=hello()`).",snippet:`import tkinter as tk
+from tkinter import messagebox
+
+def hello():
+    messagebox.showinfo("GUI Event Demo", "Button Demo")
+
+root = tk.Tk()                    # Step 2: Create window
+root.geometry("200x200")
+btn = tk.Button(root, text="Fire Me", command=hello) # Pass fn ref, no ()!
+btn.pack()                        # Step 3: Geometry manager
+# root.mainloop()                 # Step 4: Start infinite event loop`,symbolBreakdown:[{symbol:"tk.Tk()",meaning:"Creates the main top-level GUI window object"},{symbol:"command=hello",meaning:"Event callback reference (never `command=hello()`!)"},{symbol:"root.mainloop()",meaning:"Infinite event dispatcher polling user mouse/keyboard input"}],rememberHook:"Import -> `Tk()` -> widgets + layout -> `mainloop()`. Never write `()` in `command=fn` or it fires once at startup!"},{title:"2. Geometry Managers: pack(), grid() & place()",analogy:"`pack()` stacks boxes against a wall, `grid()` drops items into Excel spreadsheet cells (`row`/`column`), and `place()` pins items at exact `(x, y)` coordinates.",explanation:"Tkinter uses 3 geometry managers (never mix `pack` and `grid` in the same parent window!): **`pack()`** (`side=TOP/BOTTOM/LEFT/RIGHT`, `fill=NONE/X/Y/BOTH`, `expand=True/False`); **`grid()`** (`row`, `column`, `columnspan`, `rowspan`, `padx`/`pady` outer padding, `ipadx`/`ipady` inner padding); **`place()`** (`x`, `y` pixels or `relx`/`rely`, `relwidth`/`relheight` `0.0–1.0`, `anchor=NW/CENTER`, `bordermode=INSIDE/OUTSIDE`).",snippet:`import tkinter as tk
+root = tk.Tk()
+
+# Grid form layout (never call .pack() on root if using .grid() on root!):
+tk.Label(root, text="Name:").grid(row=0, column=0, padx=6, pady=4)
+entry = tk.Entry(root)
+entry.grid(row=0, column=1, padx=6, pady=4)
+tk.Button(root, text="Submit").grid(row=1, column=0, columnspan=2)`,symbolBreakdown:[{symbol:"pack(fill=BOTH)",meaning:"Stretches widget horizontally and vertically to fill slack"},{symbol:"grid(row, column)",meaning:"2D table layout with `columnspan` & `padx/ipadx`"},{symbol:"place(relx=0.5)",meaning:"Fractional/pixel positioning with compass `anchor`"}],rememberHook:"Pick ONE of `pack()` or `grid()` per parent container — mixing both in the same frame freezes/errors Tkinter!"},{title:"3. Interactive Form & Drawing Widgets (Entry, Check/Radio, Scale, Spinbox, Canvas)",analogy:"`Checkbutton` holds independent checkboxes (each gets its own `IntVar`); `Radiobutton` shares ONE `IntVar` across siblings so only one radio dot stays lit!",explanation:"Match the widget to the data: **`Entry`** (`entry.get()`) for single-line text; **`Checkbutton`** uses separate `IntVar()` variables (`onvalue=1, offvalue=0`); **`Radiobutton`** links multiple choices (`Red`, `Blue`, `Green`) to ONE shared `IntVar()` with distinct `value=1,2,3`; **`Scale`** binds a slider (`from_=1, to=50`) to `DoubleVar()`; **`Spinbox`** cycles bounded discrete values; **`Canvas`** draws vector graphics via `create_line(x1, y1, x2, y2)` and `create_arc(...)`.",snippet:`import tkinter as tk
+root = tk.Tk()
+
+choice = tk.IntVar(value=1)       # Shared IntVar makes radios mutually exclusive
+tk.Radiobutton(root, text="Red", variable=choice, value=1).grid(row=0)
+tk.Radiobutton(root, text="Blue", variable=choice, value=2).grid(row=1)
+
+c = tk.Canvas(root, bg="blue", height=250, width=300)
+c.create_arc(10, 50, 240, 210, start=0, extent=150, fill="red")
+c.create_line(10, 10, 200, 200, fill="white")`,symbolBreakdown:[{symbol:"IntVar / DoubleVar",meaning:"Observable Tkinter state variables read via `.get()` / `.set()`"},{symbol:"Radiobutton",meaning:"Mutually exclusive group sharing one `variable=`"},{symbol:"Canvas.create_arc",meaning:"Draws geometric shapes inside a pixel bounding box"}],rememberHook:"Separate `IntVar` per `Checkbutton`; ONE shared `IntVar` across all `Radiobutton`s in a group!"},{title:"4. Menus, Separators & Slide Exam Gotchas",analogy:'`Menubutton` is the "File" header button on a toolbar, while `Menu` holds the dropdown items (`New`, `Open`, separator bar, `Exit`).',explanation:'Build dropdown menus using `menubutton = Menubutton(root, text="File")`, attach `menu = Menu(menubutton, tearoff=0)`, link `menubutton["menu"] = menu`, and populate with `.add_command(label=..., command=...)`, `.add_checkbutton(...)`, and `.add_separator()`. Watch for common APP slide typos when writing real Python 3 code: Slide 56 wrote `Import tKinter` (must be lowercase `import tkinter as tk`), and Slide 82 left `command=` empty without a function name (`command=` raises `SyntaxError`!).',snippet:`import tkinter as tk
+root = tk.Tk()
+
+mb = tk.Menubutton(root, text="File")
+mb.grid(row=0, column=0)
+menu = tk.Menu(mb, tearoff=0)     # tearoff=0 disables dashed tear-off line
+mb["menu"] = menu
+menu.add_command(label="Create new", command=lambda: print("New!"))
+menu.add_separator()
+menu.add_command(label="Exit", command=root.quit)`,symbolBreakdown:[{symbol:"Menu(..., tearoff=0)",meaning:"Removes dashed floating menu bar in Tk dropdowns"},{symbol:"add_separator()",meaning:"Draws a horizontal divider line inside a Menu"},{symbol:"add_command",meaning:"Binds a menu item label to a callback handler"}],rememberHook:"Always lowercase `import tkinter`, disable dashed lines with `tearoff=0`, and never leave `command=` empty!"}],memoryHooks:[{question:"Why should you write `command=hello` instead of `command=hello()` on a Button?",answer:"`hello()` invokes the function immediately when creating the Button instead of registering it as a callback for later clicks."},{question:"What happens if you `.pack()` one widget and `.grid()` another inside the same parent `root`?",answer:"Tkinter raises `TclError: cannot use geometry manager grid inside . which already has slaves managed by pack`."},{question:"How do `ipadx`/`ipady` differ from `padx`/`pady` in `grid()` (Slide 60)?",answer:"`padx`/`pady` add external margin outside the widget border; `ipadx`/`ipady` add internal padding inside the widget border."}],predictBeforeRun:{prompt:"Look closely at how this Tkinter `Button` and `geometry` manager are configured. What happens on startup?",brokenCode:`import tkinter as tk
+def clicked():
+    print("Clicked!")
+root = tk.Tk()
+tk.Label(root, text="Hi").pack()
+tk.Button(root, text="Go", command=clicked()).grid(row=1)`,fixedCode:'tk.Button(root, text="Go", command=clicked).pack()',options:["Window opens cleanly and waits for click","clicked() runs early AND grid() clashes with pack() in the same parent","SyntaxError on grid(row=1)","Only creates a blank window"],correctIndex:1,explanation:"Two classic traps: `command=clicked()` fires immediately at widget construction (passing `None` as the callback), AND mixing `.pack()` and `.grid()` inside `root` raises `TclError`!"},visualizerSteps:[{step:1,line:5,caption:"Widget Tree & Shared Variables: `Radiobutton`s bind to one shared `IntVar(value=1)`, while `Scale` binds to `DoubleVar`.",codeExcerpt:"rb1, rb2 -> variable=radio | scale -> variable=v",cells:[{id:"rad",name:"radio (IntVar)",type:"IntVar",value:"1 (Red)",address:"0xD100",region:"heap",note:"Mutually exclusive"},{id:"scl",name:"v (DoubleVar)",type:"DoubleVar",value:"36.0",address:"0xD140",region:"heap",note:"Clamped 1..50"}]},{step:2,line:8,caption:"Event Loop Queue dispatches mouse click -> triggers registered callback `command=slide` -> updates widget state.",codeExcerpt:"while mainloop: event = poll(); handler(event)",cells:[{id:"evq",name:"Event Queue",type:"FIFO",value:'[Click("Value")]',address:"0xD200",region:"heap",note:"Triggers slide()"},{id:"mgr",name:"Geometry Mgr",type:"grid()",value:"row=0..1",address:"0xD240",region:"stack",note:"Consistent in root"}]}],parsons:{prompt:"Order the lines to build a minimal Tkinter window with a Label inside `grid()` and start the event loop:",lines:["import tkinter as tk","root = tk.Tk()",'lbl = tk.Label(root, text="Hello World!")',"lbl.grid(row=0, column=0)","root.mainloop()"],correctOrder:[0,1,2,3,4],hint:"import tkinter -> Tk() window -> create Label -> position via grid() -> mainloop()."},challenge:{title:"Python Lab 8: Tkinter Event-Loop, Geometry & Widget State Simulator",prompt:'Browser WASM cannot open desktop GUI windows, so simulate Tkinter\'s exact state & layout rules in pure Python 3!\nRead integer `n` commands:\n- `LAYOUT mgr`: checks root layout consistency (`PACK` or `GRID`); if switching between `PACK` and `GRID` in the same container, log `"TclError"` (and keep original manager)\n- `RADIO val`: updates shared `radio_var = val` (mutually exclusive IntVar)\n- `CHECK name`: toggles boolean checkbox `checks[name]` (`0 <-> 1`)\n- `SCALE val`: sets slider `DoubleVar` clamped to `[1.0, 50.0]` (`max(1.0, min(50.0, float(val)))`)\n- `CLICK btn`: triggers event handler — prints callback `"{btn}:{radio_var}:{checks.get(\\"Male\\",0)}:{scale:.1f}"` into log\nPrint **Line 1:** final `radio_var` and `scale:.1f` (space-separated), **Line 2:** `" | ".join(log)` (or `"none"` if log empty).',starterFiles:{"main.py":`n = int(input())
+active_mgr = None
+radio_var = 0
+checks = {}
+scale_val = 1.0
+log = []
+
+for _ in range(n):
+    parts = input().strip().split()
+    cmd = parts[0]
+    # TODO: handle LAYOUT, RADIO, CHECK, SCALE, CLICK
+`},solutionCode:`n = int(input())
+active_mgr = None
+radio_var = 0
+checks = {}
+scale_val = 1.0
+log = []
+
+for _ in range(n):
+    parts = input().strip().split()
+    cmd = parts[0]
+    if cmd == "LAYOUT":
+        mgr = parts[1]
+        if active_mgr is None:
+            active_mgr = mgr
+        elif active_mgr != mgr:
+            log.append("TclError")
+    elif cmd == "RADIO":
+        radio_var = int(parts[1])
+    elif cmd == "CHECK":
+        name = parts[1]
+        checks[name] = 1 - checks.get(name, 0)
+    elif cmd == "SCALE":
+        v = float(parts[1])
+        scale_val = max(1.0, min(50.0, v))
+    elif cmd == "CLICK":
+        btn = parts[1]
+        log.append(f"{btn}:{radio_var}:{checks.get('Male', 0)}:{scale_val:.1f}")
+
+print(f"{radio_var} {scale_val:.1f}")
+print(" | ".join(log) if log else "none")
+`,testCases:[{id:"tc-31-1",tier:"basic",label:"Check/Radio toggle, Scale clamp & Button event trigger",stdin:`6
+LAYOUT GRID
+RADIO 2
+CHECK Male
+SCALE 36
+CLICK Value
+LAYOUT PACK
+`,expectedStdout:`2 36.0
+Value:2:1:36.0 | TclError`},{id:"tc-31-2",tier:"edge",label:"Radio overwrites previous + Check toggles off + Scale clamp >50",stdin:`6
+RADIO 1
+RADIO 3
+CHECK Male
+CHECK Male
+SCALE 99
+CLICK Go
+`,expectedStdout:`3 50.0
+Go:3:0:50.0`},{id:"tc-31-3",tier:"stress",label:"Consistent PACK + lower bound clamp -> no log events",stdin:`4
+LAYOUT PACK
+LAYOUT PACK
+RADIO 1
+SCALE -5
+`,expectedStdout:`1 1.0
+none`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Unit-5 Tkinter & Event-Handler Bugs",context:"Select ALL buggy lines in this Tkinter GUI snippet.",lines:["import tKinter as tk","root = tk.Tk()",'tk.Label(root, text="Hi").pack()','btn = tk.Button(root, text="Go", command=submit())',"btn.grid(row=1, column=0)","root.mainloop()"],acceptedLines:[0,3,4],explanation:"Line 1 has wrong capitalization (`tKinter` -> `tkinter`); Line 4 writes `command=submit()` which runs immediately at creation instead of `command=submit`; Line 5 calls `.grid()` inside `root` after `.pack()` was already used on Line 3 (`TclError`).",fixSnippet:`import tkinter as tk
+btn = tk.Button(root, text="Go", command=submit)
+btn.pack()`,bugTag:"python-logic"},feynman:{question:"Explain the 4 steps of a Tkinter Event-Driven app, compare `pack()`, `grid()`, and `place()`, and describe how `Checkbutton` vs `Radiobutton` manage state variables.",rubricKeywords:["mainloop","callback","pack","grid","place","intvar"],sampleChecklist:["Lifecycle: import tkinter -> create Tk() window -> mount widgets -> run root.mainloop() event loop.","pack() blocks by side/fill; grid() uses rows/columns/spans; place() uses pixel or relative x/y coordinates.","Checkbutton uses separate IntVars for multi-select; Radiobutton shares one IntVar for mutually exclusive choice."]},drawers:{oaPatterns:["APP Unit 5 Exam Favorite: List any 6 Tkinter widgets (`Label`, `Button`, `Entry`, `Canvas`, `Checkbutton`, `Radiobutton`, `Scale`, `Spinbox`, `Menubutton`) and explain the 3 geometry managers (`pack`, `grid`, `place`).","APP Unit 5 Slide Typo Check: Slide 56 shows `Import tKinter as tk` and Slide 82 leaves `command=` blank — always write lowercase `import tkinter as tk` and supply a callable!"],underTheHood:["Every Tkinter call crosses from Python into an embedded Tcl/Tk C interpreter loop; `root.mainloop()` yields to OS window events without spinning 100% CPU."]}}],a=[{id:"ch-32",chapterNumber:9,trackId:9,language:"python",title:"Functions, *args/**kwargs, Scope (LEGB) & Generators",subtitle:"Default arg trap, variable unpacking, LEGB scope, dict/set comprehensions & yield generators",mentalModel:"Think of `*args` as a suitcase that zips extra positional values into a tuple, `**kwargs` as a labeled filing folder packing `key=val` into a dict, and `yield` as a bookmark that pauses a function and hands you one item at a time without filling RAM.",keyTakeaways:["NEVER use a mutable object (`[]` or `{}`) as a default parameter (`def add(x, lst=[])`) — Python creates that default object ONCE at `def` time and shares it across every call! Always default to `None`.","`*args` collects extra positional arguments into a `tuple`; `**kwargs` collects extra keyword arguments into a `dict`. The same `*` and `**` also unpack collections when calling a function.","Python resolves names using **LEGB**: **L**ocal -> **E**nclosing -> **G**lobal -> **B**uilt-in. Use `global` to rebind a module global or `nonlocal` to rebind an enclosing closure variable.","Dict `{k: v for ...}` and Set `{x for ...}` comprehensions build collections in one pass; generator functions using `yield` compute items lazily in `O(1)` memory."],conceptSteps:[{title:"1. Positional, Keyword, Default Args & The Mutable Default Trap",analogy:"Using `lst=[]` as a default parameter is like reusing the same shopping cart across different customers because it was built when the store opened!",explanation:"Default values are evaluated **once** when Python executes `def`, NOT on each function call. If a default is a mutable list/dict, every call that omits it keeps mutating the exact same shared object! Fix it cleanly with `lst=None` and `if lst is None: lst = []`. Also remember positional arguments must always come before keyword arguments (`fn(1, b=2)` is valid; `fn(a=1, 2)` is a `SyntaxError`).",snippet:`def add_item_buggy(val, bucket=[]):   # Trap! Shared across calls
+    bucket.append(val)
+    return bucket
+
+def add_item_safe(val, bucket=None):  # Classic safe Python idiom
+    if bucket is None:
+        bucket = []
+    bucket.append(val)
+    return bucket
+
+print(add_item_safe(10))              # [10]
+print(add_item_safe(20))              # [20]`,symbolBreakdown:[{symbol:"bucket=None",meaning:"Safe placeholder replaced inside body with a fresh `[]`"},{symbol:"pos before kw",meaning:"Positional args must precede `name=val` keyword args"}],rememberHook:"Never put `=[]` or `={}` in a `def` signature — write `=None` and initialize inside the function!"},{title:"2. *args, **kwargs Packing & Unpacking",analogy:"`*` scoops loose positional items into one tuple; `**` scoops loose `key=value` pairs into one dictionary — and on a function call, `*`/`**` pour them back out!",explanation:"Standard parameter order is `(pos, *args, kw_only=..., **kwargs)`. Inside the function, `args` is a `tuple` and `kwargs` is a `dict`. When *calling* a function, prefixing a list/tuple with `*` unpacks its items positionally, and prefixing a dict with `**` unpacks keys as keyword arguments.",snippet:`def report(title, *scores, **meta):
+    avg = sum(scores) / len(scores) if scores else 0
+    return f"{title}: avg={avg:.1f}, meta={sorted(meta.items())}"
+
+print(report("Quiz", 80, 90, 100, term=1, curve=True))
+
+vals = [10, 20]
+cfg = {"sep": " | ", "end": "!\\n"}
+print(*vals, **cfg)                   # 10 | 20!`,symbolBreakdown:[{symbol:"*args",meaning:"Collects 0+ extra positional args into a tuple"},{symbol:"**kwargs",meaning:"Collects 0+ extra keyword args into a dict"},{symbol:"fn(*seq, **d)",meaning:"Unpacks sequence and dict right into call arguments"}],rememberHook:"`*args` = tuple of extras; `**kwargs` = dict of named extras; parameter order is `(normal, *args, **kwargs)`."},{title:"3. LEGB Scope Rule (Local, Enclosing, Global, Built-in) & Modules",analogy:"Finding a variable is like looking for scissors: check your desk (**L**ocal), nearby room (**E**nclosing), house (**G**lobal), then hardware store (**B**uilt-in).",explanation:'Assigning `x = ...` inside a function creates a new Local variable by default. Trying `x += 1` inside a function when `x` only exists outside raises **`UnboundLocalError`** because Python marks `x` as local for the whole body! Use `nonlocal x` for enclosing functions or `global x` for module-level bindings. In multi-file scripts, guard runnable code with `if __name__ == "__main__":` so importing the module does not accidentally run tests.',snippet:`count = 0
+
+def outer():
+    step = 2
+    def inner():
+        nonlocal step                 # Rebinds outer's variable
+        global count                  # Rebinds module-level variable
+        step += 1
+        count += step
+    inner()
+    return step
+
+print(outer(), count)                 # 3 3
+
+if __name__ == "__main__":
+    print("Running directly as script")`,symbolBreakdown:[{symbol:"LEGB",meaning:"Lookup order: Local -> Enclosing -> Global -> Built-in"},{symbol:"nonlocal",meaning:"Allows modifying a variable in the nearest enclosing function"},{symbol:'__name__ == "__main__"',meaning:"True only when file is run directly, False when imported"}],rememberHook:"Rebinding outer state without `global`/`nonlocal` triggers `UnboundLocalError` on `x += 1`!"},{title:"4. Dict/Set Comprehensions & Lazy Generators (yield)",analogy:"A list comprehension bakes all 1,000,000 cookies at once into RAM; a generator (`yield`) bakes one cookie whenever `next()` asks for it!",explanation:"Build dicts `{w: len(w) for w in words}` and unique sets `{x % 3 for x in nums}` cleanly (watch out: `{}` creates an empty `dict`, NOT an empty `set()`!). Replacing `return` with **`yield`** turns a function into a **Generator**: each iteration suspends at `yield` and resumes cleanly on the next step — using `O(1)` RAM even for infinite sequences. Parentheses `(x*x for x in range(n))` create lazy generator expressions.",snippet:`words = ["py", "cpp", "py"]
+lengths = {w: len(w) for w in words}  # {'py': 2, 'cpp': 3}
+unique_lens = {len(w) for w in words} # {2, 3}
+
+def fib_gen(limit):
+    a, b = 0, 1
+    for _ in range(limit):
+        yield a                       # Pauses here, resumes next()
+        a, b = b, a + b
+
+print(list(fib_gen(6)))               # [0, 1, 1, 2, 3, 5]`,symbolBreakdown:[{symbol:"{k: v for ...}",meaning:"Dictionary comprehension"},{symbol:"yield val",meaning:"Emits next value lazily and suspends stack frame"},{symbol:"(x for x in it)",meaning:"Lazy generator expression (single-pass iterator)"}],rememberHook:"`[...]` builds a whole list in RAM; `yield` / `(...)` produces one element at a time on demand!"}],memoryHooks:[{question:"Why is `def append_to(x, a=[]):` dangerous in Python?",answer:"Default arguments are created ONCE when `def` executes, so every call without `a` mutates the exact same shared list."},{question:"What does `LEGB` stand for?",answer:"Local -> Enclosing -> Global -> Built-in name resolution order."},{question:"What happens if you exhaust a generator and loop over it a second time?",answer:"It yields nothing (`[]`) because generators are single-pass iterators."}],predictBeforeRun:{prompt:"What does this function output due to the mutable default parameter trap?",brokenCode:`def push(val, box=[]):
+    box.append(val)
+    return box
+
+print(push(1))
+print(push(2))`,fixedCode:`def push(val, box=None):
+    if box is None: box = []`,options:["[1] then [2]","[1] then [1, 2]","TypeError","[] then []"],correctIndex:1,explanation:"The default list `box=[]` is allocated once at function definition time, so `push(2)` appends onto the SAME `[1]` list, printing `[1, 2]`!"},visualizerSteps:[{step:1,line:3,caption:'Packing `*args` / `**kwargs`: `report("Quiz", 80, 90, term=1)` binds `title="Quiz"`, tuple `scores=(80, 90)`, dict `meta={"term": 1}`.',codeExcerpt:"def report(title, *scores, **meta):",cells:[{id:"ar",name:"scores (*args)",type:"tuple",value:"(80, 90)",address:"0xE100",region:"heap",note:"Immutable tuple"},{id:"kw",name:"meta (**kwargs)",type:"dict",value:"{'term': 1}",address:"0xE140",region:"heap",note:"Keyword dict"}]},{step:2,line:7,caption:"Suspended Generator Frame: `yield a` freezes local variables `(a=3, b=5)` in heap frame memory between `next()` calls.",codeExcerpt:"yield a  # suspended at frame offset",cells:[{id:"gf",name:"fib_gen frame",type:"generator",value:"a=3, b=5 (SUSPENDED)",address:"0xE200",region:"heap",note:"O(1) RAM lazy state"}]}],parsons:{prompt:"Order the lines to safely avoid the mutable default argument trap and unpack `*args`:",lines:["def collect(prefix, *items, out=None):","    if out is None:","        out = []",'    out.extend(f"{prefix}:{x}" for x in items)',"    return out"],correctOrder:[0,1,2,3,4],hint:"Signature with out=None -> guard out is None -> create fresh list -> extend -> return."},challenge:{title:"Python Lab 9: Safe *args/**kwargs, Generator & Comprehension Engine",prompt:'Implement cleanly:\n1. Write `summarize(label, *nums, **opts)` using `*args` and `**opts`: read optional `scale=opts.get("scale", 1)` and `threshold=opts.get("threshold", 0)`. Keep numbers `>= threshold`, multiply each by `scale`, and return `(label, sum_of_scaled)`.\n2. Write a **generator function** `even_squares(limit)` that `yield`s `i * i` for even `i` from `0` up to `limit` inclusive (`0 <= i <= limit`).\nRead Line 1: `label` and `scale` and `threshold` (space-separated), Line 2: space-separated integers `nums`, Line 3: integer `limit`. Print:\n- Line 1: `"{label}:{total}"`\n- Line 2: dict comprehension `{v: v * v for v in nums}` sorted by key as list of `(k, v*v)` tuples (or `[]` if empty)\n- Line 3: `list(even_squares(limit))`',starterFiles:{"main.py":`header = input().split()
+label, scale, threshold = header[0], int(header[1]), int(header[2])
+raw = input().strip()
+nums = list(map(int, raw.split())) if raw else []
+limit = int(input())
+
+def summarize(lbl, *args, **kwargs):
+    # TODO: unpack scale & threshold from kwargs, filter >= threshold, scale & sum
+    pass
+
+def even_squares(lim):
+    # TODO: yield i * i for even i in 0..lim inclusive
+    pass
+
+# TODO: print required 3 lines
+`},solutionCode:`header = input().split()
+label, scale, threshold = header[0], int(header[1]), int(header[2])
+raw = input().strip()
+nums = list(map(int, raw.split())) if raw else []
+limit = int(input())
+
+def summarize(lbl, *args, **kwargs):
+    sc = kwargs.get("scale", 1)
+    th = kwargs.get("threshold", 0)
+    total = sum(x * sc for x in args if x >= th)
+    return f"{lbl}:{total}"
+
+def even_squares(lim):
+    for i in range(0, lim + 1, 2):
+        yield i * i
+
+print(summarize(label, *nums, scale=scale, threshold=threshold))
+sq_map = {v: v * v for v in nums}
+print(sorted(sq_map.items()))
+print(list(even_squares(limit)))
+`,testCases:[{id:"tc-32-1",tier:"basic",label:"Args/kwargs unpacking + dict comp + generator limit=6",stdin:`BatchA 2 5
+3 5 8 5
+6
+`,expectedStdout:`BatchA:36
+[(3, 9), (5, 25), (8, 64)]
+[0, 4, 16, 36]`},{id:"tc-32-2",tier:"edge",label:"Empty nums + limit=0 generator",stdin:`Empty 3 10
+
+0
+`,expectedStdout:`Empty:0
+[]
+[0]`},{id:"tc-32-3",tier:"stress",label:"Negative threshold + duplicate keys deduped in dict comp",stdin:`Neg 1 -2
+-3 -2 0 4 -2
+3
+`,expectedStdout:`Neg:0
+[(-3, 9), (-2, 4), (0, 0), (4, 16)]
+[0, 4]`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot *args, Mutable Default & Scope Bugs",context:"Select ALL buggy lines in this module.",lines:["total = 0","def record(val, cache={}):","    cache[val] = True","    total += 1","    return cache","def bad_order(a=1, *args, b):"],acceptedLines:[1,3],explanation:"Line 2 uses a mutable default dict `cache={}` shared across all calls (`cache=None` fixes it); Line 4 executes `total += 1` without `global total`, raising `UnboundLocalError`! (Note: `a=1, *args, b` is actually valid keyword-only `b` after `*args` in Python 3!)",fixSnippet:`def record(val, cache=None):
+    global total
+    if cache is None: cache = {}
+    cache[val] = True
+    total += 1`,bugTag:"python-logic"},feynman:{question:"Explain the mutable default argument trap, how `*args`/`**kwargs` work in both signatures and calls, and why `yield` saves memory over returning a full list.",rubricKeywords:["none","tuple","dict","legb","yield","lazy"],sampleChecklist:["Default args evaluate once at def-time; mutable defaults leak state across calls unless replaced with None.","*args packs extra positional args into a tuple; **kwargs packs keyword args into a dict.","Generators yield one value at a time and suspend local state in O(1) memory."]},drawers:{oaPatterns:["Classic Python Interview Question: Trace what `def f(x, acc=[]): acc.append(x); return acc` returns across 3 separate calls (`[1]`, `[1, 2]`, `[1, 2, 3]`).","Note `a, *mid, b = [1, 2, 3, 4]` extended iterable unpacking puts `[2, 3]` into `mid` cleanly!"],underTheHood:["Inspect a function's pre-evaluated default tuple anytime via `fn.__defaults__` — you can literally watch the mutable list grow inside `__defaults__`!"]}},{id:"ch-33",chapterNumber:10,trackId:9,language:"python",title:"Python OOP: Classes, Inheritance, super() & Dunders",subtitle:"class/__init__/self, class vs instance attrs, MRO & super(), @property & __str__/__add__",mentalModel:"Think of `self` as Python making C++'s hidden `this->` pointer completely explicit as Parameter #1, `__init__` as the constructor initializing attributes on that object, and dunder methods (`__add__`, `__str__`) as hooks that let your custom objects work seamlessly with `+`, `len()`, and `print()`!",keyTakeaways:["`__init__(self, ...)` initializes attributes stored on `self` (instance variables). Variables declared directly inside `class:` without `self.` are Class Attributes shared across EVERY instance!","Inheritance uses `class Child(Parent):` and calls `super().__init__(...)` cleanly without hardcoding `Parent` (critical for cooperative multiple inheritance & MRO visible via `Class.mro()`).","Encapsulation & Decorators: single underscore `_attr` is convention-protected; double `__attr` triggers name-mangling (`_Class__attr`); `@property` gives clean getter/setter validation; `@classmethod` receives `cls`; `@staticmethod` receives neither.","Dunder (double-underscore) methods power operator overloading & protocols: `__str__` (`print`/`str`), `__repr__` (debug), `__len__` (`len`), `__eq__` (`==`), `__lt__` (`<` / `sort()`), and `__add__` (`+`)."],conceptSteps:[{title:"1. class, self, __init__ & Class vs Instance Attributes",analogy:'Instance attributes (`self.name`) are a student’s own backpack; Class attributes (`school = "SRM"`) are the shared chalkboard bolted to the classroom wall!',explanation:"In Python, `class Foo:` automatically passes the instance object as the first argument (`self`) to every normal method. Store per-object data on `self.x`. Putting a mutable list like `tags = []` at class level makes EVERY object share the exact same list! Assign immutable counters/constants at class level (`count = 0`), and keep mutable state inside `def __init__(self): self.tags = []`.",snippet:`class Student:
+    school = "SRM"                    # Class attribute shared by all
+
+    def __init__(self, name, marks):
+        self.name = name              # Instance attribute
+        self.marks = list(marks)      # Safe fresh list per object
+
+s1 = Student("Asha", [90, 95])
+s2 = Student("Ravi", [85])
+print(s1.school, s1.name, s2.marks)   # SRM Asha [85]`,symbolBreakdown:[{symbol:"self",meaning:"Explicit reference to the current object instance (like C++ this)"},{symbol:"__init__",meaning:"Initializer executed automatically after object creation"},{symbol:"Class attr",meaning:"Shared on class namespace unless shadowed by self.attr"}],rememberHook:"Put mutable lists inside `self.` in `__init__`; class-level `items = []` is shared across ALL instances!"},{title:"2. Inheritance, super(), Polymorphism & MRO",analogy:"`super()` follows Python’s Method Resolution Order (`C3` linearization) so diamond inheritance calls every parent `__init__` exactly once automatically — no manual `virtual public` needed!",explanation:'Inherit via `class Derived(Base):`, override methods cleanly, and delegate parent initialization using **`super().__init__(...)`** (zero `self` argument passed to `super()`!). Python supports Multiple Inheritance (`class Hybrid(A, B):`) using C3 **MRO** (`Hybrid.mro()`), preventing diamond double-calls. Polymorphism follows **Duck Typing**: "If it has `.area()`, it works," no shared abstract interface strictly required (though `abc.ABC` + `@abstractmethod` enforces it when wanted).',snippet:`class Account:
+    def __init__(self, owner, bal=0):
+        self.owner = owner
+        self._bal = bal               # Protected convention
+
+    def info(self):
+        return f"{self.owner}:{self._bal}"
+
+class Savings(Account):
+    def __init__(self, owner, bal, rate):
+        super().__init__(owner, bal)  # Clean parent setup via super()
+        self.rate = rate
+
+    def info(self):                   # Method override
+        return f"{super().info()}@{self.rate}%"`,symbolBreakdown:[{symbol:"super().fn()",meaning:"Delegates to next class in Method Resolution Order (MRO)"},{symbol:"Cls.mro()",meaning:"Inspects exact inheritance lookup chain"},{symbol:"Duck Typing",meaning:"Calls methods dynamically based on behavior, not strict base type"}],rememberHook:"Use `super().__init__(...)` without `self`, and override parent methods cleanly with runtime polymorphism!"},{title:"3. @property, @classmethod, @staticmethod & Name Mangling",analogy:"`@property` lets external code read/write `obj.age = -5` like a plain variable while secretly running a validation gatekeeper behind the scenes!",explanation:'Decorators supercharge methods cleanly: **`@property`** turns `obj.balance` into a getter (paired with `@balance.setter` to reject negatives!). **`@classmethod`** takes **`cls`** and serves as an alternative constructor (`Student.from_csv(...)`). **`@staticmethod`** takes neither `self` nor `cls` (helper bundled on class namespace). Leading single underscore `_x` signals "internal/protected", whereas double underscore `__pin` mangles the attribute to `_Class__pin` to prevent accidental subclass clashes.',snippet:`class User:
+    def __init__(self, age, pin):
+        self.age = age                # Invokes @age.setter below!
+        self.__pin = pin              # Mangled to _User__pin
+
+    @property
+    def age(self):
+        return self._age
+
+    @age.setter
+    def age(self, val):
+        if val < 0: raise ValueError("Negative age")
+        self._age = val
+
+    @classmethod
+    def guest(cls): return cls(18, "0000")`,symbolBreakdown:[{symbol:"@property",meaning:"Makes a method readable like an attribute (`u.age`)"},{symbol:"@classmethod",meaning:"Factory receiving `cls` instead of `self` (subclass-friendly)"},{symbol:"__pin",meaning:"Name-mangled to `_User__pin` to prevent accidental override"}],rememberHook:"`@property` = validated attribute access; `@classmethod` gets `cls`; `@staticmethod` gets neither!"},{title:"4. Magic / Dunder Methods (__str__, __add__, __lt__, __len__)",analogy:"Instead of writing `v1.add(v2)` or `.show()`, dunder methods teach built-in operators (`+`, `<`, `==`, `len()`, `print()`) how to talk to your custom class!",explanation:'Every Python built-in maps to a double-underscore ("dunder") hook: **`__str__`** formats friendly text for `print(obj)`, **`__repr__`** gives unambiguous developer representation, **`__len__`** powers `len(obj)`, **`__eq__`** powers `==`, **`__lt__`** powers `<` and `sorted()`, and **`__add__`** powers `a + b` (returning a new immutable object rather than mutating `self`).',snippet:`class Vector:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __add__(self, other):
+        return Vector(self.x + other.x, self.y + other.y)
+
+    def __lt__(self, other):
+        return (self.x**2 + self.y**2) < (other.x**2 + other.y**2)
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"
+
+print(Vector(1, 2) + Vector(3, 4))   # (4, 6)`,symbolBreakdown:[{symbol:"__str__ / __repr__",meaning:"String formatting (`print` vs debug/containers)"},{symbol:"__add__(self, other)",meaning:"Implements `+` operator cleanly returning new object"},{symbol:"__lt__(self, other)",meaning:"Implements `<` and enables `sorted(list_of_objs)`"}],rememberHook:"Compare C++ `operator+` with Python `__add__`, `operator<` with `__lt__`, and `<<` with `__str__`!"}],memoryHooks:[{question:"What is the difference between `self.items = []` in `__init__` vs `items = []` on `class Foo:`?",answer:"`self.items` creates a separate list per object; class-level `items = []` is shared by every instance of `Foo`."},{question:"Compare `@classmethod` vs `@staticmethod`:",answer:"`@classmethod` receives `cls` as first arg (can construct subclass instances cleanly); `@staticmethod` receives no implicit `self`/`cls`."},{question:"How does Python handle C++ operator overloading (`+`, `<`, `==`) and streaming (`<<`)?",answer:"Via dunder methods: `__add__`, `__lt__`, `__eq__`, and `__str__` / `__repr__`."}],predictBeforeRun:{prompt:"What gets printed by this Python OOP snippet with a class-level mutable attribute?",brokenCode:`class Bag:
+    items = []
+    def add(self, x):
+        self.items.append(x)
+
+a, b = Bag(), Bag()
+a.add("pen")
+print(b.items)`,fixedCode:`def __init__(self):
+    self.items = []`,options:["[]","['pen']","AttributeError","None"],correctIndex:1,explanation:'Because `items = []` was defined directly under `class Bag:` instead of inside `__init__` on `self`, `a` and `b` share the exact same list! Calling `a.add("pen")` makes `b.items` equal `["pen"]`.'},visualizerSteps:[{step:1,line:4,caption:'`Savings("Asha", 100, 5)` invokes `super().__init__` -> stores `owner`, `_bal` inside instance `__dict__`, while `school` stays on class.',codeExcerpt:"super().__init__(owner, bal)",cells:[{id:"inst",name:"s1.__dict__",type:"Savings",value:"{owner:'Asha', _bal:100, rate:5}",address:"0xF100",region:"heap",note:"Per-instance dict"},{id:"mro",name:"Savings.mro()",type:"list[type]",value:"[Savings, Account, object]",address:"0xF140",region:"static",note:"Lookup chain"}]},{step:2,line:9,caption:"`v1 + v2` dispatches to `v1.__add__(v2)`, allocating a fresh `Vector(4, 6)` without mutating operands.",codeExcerpt:"Vector(1, 2) + Vector(3, 4) -> (4, 6)",cells:[{id:"v3",name:"v1 + v2",type:"Vector",value:"x=4, y=6",address:"0xF200",region:"heap",note:"Returned by __add__"}]}],parsons:{prompt:"Order the lines to create a `Child` class calling `super().__init__` and overriding `__str__`:",lines:["class Person:","    def __init__(self, name): self.name = name","class Student(Person):","    def __init__(self, name, gpa):","        super().__init__(name); self.gpa = gpa",'    def __str__(self): return f"{self.name}:{self.gpa}"'],correctOrder:[0,1,2,3,4,5],hint:"Define Person -> inherit Student(Person) -> call super().__init__(name) -> implement __str__."},challenge:{title:"Python Lab 10: OOP Shape Hierarchy, @property & Dunder Sorting",prompt:'Build an OOP hierarchy in Python 3:\n1. Base `Shape` with `name` and `@property def name(self):`; raises `ValueError("Empty")` if empty string.\n2. Subclass `Rectangle(Shape)` calling `super().__init__(name)` with `w, h`; implement `area()` (`w * h`), `__add__(other)` returning `Rectangle(f"{self.name}+{other.name}", self.w + other.w, self.h + other.h)`, `__lt__(other)` comparing `area()`, and `__str__` returning `"{name}:{area}"`.\nRead `n` rectangles (`name w h` per line). Print:\n- Line 1: `sorted` rectangles joined by `", "` (ordered by `area()` via `__lt__`)\n- Line 2: sum of the first and last original input rectangles using `rects[0] + rects[-1]` (`__str__`)',starterFiles:{"main.py":`class Shape:
+    def __init__(self, name):
+        self.name = name
+    # TODO: @property name + setter rejecting empty names
+
+class Rectangle(Shape):
+    def __init__(self, name, w, h):
+        # TODO: call super().__init__(name), set w, h
+        pass
+    def area(self):
+        return 0
+    # TODO: __add__, __lt__, __str__
+
+n = int(input())
+rects = []
+for _ in range(n):
+    nm, ws, hs = input().split()
+    rects.append(Rectangle(nm, int(ws), int(hs)))
+
+# TODO: print sorted joined by ", " and str(rects[0] + rects[-1])
+`},solutionCode:`class Shape:
+    def __init__(self, name):
+        self.name = name
+
+    @property
+    def name(self):
+        return self._name
+
+    @name.setter
+    def name(self, val):
+        if not val:
+            raise ValueError("Empty")
+        self._name = val
+
+class Rectangle(Shape):
+    def __init__(self, name, w, h):
+        super().__init__(name)
+        self.w = w
+        self.h = h
+
+    def area(self):
+        return self.w * self.h
+
+    def __add__(self, other):
+        return Rectangle(f"{self.name}+{other.name}", self.w + other.w, self.h + other.h)
+
+    def __lt__(self, other):
+        return self.area() < other.area()
+
+    def __str__(self):
+        return f"{self.name}:{self.area()}"
+
+n = int(input())
+rects = []
+for _ in range(n):
+    nm, ws, hs = input().split()
+    rects.append(Rectangle(nm, int(ws), int(hs)))
+
+print(", ".join(str(r) for r in sorted(rects)))
+print(rects[0] + rects[-1])
+`,testCases:[{id:"tc-33-1",tier:"basic",label:"3 rectangles sorted by area + __add__ combine first and last",stdin:`3
+R1 3 4
+R2 2 2
+R3 5 2
+`,expectedStdout:`R2:4, R3:10, R1:12
+R1+R3:48`},{id:"tc-33-2",tier:"edge",label:"Single rectangle (rects[0] + rects[-1] doubles dims -> 4x area)",stdin:`1
+Box 4 5
+`,expectedStdout:`Box:20
+Box+Box:80`},{id:"tc-33-3",tier:"stress",label:"Already sorted + zero width",stdin:`3
+Z 0 9
+A 2 3
+B 4 5
+`,expectedStdout:`Z:0, A:6, B:20
+Z+B:56`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Python OOP & super() Mistakes",context:"Select ALL buggy lines in this Python OOP script.",lines:["class Base:","    def __init__(self, x): self.x = x","class Sub(Base):","    def __init__(self, x, y):","        super().__init__(self, x)","    def show():","        print(self.x)"],acceptedLines:[4,5],explanation:"Line 5 passes `self` manually to `super().__init__(self, x)` (`super()` already binds `self`, causing `TypeError` — write `super().__init__(x)`); Line 6 omits `self` from `def show(self):` so `self.x` fails (`NameError`/`TypeError`).",fixSnippet:`super().__init__(x)
+def show(self):
+    print(self.x)`,bugTag:"python-logic"},feynman:{question:"Explain `self`, class vs instance attributes, `super()` + MRO, and how dunder methods (`__str__`, `__add__`, `__lt__`) integrate custom classes with Python syntax.",rubricKeywords:["self","class attribute","super","mro","property","dunder"],sampleChecklist:["self refers to the specific object instance; class attributes are shared across instances.","super() delegates cooperatively along Class.mro() without passing self explicitly.","Dunder hooks map Python operators/builtins (+, <, str, len) directly onto custom methods."]},drawers:{oaPatterns:["Python OOP Interview Classic: Compare `__str__` (human-readable `print`) vs `__repr__` (unambiguous developer string shown inside lists) and `@staticmethod` vs `@classmethod`."],underTheHood:["Every `obj.method(x)` call in Python is literally syntactic sugar for `Class.method(obj, x)` — and `Class.mro()` computes C3 linearization."]}},{id:"ch-34",chapterNumber:11,trackId:9,language:"python",title:"File I/O (TXT/CSV/JSON), Exceptions & Regex (re)",subtitle:"with open() context managers, json/csv parsing, try/except/else/finally, custom errors & re patterns",mentalModel:"Think of `with open(...)` as an automatic door closer (even if an exception crashes mid-read, the file always closes!), `try/except/else/finally` as a 4-stage safety net, and `re` regex as an intelligent find-and-replace wildcard scanner.",keyTakeaways:['Always open files with `with open(path, mode, encoding="utf-8") as f:` — the context manager closes `f` automatically even when an error occurs. File modes: `"r"` read, `"w"` overwrite/truncate, `"a"` append, `"x"` exclusive create.',"`json.loads(text)` / `json.dumps(obj)` converts JSON <-> Python dict/list; `csv.DictReader` reads comma-separated columns cleanly by header name (handling quoted commas!).","Full exception block: `try:` (risky code) -> `except SomeError as e:` (specific before broad `Exception`!) -> `else:` (runs ONLY if zero exceptions!) -> `finally:` (ALWAYS runs cleanup). Subclass `Exception` for custom errors.",'Regex (`import re`): `re.search()` finds first match anywhere, `re.match()` anchors at index 0, `re.findall()` extracts all non-overlapping matches, `re.sub()` replaces matches. Use raw strings `r"..."` (`r"\\d+"`, `r"[A-Za-z_]+"`)!'],conceptSteps:[{title:"1. File Handling with Context Managers (with open), CSV & JSON",analogy:"Calling `f = open(...)` and forgetting `f.close()` leaves OS locks dangling; `with open(...) as f:` acts like a spring-loaded door that shuts automatically on exit.",explanation:'In Python, **`with open("data.txt", "r", encoding="utf-8") as f:`** handles `__enter__` and `__exit__` so files never leak. Never write `.split(",")` blindly on real CSV files — `"Smith, John",95` breaks naive splits! Use `csv.reader` or `csv.DictReader`. For structured API payloads and configs, **`json.loads(s)`** parses JSON strings into dicts/lists and **`json.dumps(obj)`** serializes back cleanly.',snippet:`import json, csv, io
+
+# Context manager file write + read:
+# with open("notes.txt", "w", encoding="utf-8") as f:
+#     f.write("Hello\\n")
+
+raw_json = '{"name": "Asha", "scores": [90, 95]}'
+data = json.loads(raw_json)
+print(data["name"], sum(data["scores"])) # Asha 185
+
+reader = csv.DictReader(io.StringIO('name,score\\n"Ali, K",92\\n'))
+print(next(reader)["name"])           # Ali, K (commas inside quotes safe!)`,symbolBreakdown:[{symbol:"with open(...) as f:",meaning:"Auto-closes file even if exception interrupts block"},{symbol:'"r" / "w" / "a"',meaning:"Read, Write (truncates existing!), Append at end"},{symbol:"json.loads / dumps",meaning:"JSON text <-> Python dict/list serialization"}],rememberHook:"Use `with open(...)` so files auto-close, `csv` for quoted CSV rows, and `json.loads()` for JSON!"},{title:"2. Exceptions: try / except / else / finally & Custom Exceptions",analogy:"`try` attempts the stunt, `except` catches the fall, `else` celebrates if you landed cleanly without falling, and `finally` turns off the stadium lights either way!",explanation:"Catch **specific exceptions first** (`ValueError`, `ZeroDivisionError`, `KeyError`) before general `except Exception as e:` — never swallow bugs with bare `except:`. Remember the **`else:`** branch executes ONLY when `try:` raises nothing (keeping noisy logic out of `try`), while **`finally:`** ALWAYS runs even on `return` or re-raised errors. Define domain errors via `class InvalidAgeError(Exception): pass` and trigger with `raise`.",snippet:`class ValidationError(Exception):
+    pass
+
+def parse_percent(txt):
+    try:
+        num = int(txt)
+    except ValueError:
+        return "BAD_INT"
+    else:
+        if not (0 <= num <= 100):
+            raise ValidationError(f"Out of range: {num}")
+        return num
+    finally:
+        pass                          # Always executes cleanup`,symbolBreakdown:[{symbol:"else:",meaning:"Runs ONLY if try completed without raising any exception"},{symbol:"finally:",meaning:"Runs unconditionally for guaranteed cleanup"},{symbol:"raise CustomErr()",meaning:"Throws an exception object up the call stack"}],rememberHook:"`except` runs on error; `else` runs ONLY on success; `finally` ALWAYS runs!"},{title:"3. Regular Expressions (re): Raw Strings, Quantifiers & Extraction",analogy:'Regex is a compact pattern language: `r"\\d{4}-\\d{2}"` scans messy paragraphs to pull out dates, emails, or roll numbers in one line.',explanation:'Always prefix patterns with **`r"..."` (raw string)** so backslashes aren\'t eaten by Python string escapes. Core tokens: `\\d` (digit), `\\w` (word char `[A-Za-z0-9_]`), `\\s` (whitespace), `.` (any non-newline char), `^`/`$` (start/end), `*` (0+), `+` (1+), `?` (0 or 1, or non-greedy `*?`), `[...]` character class, `(...)` capturing groups. Functions: `re.search` (first anywhere), `re.match` (must start at index 0), `re.findall` (all matches / group captures), `re.sub` (search-and-replace).',snippet:`import re
+
+log = "User u104 scored 92, u209 scored 88."
+ids = re.findall(r"u(\\d+)", log)     # Group capture -> ['104', '209']
+m = re.search(r"u\\d+", log)          # Match object -> m.group(0) == 'u104'
+masked = re.sub(r"\\d+", "#", log)    # 'User u# scored #, u# scored #.'
+print(ids, m.group(0))`,symbolBreakdown:[{symbol:'r"\\d+\\w*"',meaning:"Raw regex string avoiding double backslash headaches"},{symbol:"search vs match",meaning:"search() scans anywhere; match() only checks index 0!"},{symbol:"findall / sub",meaning:"Extracts all matches/groups vs replaces matches"}],rememberHook:"`re.match()` checks ONLY the start of the string — use `re.search()` to find anywhere, and wrap capturing `(...)` carefully!"}],memoryHooks:[{question:"When does the `else:` block in `try / except / else / finally` execute?",answer:"Only when the `try:` block completes with ZERO exceptions."},{question:'Why should regex patterns always use raw strings (`r"\\d+"`)?',answer:"Without `r`, Python interprets `\\n` or `\\b` (word boundary!) as ASCII control characters before `re` ever sees them."},{question:"Difference between `re.match()` and `re.search()`?",answer:"`re.match()` matches ONLY starting at position 0 of the string; `re.search()` scans anywhere in the string."}],predictBeforeRun:{prompt:"What does this `try / except / else / finally` function return when called with `safe_div(10, 2)` vs `safe_div(10, 0)`?",brokenCode:`def safe_div(a, b):
+    trace = []
+    try:
+        res = a // b
+    except ZeroDivisionError:
+        trace.append("E")
+    else:
+        trace.append(f"OK:{res}")
+    finally:
+        trace.append("F")
+    return "-".join(trace)
+
+print(safe_div(10, 2), safe_div(10, 0))`,fixedCode:"OK:5-F E-F",options:["OK:5-E-F E-F","OK:5-F E-F","OK:5 E","OK:5-F OK:0-F"],correctIndex:1,explanation:"When `10 // 2` succeeds, `except` skips, `else` appends `OK:5`, and `finally` appends `F` (`OK:5-F`). When dividing by `0`, `except` catches and appends `E`, `else` skips, and `finally` appends `F` (`E-F`)."},visualizerSteps:[{step:1,line:5,caption:"4-Branch Exception Flow: success takes `try -> else -> finally`; exception takes `try -> except -> finally` (and `with` guarantees `__exit__` runs).",codeExcerpt:"try -> (except | else) -> finally",cells:[{id:"ok",name:"Success path",type:"flow",value:"try -> else -> finally",address:"0xG100",region:"stack"},{id:"err",name:"Error path",type:"flow",value:"try -> except -> finally",address:"0xG140",region:"ub"}]},{step:2,line:10,caption:'Regex Group Extraction: `re.findall(r"u(\\d+)", text)` returns captured group digits directly instead of the full `"u104"` prefix.',codeExcerpt:'re.findall(r"u(\\d+)", log) -> ["104", "209"]',cells:[{id:"rx",name:"captures",type:"list[str]",value:"['104', '209']",address:"0xG200",region:"heap",note:"Capturing group (\\d+)"}]}],parsons:{prompt:"Order the lines to safely parse JSON inside a `try/except/else/finally` block and extract digits via `re`:",lines:["import json, re","try:","    obj = json.loads(raw)","except json.JSONDecodeError:",'    print("INVALID_JSON")',"else:",'    print(re.findall(r"\\d+", obj["msg"]))'],correctOrder:[0,1,2,3,4,5,6],hint:"imports -> try json.loads -> except JSONDecodeError -> else regex extract."},challenge:{title:"Python Lab 11: JSON + Custom Exception + Regex Log Sanitizer",prompt:'Read one JSON string from Line 1 and an integer minimum length `min_len` from Line 2 (inside `try/except/else/finally`).\n- Attempt `data = json.loads(raw)`.\n  - If invalid JSON (`json.JSONDecodeError`), print `"JSON_ERR"`.\n  - In `else:`, inspect `text = data.get("msg", "")`. Raise a custom **`TooShortError(Exception)`** if `len(text) < min_len` (catch it and print `"TOO_SHORT"`).\n  - Otherwise extract all email usernames matching `r"([A-Za-z0-9_]+)@"` via `re.findall`, mask all phone/digit sequences with `re.sub(r"\\d+", "#", text)`, and print users comma-joined (or `"none"`) + the masked text on the next line.\n- Always append `"DONE"` via `finally:` on the very last line!',starterFiles:{"main.py":`import json, re
+
+raw = input()
+min_len = int(input())
+
+class TooShortError(Exception):
+    pass
+
+# TODO: try json.loads(raw) -> else check TooShortError & regex extract/mask -> finally print DONE
+`},solutionCode:`import json, re
+
+raw = input()
+min_len = int(input())
+
+class TooShortError(Exception):
+    pass
+
+try:
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        print("JSON_ERR")
+    else:
+        text = data.get("msg", "")
+        if len(text) < min_len:
+            raise TooShortError("short")
+        users = re.findall(r"([A-Za-z0-9_]+)@", text)
+        masked = re.sub(r"\\d+", "#", text)
+        print(",".join(users) if users else "none")
+        print(masked)
+except TooShortError:
+    print("TOO_SHORT")
+finally:
+    print("DONE")
+`,testCases:[{id:"tc-34-1",tier:"basic",label:"Valid JSON -> extracts emails + masks digits + DONE",stdin:`{"msg": "Mail alice_1@srm.edu pin 4092 and bob@x.io"}
+5
+`,expectedStdout:`alice_1,bob
+Mail alice_#@srm.edu pin # and bob@x.io
+DONE`},{id:"tc-34-2",tier:"edge",label:"Broken JSON -> JSON_ERR + DONE",stdin:`{bad json
+3
+`,expectedStdout:`JSON_ERR
+DONE`},{id:"tc-34-3",tier:"stress",label:"Custom TooShortError raised + caught + finally DONE",stdin:`{"msg": "hi"}
+10
+`,expectedStdout:`TOO_SHORT
+DONE`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot File I/O, Exception Order & Regex Bugs",context:"Select ALL buggy lines in this snippet.",lines:["import re","try:",'    val = int("abc")',"except Exception:",'    print("General")',"except ValueError:",'    print("Specific")','found = re.match(r"\\d+", "id=42")'],acceptedLines:[3,5,7],explanation:'Line 4 puts broad `except Exception:` BEFORE specific `except ValueError:` (Line 6 becomes unreachable dead handler — reverse the order!); Line 8 uses `re.match()` instead of `re.search()` on `"id=42"`, returning `None` because `"42"` is not at index 0.',fixSnippet:`except ValueError:
+    print("Specific")
+except Exception:
+    print("General")
+found = re.search(r"\\d+", "id=42")`,bugTag:"python-logic"},feynman:{question:"Explain why `with open(...)` is preferred over manual `.close()`, the exact control flow of `try / except / else / finally`, and `re.match` vs `re.search`.",rubricKeywords:["context manager","else","finally","raw string","match","search"],sampleChecklist:["with open() closes the file automatically via __exit__ even when exceptions happen.","else executes only on zero exceptions; finally executes unconditionally.","re.match anchors at index 0; re.search finds the first match anywhere."]},drawers:{oaPatterns:['Interview Classic: Why is `csv.reader` required instead of `line.split(",")`? Quoted fields like `"1,200",SRM` split wrong on raw commas!','Regex Trap: Non-greedy `*?` vs greedy `*` (`r"<.*?>"` matches `"<a>"` in `"<a><b>"`, whereas `r"<.*>"` swallows the entire string!).'],underTheHood:["Under the hood, every `with expr as var:` statement runs `var = expr.__enter__()` on entry and wraps the body in `try ... finally: expr.__exit__(...)`."]}},{id:"ch-35",chapterNumber:12,trackId:9,language:"python",title:"Python Stdlib & DSA Toolkit (collections, heapq, bisect, DP)",subtitle:"Counter, defaultdict, deque O(1), heapq min/max heaps, bisect_left, itertools & lru_cache",mentalModel:"Think of Python's Standard Library as pre-built racing parts for coding interviews: `deque` gives C++ `std::deque` O(1) ends, `heapq` turns any list into a priority queue, `bisect` binary-searches in 1 line, and `@lru_cache` adds memoization to any recursive DP function with a single decorator!",keyTakeaways:["`collections.Counter(seq)` counts frequencies in `O(n)` and exposes `.most_common(k)`. `collections.defaultdict(list)` auto-initializes missing adjacency lists or buckets cleanly with zero `KeyError` checks.","`collections.deque` gives `O(1)` `append`, `appendleft`, `pop`, and `popleft` — NEVER use `list.pop(0)` (`O(n)`) for BFS queues!","`heapq` implements a **Min-Heap** in-place on a Python `list` (`heappush`, `heappop`, `heapify` in `O(n)`). For a Max-Heap, push `-x` and negate back on pop!","`bisect.bisect_left(arr, target)` = C++ `lower_bound`; `bisect_right` = `upper_bound`. `itertools` gives lazy `combinations`, `permutations`, `accumulate`, and `@functools.lru_cache(maxsize=None)` turns exponential recursion into `O(n)` DP."],conceptSteps:[{title:"1. collections: Counter, defaultdict & O(1) deque",analogy:"`list.pop(0)` shifts every person in line one seat left (`O(n)`); `deque.popleft()` just steps the front pointer forward in `O(1)`!",explanation:"Three interview superpowers live inside `collections`: **`Counter(items)`** tallies counts and breaks ties in `.most_common(k)` by first appearance; **`defaultdict(list)`** creates missing graph adjacency lists or group-by buckets without `if k not in d:`; **`deque`** acts as both a stack and double-ended queue with `O(1)` `appendleft()`/`popleft()` for BFS and Sliding Windows.",snippet:`from collections import Counter, defaultdict, deque
+
+freq = Counter("abracadabra")
+print(freq.most_common(2))            # [('a', 5), ('b', 2)]
+
+graph = defaultdict(list)
+for u, v in [(0, 1), (0, 2), (1, 3)]:
+    graph[u].append(v)                # Zero KeyError on fresh keys!
+
+q = deque([10, 20])
+q.appendleft(5); print(q.popleft())   # 5 in O(1)`,symbolBreakdown:[{symbol:"Counter.most_common(k)",meaning:"Top-k frequent items sorted descending"},{symbol:"defaultdict(list)",meaning:"Auto-constructs empty [] on missing key access"},{symbol:"deque.popleft()",meaning:"O(1) front removal (vs O(n) for list.pop(0))"}],rememberHook:"Always use `deque` for BFS queues (`popleft()`), `Counter` for tallies, and `defaultdict(list)` for graphs!"},{title:"2. Priority Queues with heapq (Min-Heap & Negated Max-Heap)",analogy:"`heapq` isn’t a separate class — it’s a set of functions that keeps a normal Python `list` arranged as an implicit binary heap (`h[0]` is always the smallest!).",explanation:"`heapq.heapify(arr)` turns a list into a Min-Heap in `O(n)` linear time! Push with `heapq.heappush(h, val)` (`O(log n)`) and extract min with `heapq.heappop(h)`. Python has no built-in Max-Heap class, so negate numeric priorities (`heappush(h, -x)` and `-heappop(h)`) or push tuples `(priority, tie_breaker, item)`. Also check `heapq.nlargest(k, arr)` and `nsmallest(k, arr)`.",snippet:`import heapq
+
+nums = [40, 10, 30, 20]
+heapq.heapify(nums)                   # O(n) in-place min-heap
+print(heapq.heappop(nums))            # 10
+
+max_h = []
+for x in [40, 10, 30]:
+    heapq.heappush(max_h, -x)         # Negate for max-heap
+print(-heapq.heappop(max_h))          # 40`,symbolBreakdown:[{symbol:"heapify(list)",meaning:"Builds min-heap in O(n) time in-place"},{symbol:"heappush / heappop",meaning:"O(log n) insert and extract minimum (h[0])"},{symbol:"-x trick",meaning:"Standard Python idiom for Max-Heap priority"}],rememberHook:"`heapq` is ALWAYS a Min-Heap — push `-x` and negate back on pop for a Max-Heap!"},{title:"3. Binary Search (bisect), itertools & @lru_cache DP Memoization",analogy:"`@lru_cache(maxsize=None)` is like slapping a sticky-note cache onto any pure recursive function — identical `(args)` never recompute twice!",explanation:"**`bisect.bisect_left(a, x)`** finds the first index `>= x` (C++ `lower_bound`); **`bisect_right(a, x)`** finds first `> x` (`upper_bound`) in `O(log n)`. **`itertools`** offers C-speed lazy generators: `permutations`, `combinations`, `product`, and `accumulate` (prefix sums). And **`@functools.lru_cache(maxsize=None)`** automatically caches pure recursive calls for top-down Dynamic Programming (remember `sys.setrecursionlimit(10**6)` for deep trees!).",snippet:`from bisect import bisect_left, bisect_right
+from itertools import accumulate, combinations
+from functools import lru_cache
+
+arr = [10, 20, 20, 30]
+print(bisect_left(arr, 20), bisect_right(arr, 20)) # 1 3
+print(list(accumulate([1, 2, 3, 4])))              # [1, 3, 6, 10]
+print(list(combinations("ABC", 2)))                # [('A','B'),('A','C'),('B','C')]
+
+@lru_cache(maxsize=None)
+def ways(n):
+    return 1 if n <= 1 else ways(n - 1) + ways(n - 2)`,symbolBreakdown:[{symbol:"bisect_left(a, x)",meaning:"First index where x can be inserted keeping order (lower_bound)"},{symbol:"accumulate(seq)",meaning:"Lazy prefix-sum iterator (like C++ std::partial_sum)"},{symbol:"@lru_cache(None)",meaning:"Instant top-down DP memoization decorator"}],rememberHook:"`bisect_left` = lower_bound; `accumulate` = prefix sum; `@lru_cache(None)` = 1-line DP memoization!"}],memoryHooks:[{question:"Why should BFS in Python always use `collections.deque.popleft()` instead of `list.pop(0)`?",answer:"`list.pop(0)` shifts all remaining elements (`O(n)`), turning an `O(V+E)` BFS into `O(V^2)`; `deque.popleft()` is `O(1)`."},{question:"What is the time complexity of `heapq.heapify(arr)` vs `heapq.heappush`?",answer:"`heapify` builds the heap in `O(n)`; each `heappush`/`heappop` takes `O(log n)`."},{question:"Compare `bisect_left([10, 20, 20, 30], 20)` vs `bisect_right([10, 20, 20, 30], 20)`:",answer:"`bisect_left` returns `1` (first `20`); `bisect_right` returns `3` (one past the last `20`)."}],predictBeforeRun:{prompt:"What does this `heapq` + `bisect` + `Counter` snippet print?",brokenCode:`import heapq
+from bisect import bisect_left
+from collections import Counter
+
+h = [9, 3, 7, 1]
+heapq.heapify(h)
+arr = [10, 20, 20, 30]
+print(heapq.heappop(h), bisect_left(arr, 20), Counter("mississippi").most_common(1)[0])`,fixedCode:"1 1 ('i', 4)",options:["1 2 ('i', 4)","1 1 ('i', 4)","9 1 ('s', 4)","1 1 ('m', 1)"],correctIndex:1,explanation:'`heapify` puts minimum `1` at root; `bisect_left(arr, 20)` finds the first `20` at index `1`; `"i"` and `"s"` both appear `4` times, and `Counter` breaks ties cleanly by order first encountered in `"mississippi"` (`"i"` comes before `"s"` -> `("i", 4)`).'},visualizerSteps:[{step:1,line:5,caption:"Binary Heap Array `[1, 3, 7, 9]`: `heappop` swaps `1` with last leaf `9` and sifts down in `O(log n)` steps.",codeExcerpt:"heapify([9, 3, 7, 1]) -> heappop -> 1",cells:[{id:"hp",name:"min-heap list",type:"list[int]",value:"[3, 9, 7] (min=3)",address:"0xH100",region:"heap",note:"Parent h[i] <= h[2i+1], h[2i+2]"},{id:"bs",name:"bisect_left",type:"int",value:"idx 1 (first >= 20)",address:"0xH140",region:"stack",note:"Binary search O(log n)"}]},{step:2,line:8,caption:"`@lru_cache(maxsize=None)` caches `(n)` in a C-level hash dict inside the wrapper so overlapping recursion branches execute in `O(1)`.",codeExcerpt:"ways(n) memo dict",cells:[{id:"dp",name:"cache dict",type:"dict[int, int]",value:"{0:1, 1:1, 2:2, 3:3, ...}",address:"0xH200",region:"heap",note:"cache_info() tracks hits"}]}],parsons:{prompt:"Order the lines to return the K largest items using `heapq` and memoize climbing stairs with `@lru_cache`:",lines:["import heapq","from functools import lru_cache","@lru_cache(maxsize=None)","def climb(n): return 1 if n <= 1 else climb(n - 1) + climb(n - 2)","print(heapq.nlargest(2, [4, 9, 2, 7]), climb(5))"],correctOrder:[0,1,2,3,4],hint:"Import heapq & lru_cache -> decorate climb(n) -> print nlargest & climb."},challenge:{title:"Python Lab 12: Top-K Frequent, Lower-Bound Bisect & Cached Stash Paths",prompt:"Using Python's standard library (`Counter`, `heapq`, `bisect_left`, `@lru_cache(maxsize=None)`):\nRead:\n- Line 1: space-separated integers `nums`\n- Line 2: integer `k` (`1 <= k <= distinct count`) and integer `target`\n- Line 3: integer `stairs` (`0 <= stairs <= 35`)\nCompute & print:\n- Line 1: top `k` most frequent numbers in `nums`, breaking frequency ties by **smaller number first** using a `heapq` key `(-count, value)` (`list[int]`)\n- Line 2: `bisect_left(sorted_unique_nums, target)` and `bisect_right(sorted_unique_nums, target)` (space-separated)\n- Line 3: number of ways to climb `stairs` steps taking `1`, `2`, or `3` steps at a time (`ways(0) = 1`) using `@lru_cache(maxsize=None)`",starterFiles:{"main.py":`import heapq
+from bisect import bisect_left, bisect_right
+from collections import Counter
+from functools import lru_cache
+
+nums = list(map(int, input().split()))
+k, target = map(int, input().split())
+stairs = int(input())
+
+# TODO: 1) Counter + heapq with (-count, val) -> top k
+# TODO: 2) bisect_left & bisect_right on sorted(set(nums))
+# TODO: 3) @lru_cache Tribonacci stairs ways(0)=1, step 1/2/3
+`},solutionCode:`import heapq
+from bisect import bisect_left, bisect_right
+from collections import Counter
+from functools import lru_cache
+
+nums = list(map(int, input().split()))
+k, target = map(int, input().split())
+stairs = int(input())
+
+counts = Counter(nums)
+heap = [(-cnt, val) for val, cnt in counts.items()]
+heapq.heapify(heap)
+top_k = [heapq.heappop(heap)[1] for _ in range(k)]
+
+uniq = sorted(counts.keys())
+l_idx = bisect_left(uniq, target)
+r_idx = bisect_right(uniq, target)
+
+@lru_cache(maxsize=None)
+def ways(n):
+    if n < 0:
+        return 0
+    if n == 0:
+        return 1
+    return ways(n - 1) + ways(n - 2) + ways(n - 3)
+
+print(top_k)
+print(l_idx, r_idx)
+print(ways(stairs))
+`,testCases:[{id:"tc-35-1",tier:"basic",label:"Tie-break smaller value + bisect + stairs=4 (7 ways)",stdin:`5 3 5 3 2 2 8
+2 4
+4
+`,expectedStdout:`[2, 3]
+2 2
+7`},{id:"tc-35-2",tier:"edge",label:"Exact match bisect_left vs bisect_right + stairs=0 (1 way)",stdin:`10 20 30
+1 20
+0
+`,expectedStdout:`[10]
+1 2
+1`},{id:"tc-35-3",tier:"stress",label:"Deep memoized stairs=30 (no exponential timeout!)",stdin:`7 7 1 1 1 9
+2 100
+30
+`,expectedStdout:`[1, 7]
+3 3
+53798080`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Stdlib & DSA Toolkit Bugs",context:"Select ALL buggy lines in this interview script.",lines:["import heapq","from bisect import bisect_left","h = [5, 1, 8]","top = heapq.heappop(h)","idx = bisect_left([30, 10, 20], 20)","from collections import deque"],acceptedLines:[3,4],explanation:"Line 4 calls `heappop(h)` BEFORE `heapq.heapify(h)` (so `5` pops instead of `1` — `h` wasn't a heap yet!); Line 5 calls `bisect_left` on an UNSORTED list `[30, 10, 20]` (binary search requires sorted ascending input!).",fixSnippet:`heapq.heapify(h)
+top = heapq.heappop(h)
+idx = bisect_left(sorted([30, 10, 20]), 20)`,bugTag:"python-logic"},feynman:{question:"Explain when to use `deque` vs `list`, how `heapq` handles Max-Heaps, what `bisect_left` returns, and how `@lru_cache` prevents TLE on recursion.",rubricKeywords:["deque","popleft","heapify","negate","bisect_left","memoization"],sampleChecklist:["deque provides O(1) appendleft/popleft for BFS/sliding windows whereas list.pop(0) is O(n).","heapq is a min-heap (O(n) heapify); negate priorities (-x) to simulate a max-heap.","bisect_left returns first sorted insertion index >= target; @lru_cache caches subproblem results."]},drawers:{oaPatterns:["LeetCode / OA Trap: Remember `bisect_left(arr, target)` returns `len(arr)` when `target` is larger than EVERY element — always check `if idx < len(arr) and arr[idx] == target:`!","When pushing `(dist, node)` or `(dist, obj)` tuples into `heapq`, if two tuples tie on `dist` and `obj` isn't comparable (`TypeError: < not supported`), include a counter tie-breaker `(dist, uid, obj)`!"],underTheHood:["CPython `collections.deque` is implemented as a doubly linked list of fixed-size 64-pointer C blocks (`O(1)` at both ends, fast cache locality!)."]}}];export{e as P,t as a,a as b};
