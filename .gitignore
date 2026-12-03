@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+.wrangler/
+*.local
+
+# Environment & Secrets (NEVER commit API keys)
+.env
+.env.local
+.env.*.local
+.dev.vars
+.dev.vars.*
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

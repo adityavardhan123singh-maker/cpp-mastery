@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.ink-card {
+  border: 2px solid #1B2028;
+  box-shadow: 0 3px 0 #1B2028;
+}
+
+html.dark .ink-card {
+  border: 1.5px solid #334155;
+  box-shadow: 0 3px 0 #020617;
+}
+
+.ink-card-sm {
+  border: 1.5px solid rgba(27, 32, 40, 0.14);
+}
+
+html.dark .ink-card-sm {
+  border: 1px solid #1e293b;
+}
+
+.ub-hazard {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(239, 68, 68, 0.12),
+    rgba(239, 68, 68, 0.12) 8px,
+    rgba(239, 68, 68, 0.03) 8px,
+    rgba(239, 68, 68, 0.03) 16px
+  );
+}

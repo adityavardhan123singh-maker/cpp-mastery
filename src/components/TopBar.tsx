@@ -1,0 +1,496 @@
+import { useEffect, useState } from 'react';
+import {
+  ChevronDown,
+  Code2,
+  Download,
+  Flame,
+  FolderKanban,
+  Moon,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Snowflake,
+  Sun,
+  Timer,
+  Trophy,
+  Upload,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { PHASE1_LESSONS } from '../data/lessons';
+import type { StudyMode, UserProgress } from '../types/curriculum';
+import {
+  doubleXpMinutesLeft,
+  exportProgressJson,
+  getComboMultiplier,
+  getLevelInfo,
+  importProgressJson,
+  isDoubleXpActive,
+} from '../engine/masteryStore';
+import { playVictorySound } from '../engine/dopamineAudio';
+import type { ArenaTab } from './ArenaModal';
+
+interface TopBarProps {
+  progress: UserProgress;
+  activeChapterId: string;
+  onSelectChapter: (chapterId: string) => void;
+  warmupCount: number;
+  onToggleTheme: () => void;
+  onToggleExamFreeze: () => void;
+  onToggleSound: () => void;
+  onChangeStudyMode: (mode: StudyMode) => void;
+  onOpenTree: () => void;
+  onOpenArena: (tab: ArenaTab) => void;
+  onOpenPalette: () => void;
+  onImportProgress: (next: UserProgress) => void;
+  onSprintComplete: () => void;
+}
+
+const MODE_LABELS: Record<StudyMode, string> = {
+  standard: 'Standard',
+  spark: '2-Min Spark',
+  exam: 'Exam Crunch',
+  focus: 'Deep Code',
+};
+
+export function TopBar({
+  progress,
+  activeChapterId,
+  onSelectChapter,
+  warmupCount,
+  onToggleTheme,
+  onToggleExamFreeze,
+  onToggleSound,
+  onChangeStudyMode,
+  onOpenTree,
+  onOpenArena,
+  onOpenPalette,
+  onImportProgress,
+  onSprintComplete,
+}: TopBarProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [sprintMins, setSprintMins] = useState<15 | 25>(15);
+  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+
+  const isDark = progress.theme === 'dark';
+  const lvl = getLevelInfo(progress.xp);
+  const comboMult = getComboMultiplier(progress.comboCount);
+  const frenzyActive = isDoubleXpActive(progress);
+  const frenzyMins = doubleXpMinutesLeft(progress);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    if (secondsLeft <= 0) {
+      setTimerRunning(false);
+      playVictorySound(progress.soundEnabled);
+      onSprintComplete();
+      setSecondsLeft(sprintMins * 60);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, secondsLeft, sprintMins, progress.soundEnabled, onSprintComplete]);
+
+  const switchSprintDuration = () => {
+    const nextMins = sprintMins === 15 ? 25 : 15;
+    setTimerRunning(false);
+    setSprintMins(nextMins);
+    setSecondsLeft(nextMins * 60);
+  };
+
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const ss = String(secondsLeft % 60).padStart(2, '0');
+  const timerDirty = timerRunning || secondsLeft !== sprintMins * 60;
+
+  const downloadBackup = () => {
+    const blob = new Blob([exportProgressJson(progress)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cpp-mastery-progress.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = () => {
+    const parsed = importProgressJson(importText);
+    if (!parsed) {
+      setImportError('Invalid backup JSON.');
+      return;
+    }
+    onImportProgress(parsed);
+    setImportError(null);
+    setImportText('');
+    setBackupOpen(false);
+  };
+
+  return (
+    <>
+      <header
+        className={`border-b px-4 py-2.5 sm:px-6 ${
+          isDark
+            ? 'border-slate-800 bg-slate-950 text-slate-100'
+            : 'border-[#1B2028]/10 bg-[#FFFBF7] text-[#1B2028]'
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
+          {/* Left: Logo + Chapter Picker */}
+          <div className="flex min-w-0 shrink items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#1B2028] bg-[#F46B45] text-white">
+              <Code2 className="h-5 w-5" />
+            </div>
+
+            {(() => {
+              const activeLesson =
+                PHASE1_LESSONS.find((l) => l.id === activeChapterId) ?? PHASE1_LESSONS[0];
+              const activeLabel = activeLesson
+                ? `[${activeLesson.language === 'python' ? 'Python' : 'C++'}] Ch ${activeLesson.chapterNumber}: ${activeLesson.title}`
+                : 'Select Chapter';
+
+              return (
+                <div
+                  className={`relative flex w-[180px] items-center justify-between gap-2 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors sm:w-[260px] sm:text-sm xl:w-[300px] ${
+                    isDark
+                      ? 'border-slate-700 bg-slate-900 text-slate-100 focus-within:border-sky-400'
+                      : 'border-[#1B2028]/15 bg-white text-[#1B2028] hover:border-[#00A3B8] focus-within:border-[#00A3B8]'
+                  }`}
+                >
+                  <span className="min-w-0 flex-1 truncate">{activeLabel}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-65" />
+                  <select
+                    aria-label="Select Chapter"
+                    value={activeChapterId}
+                    onChange={(e) => onSelectChapter(e.target.value)}
+                    className={`absolute inset-0 h-full w-full cursor-pointer opacity-0 ${
+                      isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-[#1B2028]'
+                    }`}
+                  >
+                    <optgroup label="C++ · PPS · OODP · DSA · DAA & OS Labs">
+                      {PHASE1_LESSONS.filter((l) => l.language !== 'python').map((l) => (
+                        <option key={l.id} value={l.id}>
+                          [C++] Ch {l.chapterNumber}: {l.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Python · NumPy · Pandas · APP & Core">
+                      {PHASE1_LESSONS.filter((l) => l.language === 'python').map((l) => (
+                        <option key={l.id} value={l.id}>
+                          [Python] Ch {l.chapterNumber}: {l.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Center: Clean Search Pill (full pill at >=1280px so 1024px never crowds) */}
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            className="hidden max-w-[220px] flex-1 items-center gap-2 rounded-full border-2 border-[#1B2028] bg-[#00A3B8] px-3.5 py-1.5 text-left text-xs font-semibold text-white transition-opacity hover:opacity-95 xl:flex"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate opacity-90">Search chapters & cheatsheets...</span>
+          </button>
+
+          {/* Right: Streamlined Minimal HUD */}
+          <div className="relative flex shrink-0 items-center gap-2">
+            {/* Single Combined Habit Chip (Streak + Level; click opens Roadmap) */}
+            <button
+              type="button"
+              onClick={onOpenTree}
+              title={`${progress.streakDays}-day streak · Lv.${lvl.level} ${lvl.title} (${progress.xp} XP · ${progress.streakShields} Shields)`}
+              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition-colors sm:inline-flex ${
+                progress.streakDays > 0
+                  ? 'border-[#1B2028]/20 bg-[#FFD5C8] text-[#1B2028]'
+                  : isDark
+                    ? 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                    : 'border-[#1B2028]/15 bg-white text-[#1B2028] hover:border-[#1B2028]'
+              }`}
+            >
+              <Flame
+                className={`h-3.5 w-3.5 ${
+                  progress.streakDays > 0 ? 'text-[#F46B45]' : 'opacity-50'
+                }`}
+              />
+              <span>
+                {progress.streakDays}d · Lv.{lvl.level}
+                {comboMult > 1 ? ` · ${comboMult}x` : ''}
+              </span>
+            </button>
+
+            {frenzyActive && (
+              <span
+                title={`Mystery Crate Boost: Double XP active for ${frenzyMins}m!`}
+                className="hidden animate-pulse items-center gap-1 rounded-full border border-[#1B2028] bg-[#F46B45] px-2 py-0.5 text-[10px] font-extrabold text-white sm:inline-flex"
+              >
+                2x XP · {frenzyMins}m
+              </span>
+            )}
+
+            {/* Minimal Focus Sprint Timer */}
+            <div
+              className={`hidden items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-bold md:inline-flex ${
+                timerRunning
+                  ? 'border-[#1B2028] bg-[#00A3B8] text-white'
+                  : isDark
+                    ? 'border-slate-700 bg-slate-900 text-slate-200'
+                    : 'border-[#1B2028]/15 bg-white text-[#1B2028]'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={switchSprintDuration}
+                title="Switch 15m / 25m Focus Sprint"
+                className="inline-flex items-center gap-1 font-mono"
+              >
+                <Timer className="h-3 w-3" />
+                {mm}:{ss}
+              </button>
+              <button
+                type="button"
+                aria-label={timerRunning ? 'Pause Focus Sprint' : 'Start Focus Sprint'}
+                onClick={() => setTimerRunning((r) => !r)}
+                className="rounded p-0.5 hover:bg-black/10"
+              >
+                {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              </button>
+              {timerDirty && (
+                <button
+                  type="button"
+                  aria-label="Reset Focus Sprint"
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setSecondsLeft(sprintMins * 60);
+                  }}
+                  className="rounded p-0.5 hover:bg-black/10"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenPalette}
+              aria-label="Search"
+              className="rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] p-2 text-white xl:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenArena('flashcards')}
+              title="Open Study Arena: Cram Flashcards, 60s Blitz Quiz, Algo Lab & Mistake Vault"
+              className={`hidden items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition-colors sm:inline-flex ${
+                isDark
+                  ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-400'
+                  : 'border-[#1B2028]/20 bg-white text-[#1B2028] hover:border-[#00A3B8]'
+              }`}
+            >
+              <Trophy className="h-3.5 w-3.5 text-[#00A3B8]" />
+              <span>Arena</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenTree}
+              className="relative inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-95"
+            >
+              <FolderKanban className="h-3.5 w-3.5" />
+              <span>Roadmap</span>
+              {warmupCount > 0 && !progress.examFreeze && (
+                <span className="ml-0.5 rounded-full bg-white px-1.5 py-0.2 text-[10px] font-extrabold text-[#F46B45]">
+                  {warmupCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((o) => !o)}
+              aria-label="Workspace Settings"
+              className={`rounded-xl border-2 p-1.5 ${
+                isDark
+                  ? 'border-slate-700 bg-slate-900 text-slate-200'
+                  : 'border-[#1B2028]/15 bg-white text-[#1B2028] hover:border-[#1B2028]'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+
+            {settingsOpen && (
+              <div
+                className={`ink-card absolute right-0 top-12 z-40 w-64 space-y-1.5 rounded-2xl p-3 text-xs ${
+                  isDark
+                    ? 'bg-slate-900 text-slate-100'
+                    : 'bg-white text-[#1B2028]'
+                }`}
+              >
+                <div className="flex items-center justify-between px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider opacity-60">
+                  <span>Study Mode</span>
+                  <span>
+                    {progress.xp} XP · {progress.streakShields} Shields
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1 px-1 pb-1.5">
+                  {(Object.keys(MODE_LABELS) as StudyMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        onChangeStudyMode(mode);
+                        setSettingsOpen(false);
+                      }}
+                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                        progress.studyMode === mode
+                          ? 'border-[#1B2028] bg-[#00A3B8] text-white'
+                          : isDark
+                            ? 'border-slate-700 hover:bg-slate-800'
+                            : 'border-[#1B2028]/15 hover:bg-[#FFF3EE]'
+                      }`}
+                    >
+                      {MODE_LABELS[mode]}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    {progress.soundEnabled ? (
+                      <Volume2 className="h-3.5 w-3.5 text-[#00A3B8]" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5 opacity-60" />
+                    )}
+                    Audio Chimes
+                  </span>
+                  <span className="text-[11px] opacity-75">
+                    {progress.soundEnabled ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleExamFreeze();
+                    setSettingsOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Snowflake className="h-3.5 w-3.5" /> Exam Freeze (Shield)
+                  </span>
+                  <span className="text-[11px] opacity-75">
+                    {progress.examFreeze ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleTheme();
+                    setSettingsOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                    Theme
+                  </span>
+                  <span className="text-[11px] opacity-75">
+                    {isDark ? 'Dark IDE' : 'Warm Light'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setBackupOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Download className="h-3.5 w-3.5" /> Backup / Restore
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {backupOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            className={`ink-card w-full max-w-md rounded-2xl p-5 ${
+              isDark
+                ? 'bg-slate-900 text-slate-100'
+                : 'bg-[#FFFBF7] text-[#1B2028]'
+            }`}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-extrabold">Local Progress Backup</h3>
+              <button
+                type="button"
+                onClick={() => setBackupOpen(false)}
+                className="rounded-lg p-1 hover:bg-black/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mb-3 text-xs opacity-75">
+              Your progress lives in your browser’s localStorage. Export a JSON copy anytime.
+            </p>
+            <button
+              type="button"
+              onClick={downloadBackup}
+              className="mb-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-3 py-2 text-xs font-bold text-white"
+            >
+              <Download className="h-3.5 w-3.5" /> Download Progress JSON
+            </button>
+
+            <label className="mb-1 block text-xs font-bold">Restore from JSON:</label>
+            <textarea
+              rows={3}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="Paste exported JSON here..."
+              className={`w-full rounded-xl border p-2 font-mono text-xs ${
+                isDark
+                  ? 'border-slate-700 bg-slate-950 text-slate-100'
+                  : 'border-[#1B2028]/20 bg-white text-[#1B2028]'
+              }`}
+            />
+            {importError && <p className="mt-1 text-xs text-red-500">{importError}</p>}
+            <button
+              type="button"
+              onClick={handleImport}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3 py-1.5 text-xs font-bold text-white"
+            >
+              <Upload className="h-3.5 w-3.5" /> Import
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
