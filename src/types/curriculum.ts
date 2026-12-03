@@ -194,6 +194,13 @@ export interface MasteryLadderRecord {
   pass3Blank?: boolean;
 }
 
+export interface AttemptRecord {
+  ts: number;
+  elapsedMs: number;
+  stars: 1 | 2 | 3;
+  hadFailure: boolean;
+}
+
 export interface UserProgress {
   completedChapters: string[];
   conceptViewed: Record<string, boolean>;
@@ -206,6 +213,10 @@ export interface UserProgress {
   dryRunSolved?: Record<string, boolean>;
   brainDumpDone?: Record<string, boolean>;
   masteryLadder?: Record<string, MasteryLadderRecord>;
+  attemptHistory?: Record<string, AttemptRecord[]>;
+  customTests?: Record<string, TestCase[]>;
+  weeklyGoal?: number;
+  weeklyPassDates?: Record<string, string>;
   goldStars: string[];
   speedStars: string[];
   bestLabTimesMs: Record<string, number>;

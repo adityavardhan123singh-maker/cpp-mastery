@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   Code2,
+  Copy,
   Download,
   Flame,
   FolderKanban,
+  KeyRound,
   Moon,
   Pause,
   Play,
+  QrCode,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -23,13 +27,15 @@ import {
 import { PHASE1_LESSONS } from '../data/lessons';
 import type { StudyMode, UserProgress } from '../types/curriculum';
 import {
+  decodeCompactSyncCode,
   doubleXpMinutesLeft,
+  encodeCompactSyncCode,
   exportProgressJson,
   getComboMultiplier,
   getLevelInfo,
-  importProgressJson,
   isDoubleXpActive,
 } from '../engine/masteryStore';
+import { getSavedGeminiKey, setSavedGeminiKey } from '../engine/aiAssistant';
 import { playVictorySound } from '../engine/dopamineAudio';
 import type { ArenaTab } from './ArenaModal';
 
@@ -75,6 +81,10 @@ export function TopBar({
   const [backupOpen, setBackupOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [syncCopied, setSyncCopied] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState(() => getSavedGeminiKey());
+  const [keySavedToast, setKeySavedToast] = useState(false);
   const [sprintMins, setSprintMins] = useState<15 | 25>(15);
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -123,16 +133,43 @@ export function TopBar({
     URL.revokeObjectURL(url);
   };
 
+  useEffect(() => {
+    if (!backupOpen) {
+      setQrDataUrl(null);
+      return;
+    }
+    const syncCode = encodeCompactSyncCode(progress);
+    let cancelled = false;
+    void import('qrcode').then((QRCode) =>
+      QRCode.toDataURL(syncCode, { margin: 1, width: 170 })
+        .then((url) => {
+          if (!cancelled) setQrDataUrl(url);
+        })
+        .catch(() => {
+          if (!cancelled) setQrDataUrl(null);
+        })
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [backupOpen, progress]);
+
   const handleImport = () => {
-    const parsed = importProgressJson(importText);
+    const parsed = decodeCompactSyncCode(importText);
     if (!parsed) {
-      setImportError('Invalid backup JSON.');
+      setImportError('Invalid backup JSON or Sync Code.');
       return;
     }
     onImportProgress(parsed);
     setImportError(null);
     setImportText('');
     setBackupOpen(false);
+  };
+
+  const copySyncCode = async () => {
+    await navigator.clipboard.writeText(encodeCompactSyncCode(progress));
+    setSyncCopied(true);
+    window.setTimeout(() => setSyncCopied(false), 1800);
   };
 
   return (
@@ -429,9 +466,42 @@ export function TopBar({
                   className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
                 >
                   <span className="inline-flex items-center gap-1.5">
-                    <Download className="h-3.5 w-3.5" /> Backup / Restore
+                    <QrCode className="h-3.5 w-3.5 text-[#00A3B8]" /> QR Sync &amp; Backup
                   </span>
                 </button>
+
+                <div className="border-t border-[#1B2028]/10 px-2 pt-2">
+                  <div className="mb-1 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider opacity-65">
+                    <span className="inline-flex items-center gap-1">
+                      <KeyRound className="h-3 w-3" /> Optional Gemini Key
+                    </span>
+                    {keySavedToast && <span className="text-[#00A3B8]">Saved ✓</span>}
+                  </div>
+                  <div className="flex gap-1">
+                    <input
+                      type="password"
+                      value={geminiKeyInput}
+                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      placeholder="AIza... (local only)"
+                      className={`min-w-0 flex-1 rounded-lg border px-2 py-1 font-mono text-[10px] ${
+                        isDark
+                          ? 'border-slate-700 bg-slate-950 text-slate-100'
+                          : 'border-[#1B2028]/20 bg-[#FFFBF7]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSavedGeminiKey(geminiKeyInput);
+                        setKeySavedToast(true);
+                        window.setTimeout(() => setKeySavedToast(false), 1800);
+                      }}
+                      className="rounded-lg bg-[#00A3B8] px-2 py-1 text-[10px] font-bold text-white"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -448,7 +518,9 @@ export function TopBar({
             }`}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">Local Progress Backup</h3>
+              <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+                <QrCode className="h-4 w-4 text-[#00A3B8]" /> Sync Across Devices &amp; Backup
+              </h3>
               <button
                 type="button"
                 onClick={() => setBackupOpen(false)}
@@ -458,22 +530,39 @@ export function TopBar({
               </button>
             </div>
             <p className="mb-3 text-xs opacity-75">
-              Your progress lives in your browser’s localStorage. Export a JSON copy anytime.
+              Scan this QR code or copy the compact Sync Code to transfer streaks, XP &amp; completed chapters to another phone/laptop, or export full JSON below.
             </p>
+
+            {qrDataUrl && (
+              <div className="mb-3 flex flex-col items-center rounded-xl border border-[#1B2028]/15 bg-white p-3">
+                <img src={qrDataUrl} alt="Progress QR Sync Code" className="h-36 w-36" />
+                <button
+                  type="button"
+                  onClick={copySyncCode}
+                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#E6F8FA] px-3 py-1 text-[11px] font-bold text-[#1B2028]"
+                >
+                  {syncCopied ? <Check className="h-3 w-3 text-[#00A3B8]" /> : <Copy className="h-3 w-3" />}
+                  {syncCopied ? 'Sync Code Copied!' : 'Copy Compact Sync Code'}
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={downloadBackup}
               className="mb-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-3 py-2 text-xs font-bold text-white"
             >
-              <Download className="h-3.5 w-3.5" /> Download Progress JSON
+              <Download className="h-3.5 w-3.5" /> Download Full Backup JSON
             </button>
 
-            <label className="mb-1 block text-xs font-bold">Restore from JSON:</label>
+            <label className="mb-1 block text-xs font-bold">
+              Restore from Sync Code (<code className="font-mono">CPPM1:...</code>) or JSON:
+            </label>
             <textarea
               rows={3}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder="Paste exported JSON here..."
+              placeholder="Paste CPPM1:... sync code or exported JSON here..."
               className={`w-full rounded-xl border p-2 font-mono text-xs ${
                 isDark
                   ? 'border-slate-700 bg-slate-950 text-slate-100'

@@ -38,28 +38,28 @@ export const SYLLABUS_TRACKS: SyllabusTrack[] = [
     miniProject: 'Shortest-Path & Knapsack Solver',
   },
   {
+    id: 10,
+    title: 'OS Track · Operating Systems C/C++ Labs (21CSC202J Ex. 3–15)',
+    subtitle: 'fork/Pthreads/Semaphores/Sync, Banker Deadlock Avoidance, CPU Scheduling, Page/Memory & Disk/File Systems',
+    miniProject: "Banker's Safety, Round Robin, LRU Page & SCAN Disk Simulators",
+  },
+  {
     id: 7,
-    title: 'Track 7 · Python, NumPy & Pandas (21CSS101J Units 4–5)',
+    title: 'Python Track 1 · Basics, NumPy & Pandas (21CSS101J Units 4–5)',
     subtitle: 'Python syntax, operators, lists/tuples/sets/dicts, NumPy arrays & Pandas DataFrames',
     miniProject: 'Student Score & CSV Table Analyzer',
   },
   {
     id: 8,
-    title: 'Track 8 · Advanced Python Paradigms (21CSC203P Units 4–5)',
+    title: 'Python Track 2 · Advanced Paradigms (21CSC203P Units 4–5)',
     subtitle: 'Functional & Logic (pyDatalog), Parallel/Locks & Sockets, Automata DFA/NFA, SymPy & Tkinter GUI',
     miniProject: 'Functional Pipeline, SymPy CAS & Event Simulator',
   },
   {
     id: 9,
-    title: 'Track 9 · Core Python, OOP, Files & DSA Toolkit',
+    title: 'Python Track 3 · Core Python, OOP, Files & DSA Toolkit',
     subtitle: 'Functions/*args/LEGB/Generators, Python OOP & Dunders, File I/O/Exceptions/Regex & collections/heapq',
     miniProject: 'Log Sanitizer, OOP Hierarchy & Interview DSA Toolkit',
-  },
-  {
-    id: 10,
-    title: 'Track 10 · Operating Systems C/C++ Labs (21CSC202J Ex. 3–15)',
-    subtitle: 'fork/Pthreads/Semaphores/Sync, Banker Deadlock Avoidance, CPU Scheduling, Page/Memory & Disk/File Systems',
-    miniProject: "Banker's Safety, Round Robin, LRU Page & SCAN Disk Simulators",
   },
 ];
 

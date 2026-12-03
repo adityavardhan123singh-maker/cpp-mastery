@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, MessageSquare } from 'lucide-react';
 import type { FeynmanPrompt } from '../types/curriculum';
+import { getSavedGeminiKey, requestAiTutorHelp } from '../engine/aiAssistant';
 import { RichText } from './RichText';
 
 interface FeynmanGateProps {
@@ -32,41 +33,24 @@ export function FeynmanGate({
     answer.toLowerCase().includes(kw.toLowerCase())
   );
 
+  const hasUserKey = Boolean(getSavedGeminiKey());
+
   const askCloudflareAi = async () => {
     if (!answer.trim()) return;
     setLoading(true);
     setAiError(null);
-    try {
-      const res = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'feynman',
-          chapterTitle,
-          prompt: feynman.question,
-          userExplanation: answer,
-          code: currentCode,
-          compilerOutput,
-        }),
-      });
-      const data = (await res.json()) as {
-        reply?: string;
-        error?: string;
-        fallbackHint?: string;
-      };
-      if (!res.ok) {
-        setAiError(data.error || data.fallbackHint || 'AI endpoint unavailable locally.');
-      } else {
-        setAiReply(data.reply ?? 'No reply.');
-        onMarkChecked();
-      }
-    } catch {
-      setAiError(
-        'Could not reach /api/ai (normal under plain `vite` dev—connects to Gemini automatically once published on Cloudflare Pages!).'
-      );
-    } finally {
-      setLoading(false);
-    }
+    const res = await requestAiTutorHelp({
+      mode: 'feynman',
+      chapterTitle,
+      prompt: feynman.question,
+      userExplanation: answer,
+      rubricKeywords: feynman.rubricKeywords,
+      code: currentCode,
+      compilerOutput,
+    });
+    setAiReply(res.reply);
+    if (res.ok) onMarkChecked();
+    setLoading(false);
   };
 
   const copyPrompt = async () => {
@@ -128,7 +112,11 @@ export function FeynmanGate({
           disabled={!answer.trim() || loading}
           className="ink-card-sm rounded-xl bg-[#FFD5C8] px-3 py-1.5 text-xs font-bold text-[#1B2028] disabled:opacity-40"
         >
-          {loading ? 'Asking Gemini Tutor...' : 'Ask Socratic AI (/api/ai)'}
+          {loading
+            ? 'Checking...'
+            : hasUserKey
+              ? 'Ask Gemini AI ✓'
+              : 'Smart Rubric Hint'}
         </button>
 
         <button

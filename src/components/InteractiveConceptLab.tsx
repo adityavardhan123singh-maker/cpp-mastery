@@ -6,14 +6,26 @@ interface InteractiveConceptLabProps {
   isDark: boolean;
 }
 
-type ToyKind = 'binary' | 'pointer' | 'big-o' | 'python-slice' | 'fork-banker' | 'rr-sched' | 'page-belady' | 'disk-scan';
+type ToyKind =
+  | 'binary'
+  | 'pointer'
+  | 'big-o'
+  | 'python-basics'
+  | 'python-slice'
+  | 'fork-tree'
+  | 'banker-need'
+  | 'rr-sched'
+  | 'page-belady'
+  | 'disk-scan';
 
 function resolveToy(chapterId: string): ToyKind {
   if (['ch-00', 'ch-01', 'ch-02', 'ch-03', 'ch-04'].includes(chapterId)) return 'binary';
   if (['ch-05', 'ch-06', 'ch-07', 'ch-08', 'ch-09', 'ch-10', 'ch-11', 'ch-12', 'ch-13', 'ch-14', 'ch-15'].includes(chapterId)) return 'pointer';
   if (['ch-16', 'ch-17', 'ch-18', 'ch-19', 'ch-20', 'ch-21', 'ch-22', 'ch-23'].includes(chapterId)) return 'big-o';
-  if (['ch-24', 'ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35'].includes(chapterId)) return 'python-slice';
-  if (chapterId === 'ch-36' || chapterId === 'ch-37') return 'fork-banker';
+  if (chapterId === 'ch-24') return 'python-basics';
+  if (['ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35'].includes(chapterId)) return 'python-slice';
+  if (chapterId === 'ch-36') return 'fork-tree';
+  if (chapterId === 'ch-37') return 'banker-need';
   if (chapterId === 'ch-38') return 'rr-sched';
   if (chapterId === 'ch-39') return 'page-belady';
   return 'disk-scan';
@@ -81,15 +93,19 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
         ? 2
         : kind === 'big-o'
           ? 100
-          : kind === 'python-slice'
-            ? 4
-            : kind === 'fork-banker'
-              ? 3
-              : kind === 'rr-sched'
-                ? 4
-                : kind === 'page-belady'
+          : kind === 'python-basics'
+            ? -11
+            : kind === 'python-slice'
+              ? 4
+              : kind === 'fork-tree'
+                ? 3
+                : kind === 'banker-need'
                   ? 3
-                  : 53
+                  : kind === 'rr-sched'
+                    ? 4
+                    : kind === 'page-belady'
+                      ? 3
+                      : 53
   );
 
   const beladyStats = useMemo(() => {
@@ -200,6 +216,28 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
         </div>
       )}
 
+      {kind === 'python-basics' && (
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+            <span>x = <strong>{val}</strong></span>
+            <span>x / 3 = <strong>{(val / 3).toFixed(2)}</strong></span>
+            <span className="text-[#00A3B8]">x // 3 = <strong>{Math.floor(val / 3)}</strong></span>
+            <span className="text-[#F46B45]">x % 3 = <strong>{((val % 3) + 3) % 3}</strong></span>
+          </div>
+          <input
+            type="range"
+            min={-15}
+            max={15}
+            value={val}
+            onChange={(e) => setVal(Number(e.target.value))}
+            className="w-full accent-[#00A3B8]"
+          />
+          <p className="text-[11px] opacity-75">
+            In Python, <code className="font-mono font-bold">/</code> ALWAYS returns a float, whereas <code className="font-mono font-bold">//</code> floors toward negative infinity (e.g. <code className="font-mono font-bold">-11 // 3 == -4</code>, unlike C++ <code className="font-mono font-bold">-11 / 3 == -3</code>!).
+          </p>
+        </div>
+      )}
+
       {kind === 'python-slice' && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between font-mono text-[11px]">
@@ -220,7 +258,7 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
         </div>
       )}
 
-      {kind === 'fork-banker' && (
+      {kind === 'fork-tree' && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between font-mono text-[11px]">
             <span>Consecutive <code className="font-bold">fork()</code> count n = <strong>{val}</strong></span>
@@ -239,6 +277,53 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
           </p>
         </div>
       )}
+
+      {kind === 'banker-need' && (() => {
+        const alloc = [2, 3, 1];
+        const maxNeed = [5, 4, 3];
+        const needs = maxNeed.map((m, i) => m - alloc[i]); // [3, 1, 2]
+        const canRun = needs.map((n, i) => ({
+          p: `P${i}`,
+          need: n,
+          alloc: alloc[i],
+          ok: n <= val,
+        }));
+        const anySafe = canRun.some((x) => x.ok);
+        return (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+              <span>Available = <strong>{val}</strong></span>
+              <span className={anySafe ? 'text-[#00A3B8]' : 'text-[#F46B45]'}>
+                {anySafe
+                  ? `Safe start: ${canRun.filter((x) => x.ok).map((x) => x.p).join(', ')} (Need <= ${val})`
+                  : `UNSAFE / Deadlock Risk! No process has Need <= ${val}`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={4}
+              value={val}
+              onChange={(e) => setVal(Number(e.target.value))}
+              className="w-full accent-[#00A3B8]"
+            />
+            <div className="flex gap-1.5 font-mono text-[10px]">
+              {canRun.map((x) => (
+                <span
+                  key={x.p}
+                  className={`flex-1 rounded-md border px-2 py-1 text-center font-bold ${
+                    x.ok
+                      ? 'border-[#00A3B8] bg-[#E6F8FA] text-[#1B2028]'
+                      : 'border-red-300 bg-[#FFE4DC] text-red-900'
+                  }`}
+                >
+                  {x.p}: Need={x.need} {x.ok ? `(<= ${val} ✓)` : `(> ${val} ✗)`}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {kind === 'rr-sched' && rrStats && (
         <div className="space-y-1.5">

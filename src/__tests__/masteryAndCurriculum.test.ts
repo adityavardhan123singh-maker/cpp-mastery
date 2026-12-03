@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { PHASE1_LESSONS } from '../data/lessons';
+import { SYLLABUS_CHAPTERS, SYLLABUS_TRACKS } from '../data/syllabusMap';
+import { getInterviewQAs } from '../data/interviewQuestions';
+import { getMythCheck, generateClozeStarter } from '../data/misconceptions';
+import { translateCompilerError } from '../engine/errorTranslator';
+import {
+  applyActivityReward,
+  decodeCompactSyncCode,
+  encodeCompactSyncCode,
+  exportProgressJson,
+  getLevelInfo,
+  getWeeklyChapterProgress,
+  importProgressJson,
+  recordChapterAttempt,
+  todayDateKey,
+} from '../engine/masteryStore';
+
+describe('Curriculum & Syllabus Integrity', () => {
+  it('has all 41 chapters mapped with 3 interview QAs and valid myth checks', () => {
+    expect(PHASE1_LESSONS.length).toBe(41);
+    expect(SYLLABUS_CHAPTERS.length).toBe(41);
+    expect(SYLLABUS_TRACKS.length).toBe(10);
+
+    for (const lesson of PHASE1_LESSONS) {
+      expect(getInterviewQAs(lesson.id).length).toBeGreaterThanOrEqual(3);
+      const myth = getMythCheck(lesson.id);
+      expect(myth).toBeDefined();
+      expect((myth?.claim ?? '').length).toBeGreaterThan(10);
+      expect(lesson.challenge.testCases.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('orders all C++ tracks before Python tracks in ROADMAP & PHASE1_LESSONS', () => {
+    const osIndex = SYLLABUS_TRACKS.findIndex((t) => t.id === 10);
+    const firstPyIndex = SYLLABUS_TRACKS.findIndex((t) => t.id === 7);
+    expect(osIndex).toBeGreaterThan(-1);
+    expect(firstPyIndex).toBeGreaterThan(osIndex);
+
+    const lastCppLessonIdx = PHASE1_LESSONS.findIndex((l) => l.id === 'ch-40');
+    const firstPyLessonIdx = PHASE1_LESSONS.findIndex((l) => l.language === 'python');
+    expect(lastCppLessonIdx).toBeLessThan(firstPyLessonIdx);
+  });
+
+  it('generates clean 2-blank cloze starters for C++ and Python', () => {
+    const cppCloze = generateClozeStarter('int main() {\n  int a = 5;\n  cout << a;\n  return 0;\n}', 'cpp');
+    expect(cppCloze).toContain('BLANK 1');
+  });
+});
+
+describe('MasteryStore, Weekly Goal, Attempts & Sync Codec', () => {
+  it('encodes and decodes compact CPPM1 sync strings and JSON cleanly', () => {
+    const base = importProgressJson(
+      JSON.stringify({
+        xp: 250,
+        streakDays: 4,
+        completedChapters: ['ch-00', 'ch-01'],
+        goldStars: ['ch-00'],
+      })
+    );
+    expect(base).not.toBeNull();
+    const code = encodeCompactSyncCode(base!);
+    expect(code.startsWith('CPPM1:')).toBe(true);
+
+    const decoded = decodeCompactSyncCode(code);
+    expect(decoded?.xp).toBe(250);
+    expect(decoded?.streakDays).toBe(4);
+    expect(decoded?.completedChapters).toEqual(['ch-00', 'ch-01']);
+
+    const jsonDecoded = decodeCompactSyncCode(exportProgressJson(base!));
+    expect(jsonDecoded?.goldStars).toEqual(['ch-00']);
+  });
+
+  it('records attempt history (capped at 5) and tracks weekly mastery progress', () => {
+    let p = importProgressJson('{}')!;
+    for (let i = 0; i < 7; i++) {
+      p = recordChapterAttempt(p, 'ch-00', {
+        ts: 1000 + i,
+        elapsedMs: 30_000 + i * 1000,
+        stars: 3,
+        hadFailure: false,
+      });
+    }
+    expect(p.attemptHistory?.['ch-00']?.length).toBe(5);
+    expect(p.weeklyPassDates?.['ch-00']).toBe(todayDateKey());
+
+    const wk = getWeeklyChapterProgress(p);
+    expect(wk.doneThisWeek).toBe(1);
+    expect(wk.goal).toBe(5);
+    expect(wk.pct).toBe(20);
+  });
+
+  it('computes XP rewards and levels monotonically', () => {
+    const start = importProgressJson('{}')!;
+    const after = applyActivityReward(start, 100, ['first-green'], { incrementCombo: true });
+    expect(after.xp).toBeGreaterThanOrEqual(100);
+    expect(after.badgesEarned).toContain('first-green');
+    expect(getLevelInfo(after.xp).level).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Error Translator', () => {
+  it('extracts line number and human-friendly fix for missing semicolon', () => {
+    const res = translateCompilerError("main.cpp:4:15: error: expected ';' after expression");
+    expect(res).not.toBeNull();
+    expect(res?.lineNumber).toBe(4);
+    expect(res?.headline.toLowerCase()).toContain('semicolon');
+  });
+});

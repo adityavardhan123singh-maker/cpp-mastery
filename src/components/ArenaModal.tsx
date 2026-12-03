@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
+  Download,
   Flame,
   Layers,
   Play,
   Printer,
-  RotateCcw,
   Target,
   Trophy,
   X,
@@ -14,8 +14,11 @@ import {
 } from 'lucide-react';
 import { PHASE1_LESSONS } from '../data/lessons';
 import { EXAM_PROFILES } from '../data/examProfiles';
+import { getMythCheck } from '../data/misconceptions';
+import { downloadOrPrintExamSheet } from '../engine/examSheetExport';
 import type { MistakeItem, UserProgress } from '../types/curriculum';
 import { playMicroWinSound, playVictorySound } from '../engine/dopamineAudio';
+import { AlgoLabVisualizer } from './AlgoLabVisualizer';
 import { RichText } from './RichText';
 
 export type ArenaTab = 'blitz' | 'flashcards' | 'mock' | 'algo' | 'vault';
@@ -38,72 +41,21 @@ const SUBJECT_FILTERS = [
   { id: '21CSS101J', label: 'PPS (21CSS101J)' },
   { id: '21CSC101T', label: 'OODP (21CSC101T)' },
   { id: '21CSC201J', label: 'DSA (21CSC201J)' },
-  { id: '21CSC203P', label: 'APP Python (21CSC203P)' },
   { id: '21CSC204J', label: 'DAA (21CSC204J)' },
   { id: '21CSC202J', label: 'OS Lab (21CSC202J)' },
+  { id: '21CSC203P', label: 'APP Python (21CSC203P)' },
   { id: 'Python Core', label: 'Core Python' },
 ];
 
-interface SortStep {
-  arr: number[];
-  compare: [number, number] | null;
-  sortedFrom: number;
-  note: string;
-}
-
-function buildBubbleSteps(initial: number[]): SortStep[] {
-  const a = [...initial];
-  const steps: SortStep[] = [
-    { arr: [...a], compare: null, sortedFrom: a.length, note: 'Initial array' },
-  ];
-  for (let i = 0; i < a.length - 1; i++) {
-    for (let j = 0; j < a.length - 1 - i; j++) {
-      const swap = a[j] > a[j + 1];
-      steps.push({
-        arr: [...a],
-        compare: [j, j + 1],
-        sortedFrom: a.length - i,
-        note: `Compare ${a[j]} and ${a[j + 1]} -> ${swap ? 'Swap!' : 'Keep'}`,
-      });
-      if (swap) {
-        [a[j], a[j + 1]] = [a[j + 1], a[j]];
-        steps.push({
-          arr: [...a],
-          compare: [j, j + 1],
-          sortedFrom: a.length - i,
-          note: `Swapped -> [${a.join(', ')}]`,
-        });
-      }
-    }
-  }
-  steps.push({ arr: [...a], compare: null, sortedFrom: 0, note: 'Array Sorted!' });
-  return steps;
-}
-
-function buildBinarySearchSteps(
-  initial: number[],
-  target: number
-): Array<{ arr: number[]; l: number; m: number; r: number; note: string }> {
-  const arr = [...initial].sort((x, y) => x - y);
-  const steps: Array<{ arr: number[]; l: number; m: number; r: number; note: string }> = [];
-  let l = 0;
-  let r = arr.length - 1;
-  while (l <= r) {
-    const m = Math.floor((l + r) / 2);
-    if (arr[m] === target) {
-      steps.push({ arr, l, m, r, note: `Found ${target} at index ${m}!` });
-      return steps;
-    }
-    if (arr[m] < target) {
-      steps.push({ arr, l, m, r, note: `${arr[m]} < ${target} -> search right [${m + 1}..${r}]` });
-      l = m + 1;
-    } else {
-      steps.push({ arr, l, m, r, note: `${arr[m]} > ${target} -> search left [${l}..${m - 1}]` });
-      r = m - 1;
-    }
-  }
-  steps.push({ arr, l, m: -1, r, note: `${target} not found in sorted array.` });
-  return steps;
+interface MockQuestionItem {
+  chapterId: string;
+  chapterNumber: number;
+  title: string;
+  tag: 'Predict Output' | 'True or Myth' | 'Spot the Bug';
+  prompt: string;
+  code?: string;
+  options: string[];
+  correctIndex: number;
 }
 
 export function ArenaModal({
@@ -133,18 +85,13 @@ export function ArenaModal({
   const [blitzStreak, setBlitzStreak] = useState(0);
   const [blitzFeedback, setBlitzFeedback] = useState<string | null>(null);
 
-  // Mock Exam Sprint (10-min Timed Paper)
+  // Mock Exam Sprint (10-min Full Mock or 5-min Weak-Spot Cram)
   const [mockStarted, setMockStarted] = useState(false);
   const [mockDone, setMockDone] = useState(false);
+  const [mockMode, setMockMode] = useState<'full' | 'cram'>('full');
   const [mockSecs, setMockSecs] = useState(600);
   const [mockQIdx, setMockQIdx] = useState(0);
   const [mockAnswers, setMockAnswers] = useState<Record<number, number>>({});
-
-  // Algo Sandbox state
-  const [algoInput, setAlgoInput] = useState('7, 2, 9, 1, 5, 3');
-  const [algoKind, setAlgoKind] = useState<'bubble' | 'bsearch'>('bubble');
-  const [searchTarget, setSearchTarget] = useState('5');
-  const [algoStep, setAlgoStep] = useState(0);
 
   useEffect(() => {
     setTab(initialTab);
@@ -214,34 +161,59 @@ export function ArenaModal({
     return cards;
   }, [filteredLessons, progress.mistakeVault]);
 
-  const mockPool = useMemo(() => {
-    const step = Math.max(1, Math.floor(filteredLessons.length / 8));
-    const picked: typeof filteredLessons = [];
-    for (let i = 0; i < filteredLessons.length && picked.length < 8; i += step) {
-      picked.push(filteredLessons[i]);
+  const mockPool: MockQuestionItem[] = useMemo(() => {
+    const weakIds = new Set(progress.mistakeVault.map((m) => m.chapterId));
+    const ordered = [
+      ...filteredLessons.filter((l) => weakIds.has(l.id)),
+      ...filteredLessons.filter((l) => !weakIds.has(l.id)),
+    ];
+    const items: MockQuestionItem[] = [];
+    const targetCount = mockMode === 'cram' ? 5 : 10;
+    for (let idx = 0; idx < ordered.length && items.length < targetCount; idx++) {
+      const l = ordered[idx];
+      const myth = getMythCheck(l.id);
+      if (idx % 3 === 1 && myth) {
+        items.push({
+          chapterId: l.id,
+          chapterNumber: l.chapterNumber,
+          title: l.title,
+          tag: 'True or Myth',
+          prompt: `True or Myth? "${myth.claim}"`,
+          options: ['TRUE — Valid fact', 'MYTH — Common trap'],
+          correctIndex: myth.isTrue ? 0 : 1,
+        });
+      } else if (idx % 3 === 2 && l.auditAi) {
+        const bugLineNum = l.auditAi.acceptedLines[0] ?? 1;
+        const bugIdx = Math.max(0, Math.min(l.auditAi.lines.length - 1, bugLineNum - 1));
+        const buggy = l.auditAi.lines[bugIdx] ?? l.auditAi.lines[0];
+        const clean =
+          l.auditAi.lines.find((_, li) => !l.auditAi.acceptedLines.includes(li + 1)) ??
+          l.auditAi.lines[0];
+        items.push({
+          chapterId: l.id,
+          chapterNumber: l.chapterNumber,
+          title: l.title,
+          tag: 'Spot the Bug',
+          prompt: `Spot the line containing the ${l.auditAi.bugTag} trap:`,
+          code: l.auditAi.lines.map((ln, i) => `${i + 1}: ${ln}`).join('\n'),
+          options: [`Line ${bugIdx + 1}: ${buggy}`, `Clean line: ${clean}`],
+          correctIndex: 0,
+        });
+      } else {
+        items.push({
+          chapterId: l.id,
+          chapterNumber: l.chapterNumber,
+          title: l.title,
+          tag: 'Predict Output',
+          prompt: l.predictBeforeRun.prompt,
+          code: l.predictBeforeRun.brokenCode,
+          options: l.predictBeforeRun.options,
+          correctIndex: l.predictBeforeRun.correctIndex,
+        });
+      }
     }
-    let j = 0;
-    while (picked.length < Math.min(8, filteredLessons.length) && j < filteredLessons.length) {
-      if (!picked.includes(filteredLessons[j])) picked.push(filteredLessons[j]);
-      j++;
-    }
-    return picked;
-  }, [filteredLessons]);
-
-  const parsedNums = useMemo(() => {
-    const arr = algoInput
-      .split(/[\s,]+/)
-      .map((s) => Number.parseInt(s.trim(), 10))
-      .filter((n) => !Number.isNaN(n))
-      .slice(0, 10);
-    return arr.length >= 2 ? arr : [7, 2, 9, 1, 5, 3];
-  }, [algoInput]);
-
-  const bubbleSteps = useMemo(() => buildBubbleSteps(parsedNums), [parsedNums]);
-  const bsearchSteps = useMemo(
-    () => buildBinarySearchSteps(parsedNums, Number.parseInt(searchTarget, 10) || 5),
-    [parsedNums, searchTarget]
-  );
+    return items;
+  }, [filteredLessons, mockMode, progress.mistakeVault]);
 
   if (!open) return null;
   const isDark = progress.theme === 'dark';
@@ -280,40 +252,12 @@ export function ArenaModal({
     setBlitzIdx((i) => (i + 7) % blitzQuestions.length);
   };
 
-  const downloadExamSheet = () => {
+  const triggerExamSheet = (openPrint = false) => {
     const title =
       SUBJECT_FILTERS.find((f) => f.id === subject)?.label ?? 'All Chapters';
-    const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>SRM Revision Sheet - ${title}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1b2028}
-h1{border-bottom:2px solid #1b2028;padding-bottom:8px} .card{border:1px solid #ccc;border-radius:10px;padding:12px 16px;margin-bottom:12px;page-break-inside:avoid}
-.meta{color:#00A3B8;font-weight:700;font-size:12px} ul{margin:6px 0 0 18px}
-@media print{.no-print{display:none}}</style></head><body>
-<button class="no-print" onclick="window.print()" style="padding:8px 14px;background:#F46B45;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">Print / Save PDF</button>
-<h1>${title} · 1-Page Exam Cheatsheet</h1>
-${filteredLessons
-  .map((l) => {
-    const srm = srmMap[l.id];
-    return `<div class="card"><div class="meta">Ch ${l.chapterNumber} · ${srm ? `${srm.courseCode} (${srm.unit})` : ''}</div>
-<h3>${l.title}</h3>
-<p><strong>Exam Tip:</strong> ${srm?.examTip ?? l.mentalModel}</p>
-<ul>${l.keyTakeaways.map((k) => `<li>${k}</li>`).join('')}</ul>
-${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatterns.join(' | ')}</p>` : ''}
-</div>`;
-  })
-  .join('')}
-</body></html>`;
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `exam-sheet-${subject.toLowerCase().replace(/\s+/g, '-')}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const slug = subject.toLowerCase().replace(/\s+/g, '-');
+    downloadOrPrintExamSheet(title, filteredLessons, slug, openPrint);
   };
-
-  const activeSortStep = bubbleSteps[Math.min(algoStep, bubbleSteps.length - 1)];
-  const activeSearchStep = bsearchSteps[Math.min(algoStep, bsearchSteps.length - 1)];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -532,11 +476,33 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
             <div className="space-y-4">
               {!mockStarted && !mockDone && (
                 <div className="space-y-3 rounded-2xl border p-5 text-center">
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMockMode('full')}
+                      className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
+                        mockMode === 'full' ? 'border-[#1B2028] bg-[#00A3B8] text-white' : ''
+                      }`}
+                    >
+                      10-Min Full Mock (10 Qs)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMockMode('cram')}
+                      className={`rounded-xl border-2 px-3 py-1 text-xs font-extrabold ${
+                        mockMode === 'cram' ? 'border-[#1B2028] bg-[#F46B45] text-white' : ''
+                      }`}
+                    >
+                      5-Min Weak-Spot Cram (5 Qs)
+                    </button>
+                  </div>
                   <h3 className="text-base font-extrabold">
-                    10-Minute Timed Subject Mock Exam ({mockPool.length} Questions)
+                    {mockMode === 'cram'
+                      ? `5-Minute Targeted Exam Cram (${mockPool.length} Qs)`
+                      : `10-Minute Timed Subject Mock Exam (${mockPool.length} Qs)`}
                   </h3>
                   <p className="text-xs opacity-75">
-                    Pick a subject below to generate an instant placement / semester exam paper across output traces and bug traps!
+                    Mixes Predict Output traces, 10s True/Myth facts &amp; Bug Traps — prioritizing your Mistake Vault!
                     {progress.mockBestScore ? ` · Best Mock Score: ${progress.mockBestScore}%` : ''}
                   </p>
                   <div className="mx-auto flex max-w-md flex-wrap justify-center gap-1.5">
@@ -562,13 +528,13 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                     onClick={() => {
                       setMockAnswers({});
                       setMockQIdx(0);
-                      setMockSecs(600);
+                      setMockSecs(mockMode === 'cram' ? 300 : 600);
                       setMockDone(false);
                       setMockStarted(true);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-5 py-2.5 text-xs font-extrabold text-white"
                   >
-                    <Play className="h-4 w-4" /> Start Mock Exam ({mockPool.length} Qs)
+                    <Play className="h-4 w-4" /> Start {mockMode === 'cram' ? '5-Min Cram' : 'Mock Exam'} ({mockPool.length} Qs)
                   </button>
                 </div>
               )}
@@ -581,24 +547,26 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                   <div className="space-y-3">
                     <div className="flex items-center justify-between rounded-xl bg-[#FFE8E0] px-4 py-2 text-xs font-extrabold text-[#1B2028]">
                       <span>
-                        Question {mockQIdx + 1} of {mockPool.length} · Ch {mq.chapterNumber}
+                        Q{mockQIdx + 1}/{mockPool.length} · Ch {mq.chapterNumber} · {mq.tag}
                       </span>
                       <span className="font-mono text-[#D94E28]">
                         {mmMock}:{ssMock}
                       </span>
                     </div>
                     <p className="text-xs font-bold leading-relaxed">
-                      <RichText text={mq.predictBeforeRun.prompt} isDark={isDark} />
+                      <RichText text={mq.prompt} isDark={isDark} />
                     </p>
-                    <pre
-                      className={`overflow-x-auto rounded-xl p-3 font-mono text-xs ${
-                        isDark ? 'bg-slate-900 text-sky-300' : 'bg-white text-[#1B2028]'
-                      }`}
-                    >
-                      {mq.predictBeforeRun.brokenCode}
-                    </pre>
+                    {mq.code && (
+                      <pre
+                        className={`overflow-x-auto rounded-xl p-3 font-mono text-xs ${
+                          isDark ? 'bg-slate-900 text-sky-300' : 'bg-white text-[#1B2028]'
+                        }`}
+                      >
+                        {mq.code}
+                      </pre>
+                    )}
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {mq.predictBeforeRun.options.map((opt, idx) => {
+                      {mq.options.map((opt, idx) => {
                         const chosen = mockAnswers[mockQIdx] === idx;
                         return (
                           <button
@@ -644,7 +612,7 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                             setMockStarted(false);
                             setMockDone(true);
                             const correct = mockPool.filter(
-                              (q, i) => mockAnswers[i] === q.predictBeforeRun.correctIndex
+                              (q, i) => mockAnswers[i] === q.correctIndex
                             ).length;
                             const pct = Math.round((correct / Math.max(1, mockPool.length)) * 100);
                             playVictorySound(progress.soundEnabled);
@@ -662,11 +630,11 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
 
               {mockDone && (() => {
                 const correctCnt = mockPool.filter(
-                  (q, i) => mockAnswers[i] === q.predictBeforeRun.correctIndex
+                  (q, i) => mockAnswers[i] === q.correctIndex
                 ).length;
                 const pct = Math.round((correctCnt / Math.max(1, mockPool.length)) * 100);
                 const missed = mockPool.filter(
-                  (q, i) => mockAnswers[i] !== q.predictBeforeRun.correctIndex
+                  (q, i) => mockAnswers[i] !== q.correctIndex
                 );
                 return (
                   <div className="space-y-3 rounded-2xl border p-5">
@@ -690,18 +658,18 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                         <div className="text-xs font-extrabold text-[#F46B45]">
                           Weak Topics To Fix Next:
                         </div>
-                        {missed.map((m) => (
+                        {missed.map((m, i) => (
                           <div
-                            key={m.id}
+                            key={`${m.chapterId}-${i}`}
                             className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs"
                           >
                             <span>
-                              Ch {m.chapterNumber}: <strong>{m.title}</strong>
+                              Ch {m.chapterNumber} ({m.tag}): <strong>{m.title}</strong>
                             </span>
                             <button
                               type="button"
                               onClick={() => {
-                                onSelectChapter(m.id);
+                                onSelectChapter(m.chapterId);
                                 onClose();
                               }}
                               className="font-bold text-[#00A3B8] hover:underline"
@@ -731,142 +699,9 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
           )}
 
           {/* TAB 4: INTERACTIVE ALGORITHM VISUALIZER */}
-          {tab === 'algo' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={algoKind}
-                  onChange={(e) => {
-                    setAlgoKind(e.target.value as 'bubble' | 'bsearch');
-                    setAlgoStep(0);
-                  }}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
-                    isDark ? 'border-slate-700 bg-slate-900' : 'border-[#1B2028]/20 bg-white'
-                  }`}
-                >
-                  <option value="bubble">Bubble Sort (Swaps & Sorted Tail)</option>
-                  <option value="bsearch">Binary Search (Low / Mid / High)</option>
-                </select>
-                <input
-                  value={algoInput}
-                  onChange={(e) => {
-                    setAlgoInput(e.target.value);
-                    setAlgoStep(0);
-                  }}
-                  placeholder="Numbers e.g. 7, 2, 9, 1"
-                  className={`min-w-[160px] flex-1 rounded-xl border px-3 py-1.5 font-mono text-xs ${
-                    isDark ? 'border-slate-700 bg-slate-900' : 'border-[#1B2028]/20 bg-white'
-                  }`}
-                />
-                {algoKind === 'bsearch' && (
-                  <input
-                    value={searchTarget}
-                    onChange={(e) => {
-                      setSearchTarget(e.target.value);
-                      setAlgoStep(0);
-                    }}
-                    placeholder="Key"
-                    className={`w-16 rounded-xl border px-2.5 py-1.5 font-mono text-xs ${
-                      isDark ? 'border-slate-700 bg-slate-900' : 'border-[#1B2028]/20 bg-white'
-                    }`}
-                  />
-                )}
-              </div>
+          {tab === 'algo' && <AlgoLabVisualizer isDark={isDark} />}
 
-              <div
-                className={`rounded-2xl border p-5 ${
-                  isDark ? 'border-slate-800 bg-slate-900' : 'border-[#1B2028]/15 bg-white'
-                }`}
-              >
-                {algoKind === 'bubble' ? (
-                  <>
-                    <div className="flex flex-wrap items-end justify-center gap-2 pt-4">
-                      {activeSortStep.arr.map((val, idx) => {
-                        const isCmp =
-                          activeSortStep.compare &&
-                          (activeSortStep.compare[0] === idx ||
-                            activeSortStep.compare[1] === idx);
-                        const isSorted = idx >= activeSortStep.sortedFrom;
-                        return (
-                          <div key={idx} className="flex flex-col items-center gap-1">
-                            <div
-                              style={{ height: `${Math.max(24, Math.min(110, val * 10 + 20))}px` }}
-                              className={`flex w-10 items-end justify-center rounded-t-lg border-2 border-[#1B2028] pb-1 font-mono text-xs font-extrabold transition-all ${
-                                isCmp
-                                  ? 'bg-[#F46B45] text-white'
-                                  : isSorted
-                                    ? 'bg-[#00A3B8] text-white'
-                                    : 'bg-[#FFD5C8] text-[#1B2028]'
-                              }`}
-                            >
-                              {val}
-                            </div>
-                            <span className="font-mono text-[10px] opacity-60">[{idx}]</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-4 text-center text-xs font-bold text-[#00A3B8]">
-                      {activeSortStep.note}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {activeSearchStep.arr.map((val, idx) => {
-                        const inRange = idx >= activeSearchStep.l && idx <= activeSearchStep.r;
-                        const isMid = idx === activeSearchStep.m;
-                        return (
-                          <div key={idx} className="flex flex-col items-center gap-1">
-                            <div
-                              className={`flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[#1B2028] font-mono text-sm font-extrabold ${
-                                isMid
-                                  ? 'bg-[#F46B45] text-white'
-                                  : inRange
-                                    ? 'bg-[#E6F8FA] text-[#1B2028]'
-                                    : 'opacity-30'
-                              }`}
-                            >
-                              {val}
-                            </div>
-                            <span className="font-mono text-[10px]">
-                              {isMid ? 'MID' : idx === activeSearchStep.l ? 'L' : idx === activeSearchStep.r ? 'R' : idx}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-4 text-center text-xs font-bold text-[#00A3B8]">
-                      {activeSearchStep.note}
-                    </p>
-                  </>
-                )}
-
-                <div className="mt-4 flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAlgoStep(0)}
-                    className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" /> Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const maxLen =
-                        algoKind === 'bubble' ? bubbleSteps.length : bsearchSteps.length;
-                      setAlgoStep((s) => Math.min(maxLen - 1, s + 1));
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-4 py-1.5 text-xs font-bold text-white"
-                  >
-                    <Play className="h-3.5 w-3.5" /> Step Forward →
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: MISTAKE VAULT & PRINTABLE EXAM CHEATSHEET */}
+          {/* TAB 5: MISTAKE VAULT & PRINTABLE EXAM CHEATSHEET */}
           {tab === 'vault' && (
             <div className="space-y-5">
               {/* Subject Cheatsheet Exporter */}
@@ -876,13 +711,16 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                 }`}
               >
                 <div className="text-xs font-extrabold">
-                  "Tomorrow Is My Exam" 1-Page Printable Cheatsheet
+                  SRM Lab Record, Exam Cheatsheet &amp; Viva Q&amp;A Exporter
                 </div>
+                <p className="mt-0.5 text-[11px] opacity-70">
+                  Includes Exam Strategy, Core Code Solution &amp; top 3 Interview/Viva Q&amp;As per chapter.
+                </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <select
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    className={`flex-1 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                    className={`min-w-[170px] flex-1 rounded-xl border px-3 py-1.5 text-xs font-bold ${
                       isDark ? 'border-slate-700 bg-slate-950' : 'border-[#1B2028]/20 bg-[#FFFBF7]'
                     }`}
                   >
@@ -894,10 +732,17 @@ ${l.drawers.oaPatterns.length ? `<p><strong>Traps:</strong> ${l.drawers.oaPatter
                   </select>
                   <button
                     type="button"
-                    onClick={downloadExamSheet}
-                    className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white"
+                    onClick={() => triggerExamSheet(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-3 py-1.5 text-xs font-bold text-white"
                   >
-                    <Printer className="h-3.5 w-3.5" /> Download Printable HTML
+                    <Printer className="h-3.5 w-3.5" /> Print / Save PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => triggerExamSheet(false)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Download HTML
                   </button>
                 </div>
               </div>

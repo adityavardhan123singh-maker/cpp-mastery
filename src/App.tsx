@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Rating, type Grade } from 'ts-fsrs';
 import { Gift, X, Zap } from 'lucide-react';
 import { PHASE1_LESSONS } from './data/lessons';
@@ -12,6 +12,7 @@ import {
   loadProgress,
   pickNextBestAction,
   recordBugDna,
+  recordChapterAttempt,
   recordCleanBugPass,
   rollMysteryCrate,
   saveProgress,
@@ -25,9 +26,17 @@ import {
 import { TopBar } from './components/TopBar';
 import { LessonPane, type MainTab } from './components/LessonPane';
 import { IdePane, type TestsPassedMeta } from './components/IdePane';
-import { SkillTreeModal } from './components/SkillTreeModal';
-import { CommandPalette } from './components/CommandPalette';
-import { ArenaModal, type ArenaTab } from './components/ArenaModal';
+import type { ArenaTab } from './components/ArenaModal';
+
+const SkillTreeModal = lazy(() =>
+  import('./components/SkillTreeModal').then((m) => ({ default: m.SkillTreeModal }))
+);
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
+);
+const ArenaModal = lazy(() =>
+  import('./components/ArenaModal').then((m) => ({ default: m.ArenaModal }))
+);
 
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
@@ -369,6 +378,18 @@ export function App() {
         Rating.Good as Grade
       );
 
+      const starsEarned: 1 | 2 | 3 = !meta.usedSolutionPreview
+        ? isSpeedStar
+          ? 3
+          : 2
+        : 1;
+      next = recordChapterAttempt(next, lesson.id, {
+        ts: Date.now(),
+        elapsedMs: meta.elapsedMs,
+        stars: starsEarned,
+        hadFailure: !meta.cleanFirstTry,
+      });
+
       return {
         ...next,
         labsPassed: { ...next.labsPassed, [lesson.id]: true },
@@ -559,6 +580,8 @@ export function App() {
             lesson={lesson}
             files={activeFiles}
             bestTimeMs={progress.bestLabTimesMs[lesson.id]}
+            attemptHistory={progress.attemptHistory?.[lesson.id]}
+            customTests={progress.customTests?.[lesson.id]}
             isDark={isDark}
             ligatures={progress.ligatures}
             onToggleLigatures={() =>
@@ -566,6 +589,24 @@ export function App() {
             }
             onChangeFile={updateFile}
             onResetFiles={resetFiles}
+            onAddCustomTest={(tc) =>
+              setProgress((p) => ({
+                ...p,
+                customTests: {
+                  ...(p.customTests ?? {}),
+                  [lesson.id]: [...(p.customTests?.[lesson.id] ?? []), tc],
+                },
+              }))
+            }
+            onRemoveCustomTest={(id) =>
+              setProgress((p) => ({
+                ...p,
+                customTests: {
+                  ...(p.customTests ?? {}),
+                  [lesson.id]: (p.customTests?.[lesson.id] ?? []).filter((t) => t.id !== id),
+                },
+              }))
+            }
             onCompilerOutputChange={setCompilerOutput}
             onTestsFailed={() =>
               setProgress((p) => {
@@ -582,60 +623,62 @@ export function App() {
         </section>
       </main>
 
-      <SkillTreeModal
-        open={treeOpen}
-        onClose={() => setTreeOpen(false)}
-        activeChapterId={lesson.id}
-        onSelectChapter={selectChapter}
-        onOpenArena={openArena}
-        progress={progress}
-      />
+      <Suspense fallback={null}>
+        <SkillTreeModal
+          open={treeOpen}
+          onClose={() => setTreeOpen(false)}
+          activeChapterId={lesson.id}
+          onSelectChapter={selectChapter}
+          onOpenArena={openArena}
+          progress={progress}
+        />
 
-      <ArenaModal
-        open={arenaOpen}
-        initialTab={arenaTab}
-        onClose={() => setArenaOpen(false)}
-        progress={progress}
-        onRecordFlashcard={handleRecordFlashcard}
-        onBlitzAnswer={(ok) =>
-          setProgress((p) =>
-            ok
-              ? applyActivityReward(p, 10, [], { incrementCombo: true, questTick: 'bug' })
-              : { ...p, comboCount: 0 }
-          )
-        }
-        onFinishBlitzRun={(score) =>
-          setProgress((p) => ({
-            ...p,
-            blitzHighScore: Math.max(p.blitzHighScore, score),
-          }))
-        }
-        onMockComplete={(pct) =>
-          setProgress((p) => {
-            const rewarded = applyActivityReward(p, pct >= 80 ? 50 : 25, [], {
-              incrementCombo: pct >= 50,
-            });
-            return {
-              ...rewarded,
-              mockBestScore: Math.max(rewarded.mockBestScore ?? 0, pct),
-            };
-          })
-        }
-        onSelectChapter={selectChapter}
-        onClearMistake={(id) =>
-          setProgress((p) => ({
-            ...p,
-            mistakeVault: p.mistakeVault.filter((m) => m.id !== id),
-          }))
-        }
-      />
+        <ArenaModal
+          open={arenaOpen}
+          initialTab={arenaTab}
+          onClose={() => setArenaOpen(false)}
+          progress={progress}
+          onRecordFlashcard={handleRecordFlashcard}
+          onBlitzAnswer={(ok) =>
+            setProgress((p) =>
+              ok
+                ? applyActivityReward(p, 10, [], { incrementCombo: true, questTick: 'bug' })
+                : { ...p, comboCount: 0 }
+            )
+          }
+          onFinishBlitzRun={(score) =>
+            setProgress((p) => ({
+              ...p,
+              blitzHighScore: Math.max(p.blitzHighScore, score),
+            }))
+          }
+          onMockComplete={(pct) =>
+            setProgress((p) => {
+              const rewarded = applyActivityReward(p, pct >= 80 ? 50 : 25, [], {
+                incrementCombo: pct >= 50,
+              });
+              return {
+                ...rewarded,
+                mockBestScore: Math.max(rewarded.mockBestScore ?? 0, pct),
+              };
+            })
+          }
+          onSelectChapter={selectChapter}
+          onClearMistake={(id) =>
+            setProgress((p) => ({
+              ...p,
+              mistakeVault: p.mistakeVault.filter((m) => m.id !== id),
+            }))
+          }
+        />
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onSelectChapter={selectChapter}
-        isDark={isDark}
-      />
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          onSelectChapter={selectChapter}
+          isDark={isDark}
+        />
+      </Suspense>
 
       {/* Variable-Ratio Mystery Code Crate Popup */}
       {progress.lastCrateReward && (

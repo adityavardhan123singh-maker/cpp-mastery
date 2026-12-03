@@ -1,5 +1,6 @@
 import { createEmptyCard, fsrs, generatorParameters, type Grade } from 'ts-fsrs';
 import type {
+  AttemptRecord,
   BugCategory,
   CrateReward,
   DailyQuestState,
@@ -41,6 +42,10 @@ const DEFAULT_PROGRESS: UserProgress = {
   dryRunSolved: {},
   brainDumpDone: {},
   masteryLadder: {},
+  attemptHistory: {},
+  customTests: {},
+  weeklyGoal: 5,
+  weeklyPassDates: {},
   goldStars: [],
   speedStars: [],
   bestLabTimesMs: {},
@@ -572,6 +577,96 @@ export function importProgressJson(jsonText: string): UserProgress | null {
       ...parsed,
       dailyQuests: normalizeDailyQuests(parsed.dailyQuests),
     };
+  } catch {
+    return null;
+  }
+}
+
+export function recordChapterAttempt(
+  progress: UserProgress,
+  chapterId: string,
+  attempt: AttemptRecord
+): UserProgress {
+  const prevList = progress.attemptHistory?.[chapterId] ?? [];
+  const nextList = [attempt, ...prevList].slice(0, 5);
+  return {
+    ...progress,
+    attemptHistory: {
+      ...(progress.attemptHistory ?? {}),
+      [chapterId]: nextList,
+    },
+    weeklyPassDates: {
+      ...(progress.weeklyPassDates ?? {}),
+      [chapterId]: todayDateKey(),
+    },
+  };
+}
+
+export function getWeeklyChapterProgress(
+  progress: UserProgress,
+  now = new Date()
+): { doneThisWeek: number; goal: number; pct: number } {
+  const goal = Math.max(1, progress.weeklyGoal ?? 5);
+  const dates = progress.weeklyPassDates ?? {};
+  const todayKey = todayDateKey(now);
+  let doneThisWeek = 0;
+  for (const chId of Object.keys(dates)) {
+    const d = dates[chId];
+    if (!d) continue;
+    const diff = dayDiff(d, todayKey);
+    if (diff >= 0 && diff < 7) doneThisWeek += 1;
+  }
+  const pct = Math.min(100, Math.round((doneThisWeek / goal) * 100));
+  return { doneThisWeek, goal, pct };
+}
+
+/** Compact sync string omitting saved editor buffers by default so QR codes stay crisp. */
+export function encodeCompactSyncCode(progress: UserProgress): string {
+  const compact: Partial<UserProgress> = {
+    completedChapters: progress.completedChapters,
+    conceptViewed: progress.conceptViewed,
+    predictAnswered: progress.predictAnswered,
+    parsonsSolved: progress.parsonsSolved,
+    auditSolved: progress.auditSolved,
+    feynmanChecked: progress.feynmanChecked,
+    labsPassed: progress.labsPassed,
+    mythAnswered: progress.mythAnswered,
+    dryRunSolved: progress.dryRunSolved,
+    brainDumpDone: progress.brainDumpDone,
+    masteryLadder: progress.masteryLadder,
+    goldStars: progress.goldStars,
+    speedStars: progress.speedStars,
+    bestLabTimesMs: progress.bestLabTimesMs,
+    badgesEarned: progress.badgesEarned,
+    titlesEarned: progress.titlesEarned,
+    xp: progress.xp,
+    blitzHighScore: progress.blitzHighScore,
+    mockBestScore: progress.mockBestScore,
+    streakDays: progress.streakDays,
+    lastActiveDate: progress.lastActiveDate,
+    streakShields: progress.streakShields,
+    weeklyGoal: progress.weeklyGoal,
+    weeklyPassDates: progress.weeklyPassDates,
+    theme: progress.theme,
+  };
+  const json = JSON.stringify(compact);
+  const b64 = btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `CPPM1:${b64}`;
+}
+
+export function decodeCompactSyncCode(code: string): UserProgress | null {
+  try {
+    const trimmed = code.trim();
+    if (!trimmed.startsWith('CPPM1:')) {
+      return importProgressJson(trimmed);
+    }
+    const b64 = trimmed.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '==='.slice((b64.length + 3) % 4);
+    const json = decodeURIComponent(escape(atob(pad)));
+    return importProgressJson(json);
   } catch {
     return null;
   }

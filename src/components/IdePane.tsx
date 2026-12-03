@@ -11,19 +11,23 @@ import {
   Copy,
   Download,
   Eye,
+  Keyboard,
   Lightbulb,
   MoreHorizontal,
   Play,
+  Plus,
   RotateCcw,
   Share2,
   Star,
   Terminal,
+  Trash2,
   XCircle,
 } from 'lucide-react';
-import type { LessonData, TestCase } from '../types/curriculum';
+import type { AttemptRecord, LessonData, TestCase } from '../types/curriculum';
 import { runCppInBrowser, type CompileAndRunResult } from '../engine/cppCompiler';
 import { runPythonInBrowser } from '../engine/pythonRunner';
 import { translateCompilerError } from '../engine/errorTranslator';
+import { getSavedGeminiKey, requestAiTutorHelp } from '../engine/aiAssistant';
 import { generateClozeStarter } from '../data/misconceptions';
 import { RichText } from './RichText';
 
@@ -39,14 +43,22 @@ interface IdePaneProps {
   lesson: LessonData;
   files: Record<string, string>;
   bestTimeMs?: number;
+  attemptHistory?: AttemptRecord[];
+  customTests?: TestCase[];
   isDark: boolean;
   ligatures: boolean;
   onToggleLigatures: () => void;
   onChangeFile: (filename: string, content: string) => void;
   onResetFiles: () => void;
+  onAddCustomTest?: (tc: TestCase) => void;
+  onRemoveCustomTest?: (id: string) => void;
   onCompilerOutputChange: (out: string) => void;
   onTestsFailed: () => void;
   onTestsPassed: (meta: TestsPassedMeta) => string;
+}
+
+function visualizeWhitespace(s: string): string {
+  return normalizeOut(s).replace(/\n/g, '↵\n');
 }
 
 interface TestOutcome {
@@ -65,11 +77,15 @@ export function IdePane({
   lesson,
   files,
   bestTimeMs,
+  attemptHistory = [],
+  customTests = [],
   isDark,
   ligatures,
   onToggleLigatures,
   onChangeFile,
   onResetFiles,
+  onAddCustomTest,
+  onRemoveCustomTest,
   onCompilerOutputChange,
   onTestsFailed,
   onTestsPassed,
@@ -82,6 +98,10 @@ export function IdePane({
   const [customStdin, setCustomStdin] = useState(
     lesson.challenge.testCases[0]?.stdin ?? ''
   );
+  const [newTestLabel, setNewTestLabel] = useState('');
+  const [newTestStdin, setNewTestStdin] = useState('');
+  const [newTestExpected, setNewTestExpected] = useState('');
+  const [showTouchKeys, setShowTouchKeys] = useState(false);
   const [showStdin, setShowStdin] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [running, setRunning] = useState(false);
@@ -148,6 +168,8 @@ export function IdePane({
     lesson.parsons.correctOrder.map((i) => lesson.parsons.lines[i]).join('\n'),
   ];
 
+  const allTestCases = [...lesson.challenge.testCases, ...customTests];
+
   const execute = async (mode: 'custom' | 'judge') => {
     setRunning(true);
     setAiErrorHelp(null);
@@ -162,7 +184,7 @@ export function IdePane({
     const testRuns =
       mode === 'custom'
         ? [{ id: 'custom', stdin: customStdin }]
-        : lesson.challenge.testCases.map((tc) => ({ id: tc.id, stdin: tc.stdin }));
+        : allTestCases.map((tc) => ({ id: tc.id, stdin: tc.stdin }));
 
     const runner = isPython ? runPythonInBrowser : runCppInBrowser;
     const res = await runner(files, testRuns, {
@@ -184,7 +206,7 @@ export function IdePane({
     onCompilerOutputChange(combinedOut);
 
     if (mode === 'judge' && res.compileSuccess) {
-      const outcomes: TestOutcome[] = lesson.challenge.testCases.map((tc) => {
+      const outcomes: TestOutcome[] = allTestCases.map((tc) => {
         const run = res.runs.find((r) => r.id === tc.id);
         const actual = run?.stdout ?? '';
         const passed =
@@ -248,38 +270,34 @@ export function IdePane({
     ? translateCompilerError(runResult.compilerStderr)
     : null;
 
+  const hasUserKey = Boolean(getSavedGeminiKey());
+
+  const insertSymbolAtCursor = (snippet: string) => {
+    const editor = editorRef.current;
+    if (!editor) {
+      onChangeFile(activeFile, (files[activeFile] ?? '') + snippet);
+      return;
+    }
+    const sel = editor.getSelection();
+    if (!sel) return;
+    editor.executeEdits('mobile-keys', [
+      { range: sel, text: snippet, forceMoveMarkers: true },
+    ]);
+    editor.focus();
+  };
+
   const askAiForError = async () => {
     if (!runResult?.compilerStderr) return;
     setAiLoading(true);
-    try {
-      const res = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'explain_error',
-          chapterTitle: lesson.title,
-          prompt: 'Translate this compiler error into a concise 2-line fix.',
-          code: files[activeFile] ?? '',
-          compilerOutput: runResult.compilerStderr,
-        }),
-      });
-      const data = (await res.json()) as {
-        reply?: string;
-        error?: string;
-        fallbackHint?: string;
-      };
-      setAiErrorHelp(
-        res.ok
-          ? data.reply ?? 'No reply.'
-          : data.error || data.fallbackHint || 'AI unavailable.'
-      );
-    } catch {
-      setAiErrorHelp(
-        'Cannot reach /api/ai locally under `vite` dev. Connects automatically on Cloudflare Pages.'
-      );
-    } finally {
-      setAiLoading(false);
-    }
+    const res = await requestAiTutorHelp({
+      mode: 'explain_error',
+      chapterTitle: lesson.title,
+      prompt: 'Translate this compiler error into a concise 2-line fix.',
+      code: files[activeFile] ?? '',
+      compilerOutput: runResult.compilerStderr,
+    });
+    setAiErrorHelp(res.reply);
+    setAiLoading(false);
   };
 
   const downloadCmakeZip = async () => {
@@ -485,6 +503,19 @@ export function IdePane({
               <button
                 type="button"
                 onClick={() => {
+                  setShowTouchKeys((v) => !v);
+                  setMenuOpen(false);
+                }}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Keyboard className="h-3.5 w-3.5" /> Touch Symbol Keys
+                </span>
+                <span>{showTouchKeys ? 'On' : 'Auto'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   onResetFiles();
                   setMenuOpen(false);
                 }}
@@ -572,6 +603,16 @@ export function IdePane({
           ))}
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px]">
+          {attemptHistory.length > 0 && (
+            <span
+              title={`Last ${attemptHistory.length} passes: ${attemptHistory
+                .map((a) => `${(a.elapsedMs / 1000).toFixed(0)}s(${a.stars}★)`)
+                .join(', ')}`}
+              className="hidden rounded-full bg-black/5 px-2 py-0.5 font-bold opacity-80 sm:inline-block"
+            >
+              {attemptHistory.length}× solved
+            </span>
+          )}
           {bestTimeMs !== undefined ? (
             <span
               className={`rounded-full px-2 py-0.5 font-bold ${
@@ -624,6 +665,33 @@ export function IdePane({
         />
       </div>
 
+      {/* Mobile / Touch Quick-Symbol Bar */}
+      <div
+        className={`${showTouchKeys ? 'flex' : 'flex md:hidden'} items-center gap-1 overflow-x-auto border-t px-3 py-1.5 font-mono text-xs ${
+          isDark
+            ? 'border-slate-800 bg-slate-900 text-slate-100'
+            : 'border-[#1B2028]/10 bg-[#FFF3EE] text-[#1B2028]'
+        }`}
+      >
+        {(isPython
+          ? ['    ', ':', '()', '[]', '{}', '""', '==', '!=', '#', 'def ']
+          : ['  ', ';', '{}', '()', '[]', '->', '::', '<<', '""', 'cout << ']
+        ).map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onClick={() => insertSymbolAtCursor(sym)}
+            className={`shrink-0 rounded-lg border px-2.5 py-1 font-bold active:scale-95 ${
+              isDark
+                ? 'border-slate-700 bg-slate-800'
+                : 'border-[#1B2028]/20 bg-white'
+            }`}
+          >
+            {sym === '    ' || sym === '  ' ? 'Tab' : sym.trim()}
+          </button>
+        ))}
+      </div>
+
       {/* Minimal Action & Output Footer */}
       <div
         className={`border-t-2 p-3.5 ${
@@ -650,7 +718,7 @@ export function IdePane({
               className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Test ({lesson.challenge.testCases.length})
+              Test ({allTestCases.length})
             </button>
           </div>
 
@@ -660,21 +728,111 @@ export function IdePane({
             className="inline-flex items-center gap-1 text-xs font-semibold opacity-70 hover:opacity-100"
           >
             {showStdin ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-            Input (stdin)
+            Input &amp; Custom Tests {customTests.length > 0 ? `(+${customTests.length})` : ''}
           </button>
         </div>
 
         {showStdin && (
-          <textarea
-            rows={2}
-            value={customStdin}
-            onChange={(e) => setCustomStdin(e.target.value)}
-            className={`mt-2.5 w-full rounded-xl border p-2 font-mono text-xs focus:border-[#00A3B8] focus:outline-none ${
-              isDark
-                ? 'border-slate-700 bg-slate-900 text-slate-100'
-                : 'border-[#1B2028]/20 bg-white text-[#1B2028]'
-            }`}
-          />
+          <div className="mt-2.5 space-y-2.5">
+            <div>
+              <div className="mb-1 text-[11px] font-bold opacity-75">
+                Custom Run Stdin (used by Run button)
+              </div>
+              <textarea
+                rows={2}
+                value={customStdin}
+                onChange={(e) => setCustomStdin(e.target.value)}
+                placeholder="Enter stdin lines for Run..."
+                className={`w-full rounded-xl border p-2 font-mono text-xs focus:border-[#00A3B8] focus:outline-none ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-900 text-slate-100'
+                    : 'border-[#1B2028]/20 bg-white text-[#1B2028]'
+                }`}
+              />
+            </div>
+
+            {onAddCustomTest && (
+              <div
+                className={`rounded-xl border p-2.5 text-xs ${
+                  isDark ? 'border-slate-800 bg-slate-900/70' : 'border-[#1B2028]/15 bg-white'
+                }`}
+              >
+                <div className="mb-1.5 font-extrabold text-[#00A3B8]">
+                  + Add Custom Test Case ({customTests.length} added)
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-3">
+                  <input
+                    value={newTestLabel}
+                    onChange={(e) => setNewTestLabel(e.target.value)}
+                    placeholder="Label (e.g. Zero edge)"
+                    className={`rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                      isDark ? 'border-slate-700 bg-slate-950' : 'border-[#1B2028]/20 bg-[#FFFBF7]'
+                    }`}
+                  />
+                  <input
+                    value={newTestStdin}
+                    onChange={(e) => setNewTestStdin(e.target.value)}
+                    placeholder="Stdin (use \n for newline)"
+                    className={`rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                      isDark ? 'border-slate-700 bg-slate-950' : 'border-[#1B2028]/20 bg-[#FFFBF7]'
+                    }`}
+                  />
+                  <input
+                    value={newTestExpected}
+                    onChange={(e) => setNewTestExpected(e.target.value)}
+                    placeholder="Expected stdout"
+                    className={`rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                      isDark ? 'border-slate-700 bg-slate-950' : 'border-[#1B2028]/20 bg-[#FFFBF7]'
+                    }`}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={!newTestExpected.trim()}
+                    onClick={() => {
+                      const cleanStdin = newTestStdin.replace(/\\n/g, '\n');
+                      const cleanExpected = newTestExpected.replace(/\\n/g, '\n');
+                      onAddCustomTest({
+                        id: `custom-${Date.now()}`,
+                        tier: 'edge',
+                        label: newTestLabel.trim() || `Custom #${customTests.length + 1}`,
+                        stdin: cleanStdin,
+                        expectedStdout: cleanExpected,
+                      });
+                      setNewTestLabel('');
+                      setNewTestStdin('');
+                      setNewTestExpected('');
+                      showToast('Custom test added');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#00A3B8] px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-40"
+                  >
+                    <Plus className="h-3 w-3" /> Save Test Case
+                  </button>
+                  {customTests.length > 0 && onRemoveCustomTest && (
+                    <div className="flex flex-wrap gap-1">
+                      {customTests.map((tc) => (
+                        <span
+                          key={tc.id}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#E6F8FA] px-2 py-0.5 text-[10px] font-bold text-[#1B2028]"
+                        >
+                          {tc.label}
+                          <button
+                            type="button"
+                            onClick={() => onRemoveCustomTest(tc.id)}
+                            aria-label={`Remove ${tc.label}`}
+                            className="text-red-600 hover:opacity-75"
+                          >
+                            <Trash2 className="h-2.5 w-2.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         {running && statusMsg && (
@@ -748,7 +906,7 @@ export function IdePane({
                   className="inline-flex items-center gap-1 rounded-lg bg-[#00A3B8] px-2 py-0.5 text-[11px] font-bold text-white"
                 >
                   <Lightbulb className="h-3 w-3" />
-                  {aiLoading ? '...' : 'AI Help'}
+                  {aiLoading ? '...' : hasUserKey ? 'Gemini AI ✓' : 'Smart Hint'}
                 </button>
               </div>
             </div>
@@ -765,27 +923,49 @@ export function IdePane({
             {testOutcomes.map((o) => (
               <div
                 key={o.test.id}
-                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold ${
                   o.passed
                     ? 'bg-[#E6F8FA] text-[#1B2028]'
                     : 'bg-[#FFE4DC] text-red-900'
                 }`}
               >
-                <span className="inline-flex items-center gap-1.5">
-                  {o.passed ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#00A3B8]" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-red-600" />
-                  )}
-                  {o.test.label}
-                </span>
-                <span className="font-mono text-[11px]">
-                  {o.passed
-                    ? `PASS (${o.durationMs}ms)`
-                    : o.test.isHidden
-                      ? 'FAIL'
-                      : `Got "${normalizeOut(o.actualStdout)}"`}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    {o.passed ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#00A3B8]" />
+                    ) : (
+                      <XCircle className="h-3.5 w-3.5 text-red-600" />
+                    )}
+                    {o.test.label}
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    {o.passed
+                      ? `PASS (${o.durationMs}ms)`
+                      : o.test.isHidden
+                        ? 'FAIL (hidden edge test)'
+                        : 'Output Mismatch'}
+                  </span>
+                </div>
+                {!o.passed && !o.test.isHidden && (
+                  <div className="mt-1.5 grid gap-1.5 border-t border-red-300/60 pt-1.5 font-mono text-[11px] sm:grid-cols-2">
+                    <div className="rounded-lg bg-white/80 p-1.5 text-emerald-900">
+                      <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
+                        Expected
+                      </span>
+                      <pre className="whitespace-pre-wrap break-all">
+                        {visualizeWhitespace(o.test.expectedStdout) || '(empty)'}
+                      </pre>
+                    </div>
+                    <div className="rounded-lg bg-white/80 p-1.5 text-red-900">
+                      <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
+                        Your Output
+                      </span>
+                      <pre className="whitespace-pre-wrap break-all">
+                        {visualizeWhitespace(o.actualStdout) || '(empty)'}
+                      </pre>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

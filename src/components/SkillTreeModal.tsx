@@ -5,18 +5,22 @@ import {
   Crown,
   Flame,
   Lock,
+  Printer,
   Star,
   Trophy,
   X,
   Zap,
 } from 'lucide-react';
+import { PHASE1_LESSONS } from '../data/lessons';
 import { SYLLABUS_CHAPTERS, SYLLABUS_TRACKS } from '../data/syllabusMap';
 import { EXAM_PROFILES } from '../data/examProfiles';
+import { downloadOrPrintExamSheet } from '../engine/examSheetExport';
 import type { BugCategory, UserProgress } from '../types/curriculum';
 import {
   getChapterSegments,
   getDailyQuestList,
   getLevelInfo,
+  getWeeklyChapterProgress,
   hasMasteryCrown,
   isWarmupDue,
   todayDateKey,
@@ -49,8 +53,8 @@ const TRACK_SUBJECTS = [
   { id: '21CSC101T', label: 'OODP' },
   { id: '21CSC201J', label: 'DSA' },
   { id: '21CSC204J', label: 'DAA' },
-  { id: '21CSC203P', label: 'APP Python' },
   { id: '21CSC202J', label: 'OS Lab' },
+  { id: '21CSC203P', label: 'APP Python' },
   { id: 'Python Core', label: 'Core Python' },
 ];
 
@@ -74,6 +78,7 @@ export function SkillTreeModal({
     ([, count]) => (count ?? 0) > 0
   );
   const lvl = getLevelInfo(progress.xp);
+  const weekly = getWeeklyChapterProgress(progress);
   const quests = getDailyQuestList(progress);
   const srmMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
 
@@ -204,7 +209,35 @@ export function SkillTreeModal({
               <span>
                 {mvpDone}/{mvpTotal} Chapters · ★ {progress.goldStars.length}
               </span>
-              <span>⚡ {progress.speedStars.length} Speed</span>
+              <span className="text-[#00A3B8]">
+                Weekly Goal: {weekly.doneThisWeek}/{weekly.goal} ({weekly.pct}%)
+              </span>
+            </div>
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#1B2028]/10">
+              <div className="h-full bg-[#00A3B8] transition-all" style={{ width: `${weekly.pct}%` }} />
+            </div>
+            <div className="mt-2 flex items-center justify-between text-[10px] font-bold opacity-70">
+              <span>⚡ {progress.speedStars.length} Speed Stars</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const lessonsForSub =
+                    subjectFilter === 'ALL'
+                      ? PHASE1_LESSONS
+                      : PHASE1_LESSONS.filter((l) =>
+                          (srmMap[l.id]?.courseCode ?? '').includes(subjectFilter)
+                        );
+                  downloadOrPrintExamSheet(
+                    TRACK_SUBJECTS.find((s) => s.id === subjectFilter)?.label ?? 'All Chapters',
+                    lessonsForSub,
+                    subjectFilter.toLowerCase().replace(/\s+/g, '-'),
+                    true
+                  );
+                }}
+                className="inline-flex items-center gap-1 rounded bg-[#FFD5C8] px-2 py-0.5 text-[10px] font-extrabold text-[#1B2028]"
+              >
+                <Printer className="h-2.5 w-2.5" /> Print Cheat Sheet
+              </button>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {(progress.titlesEarned ?? []).slice(0, 2).map((t) => (
