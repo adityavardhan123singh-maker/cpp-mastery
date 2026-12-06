@@ -10,6 +10,7 @@ import {
   clearMistakeForChapter,
   isWarmupDue,
   loadProgress,
+  parseShareHash,
   pickNextBestAction,
   recordBugDna,
   recordChapterAttempt,
@@ -38,11 +39,22 @@ const ArenaModal = lazy(() =>
   import('./components/ArenaModal').then((m) => ({ default: m.ArenaModal }))
 );
 
+const VALID_SHARE_IDS = new Set([
+  ...PHASE1_LESSONS.map((l) => l.id),
+  'playground-cpp',
+  'playground-python',
+]);
+
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [activeId, setActiveId] = useState<string>(PHASE1_LESSONS[0].id);
   const [playgroundActive, setPlaygroundActive] = useState(false);
   const [playgroundLang, setPlaygroundLang] = useState<'cpp' | 'python'>('cpp');
+  const [pendingShare, setPendingShare] = useState<{
+    chapterId: string;
+    files: Record<string, string>;
+    noticeOnly?: boolean;
+  } | null>(null);
   const [treeOpen, setTreeOpen] = useState(false);
   const [arenaOpen, setArenaOpen] = useState(false);
   const [arenaTab, setArenaTab] = useState<ArenaTab>('flashcards');
@@ -53,27 +65,37 @@ export function App() {
   const [tabOverride, setTabOverride] = useState<MainTab | undefined>(undefined);
 
   useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith('#share=')) return;
-    try {
-      const encoded = hash.slice('#share='.length);
-      const json = decodeURIComponent(escape(atob(encoded)));
-      const parsed = JSON.parse(json) as {
-        chapterId?: string;
-        files?: Record<string, string>;
-      };
-      if (parsed.chapterId && parsed.files) {
-        const chId = parsed.chapterId;
-        const sharedFiles = parsed.files;
-        setActiveId(chId);
-        setProgress((prev) => ({
-          ...prev,
-          savedCode: { ...prev.savedCode, [chId]: sharedFiles },
-        }));
-      }
-    } catch {
-      // Ignore malformed share links
+    const shared = parseShareHash(window.location.hash, VALID_SHARE_IDS);
+    if (!shared) return;
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + window.location.search
+    );
+    const { chapterId, files } = shared;
+    const isPyShare =
+      chapterId === 'playground-python' ||
+      Object.keys(files).some((k) => k.endsWith('.py'));
+
+    if (chapterId === 'playground-cpp' || chapterId === 'playground-python') {
+      setPlaygroundLang(isPyShare ? 'python' : 'cpp');
+      setPlaygroundActive(true);
+    } else {
+      setActiveId(chapterId);
     }
+
+    const existing = progress.savedCode[chapterId];
+    if (!existing) {
+      setProgress((prev) => ({
+        ...prev,
+        savedCode: { ...prev.savedCode, [chapterId]: files },
+      }));
+      setPendingShare({ chapterId, files, noticeOnly: true });
+    } else {
+      setPendingShare({ chapterId, files, noticeOnly: false });
+    }
+    // Run once on initial mount for incoming #share= URLs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -490,6 +512,85 @@ export function App() {
           setProgress((p) => applyActivityReward(p, 30, ['focus-finisher']))
         }
       />
+
+      {/* Incoming #share= Safety Guard Banner */}
+      {pendingShare && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs ${
+            isDark
+              ? 'border-amber-700/40 bg-amber-950/50 text-amber-100'
+              : 'border-amber-300 bg-amber-50 text-[#1B2028]'
+          }`}
+        >
+          <span className="font-semibold">
+            {pendingShare.noticeOnly
+              ? `Loaded shared snippet into ${pendingShare.chapterId} (validated).`
+              : `Shared snippet received for ${pendingShare.chapterId} — your existing code was kept safe.`}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {!pendingShare.noticeOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const isPy = Object.keys(pendingShare.files).some((k) =>
+                      k.endsWith('.py')
+                    );
+                    const targetPgId = isPy ? 'playground-python' : 'playground-cpp';
+                    setPlaygroundLang(isPy ? 'python' : 'cpp');
+                    setPlaygroundActive(true);
+                    setProgress((prev) => ({
+                      ...prev,
+                      savedCode: {
+                        ...prev.savedCode,
+                        [targetPgId]: pendingShare.files,
+                      },
+                    }));
+                    setPendingShare(null);
+                  }}
+                  className="rounded-lg bg-[#00A3B8] px-2.5 py-1 text-[11px] font-bold text-white"
+                >
+                  Open in Playground
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { chapterId, files } = pendingShare;
+                    if (
+                      chapterId === 'playground-cpp' ||
+                      chapterId === 'playground-python'
+                    ) {
+                      setPlaygroundLang(
+                        chapterId === 'playground-python' ? 'python' : 'cpp'
+                      );
+                      setPlaygroundActive(true);
+                    } else {
+                      setPlaygroundActive(false);
+                      setActiveId(chapterId);
+                    }
+                    setProgress((prev) => ({
+                      ...prev,
+                      savedCode: { ...prev.savedCode, [chapterId]: files },
+                    }));
+                    setPendingShare(null);
+                  }}
+                  className="rounded-lg border border-[#1B2028]/25 bg-white px-2.5 py-1 text-[11px] font-bold text-[#1B2028]"
+                >
+                  Replace Existing Code
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              aria-label="Dismiss shared code notice"
+              onClick={() => setPendingShare(null)}
+              className="rounded p-1 opacity-70 hover:opacity-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Frictionless 5-Second Resume Momentum Bar */}
       {!playgroundActive && !resumeDismissed && !isDeepFocus && nextAction.chapterId !== lesson.id && (

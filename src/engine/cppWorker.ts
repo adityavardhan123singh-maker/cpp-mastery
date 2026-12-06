@@ -50,6 +50,18 @@ export type WorkerResponse =
 const YOWASP_CDN =
   'https://cdn.jsdelivr.net/npm/@yowasp/clang@22.0.0-git20695-13/gen/bundle.js';
 
+const MAX_OUTPUT_CHARS = 65_536;
+const TRUNCATION_NOTICE = '\n... [output truncated at 64 KB limit] ...\n';
+
+function appendCapped(current: string, addition: string): string {
+  if (!addition || current.endsWith(TRUNCATION_NOTICE)) return current;
+  if (current.length + addition.length <= MAX_OUTPUT_CHARS) {
+    return current + addition;
+  }
+  const remaining = Math.max(0, MAX_OUTPUT_CHARS - current.length);
+  return current + addition.slice(0, remaining) + TRUNCATION_NOTICE;
+}
+
 let clangPromise: Promise<YoWaspModule> | null = null;
 
 async function getClang(): Promise<YoWaspModule> {
@@ -73,10 +85,10 @@ async function runWasmOnce(
   const fds = [
     new OpenFile(new File(enc.encode(stdinText))),
     new ConsoleStdout((buf) => {
-      stdout += stdoutDec.decode(buf, { stream: true });
+      stdout = appendCapped(stdout, stdoutDec.decode(buf, { stream: true }));
     }),
     new ConsoleStdout((buf) => {
-      stderr += stderrDec.decode(buf, { stream: true });
+      stderr = appendCapped(stderr, stderrDec.decode(buf, { stream: true }));
     }),
     new PreopenDirectory('.', new Map()),
   ];
@@ -103,8 +115,8 @@ async function runWasmOnce(
     }
   }
 
-  stdout += stdoutDec.decode();
-  stderr += stderrDec.decode();
+  stdout = appendCapped(stdout, stdoutDec.decode());
+  stderr = appendCapped(stderr, stderrDec.decode());
 
   return {
     stdout,
@@ -163,7 +175,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const options: RunOptions = {
       stderr: (chunk) => {
         if (chunk) {
-          compilerStderr += stderrDecoder.decode(chunk, { stream: true });
+          compilerStderr = appendCapped(
+            compilerStderr,
+            stderrDecoder.decode(chunk, { stream: true })
+          );
         }
       },
       fetchProgress: (ev) => {

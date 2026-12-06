@@ -4,6 +4,7 @@ import { SYLLABUS_CHAPTERS, SYLLABUS_TRACKS } from '../data/syllabusMap';
 import { getInterviewQAs } from '../data/interviewQuestions';
 import { getMythCheck, generateClozeStarter } from '../data/misconceptions';
 import { detectLogicTraps, translateCompilerError } from '../engine/errorTranslator';
+import { buildPrintableExamHtml } from '../engine/examSheetExport';
 import {
   applyActivityReward,
   decodeCompactSyncCode,
@@ -12,6 +13,7 @@ import {
   getLevelInfo,
   getWeeklyChapterProgress,
   importProgressJson,
+  parseShareHash,
   recordChapterAttempt,
   todayDateKey,
 } from '../engine/masteryStore';
@@ -131,5 +133,60 @@ describe('Error Translator & Logic Trap Detector', () => {
       '[0, 1]'
     );
     expect(pyMutable.some((t) => t.toLowerCase().includes('mutable'))).toBe(true);
+  });
+});
+
+describe('Security Validation, Share Links & HTML Export Escaping', () => {
+  it('validates #share= links and strips prototype or unsafe file keys', () => {
+    const validIds = new Set(['ch-00', 'playground-cpp']);
+    const goodRaw = JSON.stringify({
+      chapterId: 'ch-00',
+      files: {
+        'main.cpp': 'int main(){return 0;}',
+        '../evil.sh': 'rm -rf /',
+        constructor: 'bad',
+      },
+    });
+    const goodHash = `#share=${btoa(unescape(encodeURIComponent(goodRaw)))}`;
+    const parsed = parseShareHash(goodHash, validIds);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.chapterId).toBe('ch-00');
+    expect(Object.keys(parsed?.files ?? {})).toEqual(['main.cpp']);
+
+    const badChapterHash = `#share=${btoa(
+      unescape(
+        encodeURIComponent(
+          JSON.stringify({ chapterId: 'unknown-ch', files: { 'main.cpp': 'ok' } })
+        )
+      )
+    )}`;
+    expect(parseShareHash(badChapterHash, validIds)).toBeNull();
+    expect(parseShareHash('#share=not-valid-base64!!!', validIds)).toBeNull();
+  });
+
+  it('sanitizes malformed progress JSON imports and ignores wrong field types', () => {
+    const imported = importProgressJson(
+      JSON.stringify({
+        xp: -999,
+        weeklyGoal: 999,
+        theme: 'invalid-theme',
+        completedChapters: ['ch-00', 123, null],
+        savedCode: {
+          'ch-00': { 'main.cpp': 'int x = 1;', '../../hack': 'bad' },
+        },
+      })
+    );
+    expect(imported).not.toBeNull();
+    expect(imported?.xp).toBe(0);
+    expect(imported?.weeklyGoal).toBe(5);
+    expect(imported?.theme).toBe('light');
+    expect(imported?.completedChapters).toEqual(['ch-00']);
+    expect(Object.keys(imported?.savedCode['ch-00'] ?? {})).toEqual(['main.cpp']);
+  });
+
+  it('escapes HTML special characters including quotes in printable exam sheets', () => {
+    const html = buildPrintableExamHtml('Test "<script>" & \'Quotes\'', [PHASE1_LESSONS[0]]);
+    expect(html).toContain('&quot;&lt;script&gt;&quot; &amp; &#39;Quotes&#39;');
+    expect(html).not.toContain('Test "<script>"');
   });
 });

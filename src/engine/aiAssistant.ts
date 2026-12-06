@@ -1,20 +1,52 @@
 import { translateCompilerError } from './errorTranslator';
 
 const GEMINI_KEY_STORAGE = 'cpp_mastery_gemini_key_v1';
+const GEMINI_SESSION_STORAGE = 'cpp_mastery_gemini_session_key_v1';
+
+export type GeminiKeyStorageMode = 'local' | 'session' | 'none';
 
 export function getSavedGeminiKey(): string {
   try {
+    const sessionKey = sessionStorage.getItem(GEMINI_SESSION_STORAGE)?.trim();
+    if (sessionKey) return sessionKey;
     return localStorage.getItem(GEMINI_KEY_STORAGE)?.trim() ?? '';
   } catch {
     return '';
   }
 }
 
-export function setSavedGeminiKey(key: string): void {
+export function getGeminiKeyStorageMode(): GeminiKeyStorageMode {
+  try {
+    if (sessionStorage.getItem(GEMINI_SESSION_STORAGE)?.trim()) return 'session';
+    if (localStorage.getItem(GEMINI_KEY_STORAGE)?.trim()) return 'local';
+  } catch {
+    // Ignore storage errors in private mode
+  }
+  return 'none';
+}
+
+export function clearSavedGeminiKey(): void {
+  try {
+    sessionStorage.removeItem(GEMINI_SESSION_STORAGE);
+    localStorage.removeItem(GEMINI_KEY_STORAGE);
+  } catch {
+    // Ignore storage errors in private mode
+  }
+}
+
+export function setSavedGeminiKey(
+  key: string,
+  mode: 'local' | 'session' = 'local'
+): void {
   try {
     const clean = key.trim();
-    if (!clean) localStorage.removeItem(GEMINI_KEY_STORAGE);
-    else localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+    clearSavedGeminiKey();
+    if (!clean) return;
+    if (mode === 'session') {
+      sessionStorage.setItem(GEMINI_SESSION_STORAGE, clean);
+    } else {
+      localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+    }
   } catch {
     // Ignore storage errors in private mode
   }

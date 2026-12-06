@@ -29,10 +29,39 @@ import json
 import sys
 import traceback
 
+_MAX_OUTPUT_CHARS = 65536
+_TRUNC_NOTICE = '\\n... [output truncated at 64 KB limit] ...\\n'
+
+class _CappedStringIO(io.StringIO):
+    def __init__(self, limit=_MAX_OUTPUT_CHARS):
+        super().__init__()
+        self._limit = limit
+        self._written = 0
+        self._truncated = False
+
+    def write(self, s):
+        if not s:
+            return 0
+        if self._truncated:
+            return len(s)
+        remaining = self._limit - self._written
+        if remaining <= 0:
+            self._truncated = True
+            super().write(_TRUNC_NOTICE)
+            return len(s)
+        if len(s) > remaining:
+            super().write(s[:remaining])
+            super().write(_TRUNC_NOTICE)
+            self._written = self._limit
+            self._truncated = True
+            return len(s)
+        self._written += len(s)
+        return super().write(s)
+
 def _run_case(code_str, stdin_str):
     old_stdin, old_stdout, old_stderr = sys.stdin, sys.stdout, sys.stderr
-    out_buf = io.StringIO()
-    err_buf = io.StringIO()
+    out_buf = _CappedStringIO()
+    err_buf = _CappedStringIO()
     sys.stdin = io.StringIO(stdin_str)
     sys.stdout = out_buf
     sys.stderr = err_buf
@@ -58,8 +87,8 @@ def _run_case(code_str, stdin_str):
     })
 def _trace_case(code_str, stdin_str):
     old_stdin, old_stdout, old_stderr = sys.stdin, sys.stdout, sys.stderr
-    out_buf = io.StringIO()
-    err_buf = io.StringIO()
+    out_buf = _CappedStringIO()
+    err_buf = _CappedStringIO()
     sys.stdin = io.StringIO(stdin_str)
     sys.stdout = out_buf
     sys.stderr = err_buf

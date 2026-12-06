@@ -573,14 +573,218 @@ export function exportProgressJson(progress: UserProgress): string {
   return JSON.stringify(progress, null, 2);
 }
 
-export function importProgressJson(jsonText: string): UserProgress | null {
+const MAX_IMPORT_JSON_CHARS = 512_000;
+const MAX_SHARE_HASH_CHARS = 120_000;
+const MAX_SHARED_FILES = 8;
+const MAX_SHARED_FILE_CHARS = 60_000;
+const SAFE_FILENAME_RE = /^[a-zA-Z0-9._-]{1,64}$/;
+const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function cleanKeys<T>(
+  raw: unknown,
+  coerce: (val: unknown) => T | undefined,
+  maxEntries = 300
+): Record<string, T> {
+  if (!isPlainRecord(raw)) return {};
+  const out: Record<string, T> = Object.create(null) as Record<string, T>;
+  let count = 0;
+  for (const [k, val] of Object.entries(raw)) {
+    if (BLOCKED_OBJECT_KEYS.has(k) || k.length > 128) continue;
+    const coerced = coerce(val);
+    if (coerced !== undefined) {
+      out[k] = coerced;
+      count += 1;
+      if (count >= maxEntries) break;
+    }
+  }
+  return { ...out };
+}
+
+function cleanStringArray(raw: unknown, maxItems = 250): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === 'string' && item.length > 0 && item.length <= 128)
+    .slice(0, maxItems);
+}
+
+function cleanNonNegNum(raw: unknown, fallback: number, maxVal = 1_000_000_000): number {
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= maxVal
+    ? raw
+    : fallback;
+}
+
+function cleanSavedCode(raw: unknown): Record<string, Record<string, string>> {
+  if (!isPlainRecord(raw)) return {};
+  const result: Record<string, Record<string, string>> = {};
+  let chapters = 0;
+  for (const [chId, fileMap] of Object.entries(raw)) {
+    if (BLOCKED_OBJECT_KEYS.has(chId) || !isPlainRecord(fileMap) || chId.length > 64) continue;
+    const cleanedFiles: Record<string, string> = {};
+    let fileCount = 0;
+    for (const [fname, code] of Object.entries(fileMap)) {
+      if (BLOCKED_OBJECT_KEYS.has(fname) || !SAFE_FILENAME_RE.test(fname) || typeof code !== 'string') {
+        continue;
+      }
+      cleanedFiles[fname] = code.slice(0, MAX_SHARED_FILE_CHARS);
+      fileCount += 1;
+      if (fileCount >= MAX_SHARED_FILES) break;
+    }
+    if (fileCount > 0) {
+      result[chId] = cleanedFiles;
+      chapters += 1;
+      if (chapters >= 100) break;
+    }
+  }
+  return result;
+}
+
+export function createFreshProgress(): UserProgress {
+  return {
+    ...DEFAULT_PROGRESS,
+    dailyQuests: freshDailyQuests(),
+  };
+}
+
+export function parseShareHash(
+  hash: string,
+  validChapterIds: Set<string>
+): { chapterId: string; files: Record<string, string> } | null {
+  if (!hash.startsWith('#share=') || hash.length > MAX_SHARE_HASH_CHARS) {
+    return null;
+  }
   try {
-    const parsed = JSON.parse(jsonText) as Partial<UserProgress>;
-    if (!parsed || typeof parsed !== 'object') return null;
+    const encoded = hash.slice('#share='.length);
+    const json = decodeURIComponent(escape(atob(encoded)));
+    if (json.length > MAX_SHARE_HASH_CHARS) return null;
+    const parsed: unknown = JSON.parse(json);
+    if (!isPlainRecord(parsed)) return null;
+    const chId = parsed.chapterId;
+    if (typeof chId !== 'string' || !validChapterIds.has(chId)) return null;
+    if (!isPlainRecord(parsed.files)) return null;
+
+    const cleanFiles: Record<string, string> = {};
+    let count = 0;
+    for (const [fname, content] of Object.entries(parsed.files)) {
+      if (
+        BLOCKED_OBJECT_KEYS.has(fname) ||
+        !SAFE_FILENAME_RE.test(fname) ||
+        typeof content !== 'string'
+      ) {
+        continue;
+      }
+      cleanFiles[fname] = content.slice(0, MAX_SHARED_FILE_CHARS);
+      count += 1;
+      if (count >= MAX_SHARED_FILES) break;
+    }
+    if (count === 0) return null;
+    return { chapterId: chId, files: cleanFiles };
+  } catch {
+    return null;
+  }
+}
+
+export function importProgressJson(jsonText: string): UserProgress | null {
+  if (!jsonText || jsonText.length > MAX_IMPORT_JSON_CHARS) return null;
+  try {
+    const raw: unknown = JSON.parse(jsonText);
+    if (!isPlainRecord(raw)) return null;
+    const p = raw as Partial<UserProgress>;
+    const studyMode =
+      p.studyMode === 'spark' || p.studyMode === 'exam' || p.studyMode === 'focus'
+        ? p.studyMode
+        : 'standard';
+
     return {
-      ...DEFAULT_PROGRESS,
-      ...parsed,
-      dailyQuests: normalizeDailyQuests(parsed.dailyQuests),
+      ...createFreshProgress(),
+      completedChapters: cleanStringArray(p.completedChapters),
+      conceptViewed: cleanKeys(p.conceptViewed, (v) => (typeof v === 'boolean' ? v : undefined)),
+      predictAnswered: cleanKeys(p.predictAnswered, (v) => (typeof v === 'boolean' ? v : undefined)),
+      parsonsSolved: cleanKeys(p.parsonsSolved, (v) => (typeof v === 'boolean' ? v : undefined)),
+      auditSolved: cleanKeys(p.auditSolved, (v) => (typeof v === 'boolean' ? v : undefined)),
+      feynmanChecked: cleanKeys(p.feynmanChecked, (v) => (typeof v === 'boolean' ? v : undefined)),
+      labsPassed: cleanKeys(p.labsPassed, (v) => (typeof v === 'boolean' ? v : undefined)),
+      mythAnswered: cleanKeys(p.mythAnswered, (v) => (typeof v === 'boolean' ? v : undefined)),
+      dryRunSolved: cleanKeys(p.dryRunSolved, (v) => (typeof v === 'boolean' ? v : undefined)),
+      brainDumpDone: cleanKeys(p.brainDumpDone, (v) => (typeof v === 'boolean' ? v : undefined)),
+      masteryLadder: cleanKeys(p.masteryLadder, (v) =>
+        isPlainRecord(v)
+          ? {
+              pass1Guided: Boolean(v.pass1Guided),
+              pass2Shuffled: Boolean(v.pass2Shuffled),
+              pass3Blank: Boolean(v.pass3Blank),
+            }
+          : undefined
+      ),
+      attemptHistory: isPlainRecord(p.attemptHistory)
+        ? (cleanKeys(p.attemptHistory, (v) =>
+            Array.isArray(v) ? (v.slice(0, 5) as AttemptRecord[]) : undefined
+          ) as Record<string, AttemptRecord[]>)
+        : {},
+      customTests: isPlainRecord(p.customTests)
+        ? (cleanKeys(p.customTests, (v) => (Array.isArray(v) ? v.slice(0, 10) : undefined)) as UserProgress['customTests'])
+        : {},
+      weeklyGoal: Math.max(1, Math.min(41, Math.round(cleanNonNegNum(p.weeklyGoal, 5, 41)))),
+      weeklyPassDates: cleanKeys(p.weeklyPassDates, (v) =>
+        typeof v === 'string' && v.length <= 20 ? v : undefined
+      ),
+      focusMode: Boolean(p.focusMode ?? studyMode === 'focus'),
+      strictWarnings: Boolean(p.strictWarnings),
+      goldStars: cleanStringArray(p.goldStars),
+      speedStars: cleanStringArray(p.speedStars),
+      bestLabTimesMs: cleanKeys(p.bestLabTimesMs, (v) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined
+      ),
+      badgesEarned: cleanStringArray(p.badgesEarned),
+      titlesEarned: cleanStringArray(p.titlesEarned),
+      xp: Math.round(cleanNonNegNum(p.xp, 0)),
+      doubleXpUntil: cleanNonNegNum(p.doubleXpUntil, 0, Number.MAX_SAFE_INTEGER),
+      cleanPassCount: Math.round(cleanNonNegNum(p.cleanPassCount, 0)),
+      lastCrateReward: isPlainRecord(p.lastCrateReward)
+        ? (p.lastCrateReward as unknown as CrateReward)
+        : null,
+      mockBestScore: Math.round(cleanNonNegNum(p.mockBestScore, 0, 1000)),
+      comboCount: Math.round(cleanNonNegNum(p.comboCount, 0, 10_000)),
+      blitzHighScore: Math.round(cleanNonNegNum(p.blitzHighScore, 0, 10_000)),
+      streakDays: Math.round(cleanNonNegNum(p.streakDays, 0, 10_000)),
+      lastActiveDate:
+        typeof p.lastActiveDate === 'string' && p.lastActiveDate.length <= 20
+          ? p.lastActiveDate
+          : null,
+      streakShields: Math.round(cleanNonNegNum(p.streakShields, 2, 100)),
+      activityByDate: cleanKeys(p.activityByDate, (v) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined
+      ),
+      dailyQuests: normalizeDailyQuests(
+        isPlainRecord(p.dailyQuests) ? (p.dailyQuests as unknown as DailyQuestState) : undefined
+      ),
+      mistakeVault: Array.isArray(p.mistakeVault)
+        ? (p.mistakeVault.filter(isPlainRecord).slice(0, 30) as unknown as MistakeItem[])
+        : [],
+      flashcardReviews: cleanKeys(p.flashcardReviews, (v) =>
+        isPlainRecord(v) ? (v as unknown as FSRSRecord) : undefined
+      ),
+      chapterNotes: cleanKeys(p.chapterNotes, (v) =>
+        typeof v === 'string' ? v.slice(0, 12_000) : undefined
+      ),
+      savedCode: cleanSavedCode(p.savedCode),
+      bugDnaCounts: cleanKeys(p.bugDnaCounts, (v) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined
+      ) as Partial<Record<BugCategory, number>>,
+      bugCleanStreak: cleanKeys(p.bugCleanStreak, (v) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined
+      ) as Partial<Record<BugCategory, number>>,
+      fsrsCards: cleanKeys(p.fsrsCards, (v) =>
+        isPlainRecord(v) ? (v as unknown as FSRSRecord) : undefined
+      ),
+      examFreeze: Boolean(p.examFreeze),
+      soundEnabled: typeof p.soundEnabled === 'boolean' ? p.soundEnabled : true,
+      studyMode,
+      theme: p.theme === 'dark' ? 'dark' : 'light',
+      ligatures: Boolean(p.ligatures),
     };
   } catch {
     return null;
@@ -665,6 +869,7 @@ export function encodeCompactSyncCode(progress: UserProgress): string {
 export function decodeCompactSyncCode(code: string): UserProgress | null {
   try {
     const trimmed = code.trim();
+    if (!trimmed || trimmed.length > MAX_IMPORT_JSON_CHARS) return null;
     if (!trimmed.startsWith('CPPM1:')) {
       return importProgressJson(trimmed);
     }

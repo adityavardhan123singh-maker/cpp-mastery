@@ -29,6 +29,7 @@ import {
 import { PHASE1_LESSONS } from '../data/lessons';
 import type { UserProgress } from '../types/curriculum';
 import {
+  createFreshProgress,
   decodeCompactSyncCode,
   doubleXpMinutesLeft,
   encodeCompactSyncCode,
@@ -37,7 +38,12 @@ import {
   getLevelInfo,
   isDoubleXpActive,
 } from '../engine/masteryStore';
-import { getSavedGeminiKey, setSavedGeminiKey } from '../engine/aiAssistant';
+import {
+  clearSavedGeminiKey,
+  getGeminiKeyStorageMode,
+  getSavedGeminiKey,
+  setSavedGeminiKey,
+} from '../engine/aiAssistant';
 import { playVictorySound } from '../engine/dopamineAudio';
 import type { ArenaTab } from './ArenaModal';
 
@@ -110,7 +116,11 @@ export function TopBar({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [syncCopied, setSyncCopied] = useState(false);
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => getSavedGeminiKey());
-  const [keySavedToast, setKeySavedToast] = useState(false);
+  const [keySessionOnly, setKeySessionOnly] = useState(
+    () => getGeminiKeyStorageMode() === 'session'
+  );
+  const [keyToast, setKeyToast] = useState<string | null>(null);
+  const [confirmWipe, setConfirmWipe] = useState(false);
   const [initialSprint] = useState<StoredSprintState>(() => loadSprintState());
   const [sprintMins, setSprintMins] = useState<15 | 25>(initialSprint.mins);
   const [secondsLeft, setSecondsLeft] = useState(initialSprint.pausedSecs);
@@ -574,11 +584,12 @@ export function TopBar({
                     <span className="inline-flex items-center gap-1">
                       <KeyRound className="h-3 w-3" /> Optional Gemini Key
                     </span>
-                    {keySavedToast && <span className="text-[#00A3B8]">Saved ✓</span>}
+                    {keyToast && <span className="text-[#00A3B8]">{keyToast}</span>}
                   </div>
                   <div className="flex gap-1">
                     <input
                       type="password"
+                      autoComplete="off"
                       value={geminiKeyInput}
                       onChange={(e) => setGeminiKeyInput(e.target.value)}
                       placeholder="AIza... (local only)"
@@ -591,15 +602,54 @@ export function TopBar({
                     <button
                       type="button"
                       onClick={() => {
-                        setSavedGeminiKey(geminiKeyInput);
-                        setKeySavedToast(true);
-                        window.setTimeout(() => setKeySavedToast(false), 1800);
+                        setSavedGeminiKey(
+                          geminiKeyInput,
+                          keySessionOnly ? 'session' : 'local'
+                        );
+                        setKeyToast(geminiKeyInput.trim() ? 'Saved ✓' : 'Cleared ✓');
+                        window.setTimeout(() => setKeyToast(null), 1800);
                       }}
                       className="rounded-lg bg-[#00A3B8] px-2 py-1 text-[10px] font-bold text-white"
                     >
                       Save
                     </button>
+                    {(geminiKeyInput.trim().length > 0 || Boolean(getSavedGeminiKey())) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearSavedGeminiKey();
+                          setGeminiKeyInput('');
+                          setKeyToast('Cleared ✓');
+                          window.setTimeout(() => setKeyToast(null), 1800);
+                        }}
+                        title="Remove saved Gemini API key from browser"
+                        className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1 text-[10px] font-bold text-red-500 hover:bg-red-500/20"
+                      >
+                        Clear
+                      </button>
+                    )}
                   </div>
+                  <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[10px] opacity-75">
+                    <input
+                      type="checkbox"
+                      checked={keySessionOnly}
+                      onChange={(e) => {
+                        const nextSessionOnly = e.target.checked;
+                        setKeySessionOnly(nextSessionOnly);
+                        const activeKey = geminiKeyInput.trim() || getSavedGeminiKey();
+                        if (activeKey) {
+                          setSavedGeminiKey(
+                            activeKey,
+                            nextSessionOnly ? 'session' : 'local'
+                          );
+                          setKeyToast(nextSessionOnly ? 'Session only ✓' : 'Saved ✓');
+                          window.setTimeout(() => setKeyToast(null), 1800);
+                        }
+                      }}
+                      className="h-3 w-3 accent-[#00A3B8]"
+                    />
+                    Session only (forget key on tab close)
+                  </label>
                 </div>
               </div>
             )}
@@ -676,6 +726,51 @@ export function TopBar({
             >
               <Upload className="h-3.5 w-3.5" /> Import
             </button>
+
+            <div className="mt-4 border-t border-[#1B2028]/15 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] opacity-70">
+                  Using a shared or lab PC?
+                </span>
+                {!confirmWipe ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmWipe(true)}
+                    className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 text-[11px] font-bold text-red-500 hover:bg-red-500/20"
+                  >
+                    Clear All Local Data
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSavedGeminiKey();
+                        setGeminiKeyInput('');
+                        try {
+                          localStorage.removeItem(SPRINT_STORAGE_KEY);
+                        } catch {
+                          // Ignore storage errors
+                        }
+                        onImportProgress(createFreshProgress());
+                        setConfirmWipe(false);
+                        setBackupOpen(false);
+                      }}
+                      className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                    >
+                      Confirm Wipe
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmWipe(false)}
+                      className="rounded-lg border border-[#1B2028]/20 px-2 py-1 text-[11px] font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
