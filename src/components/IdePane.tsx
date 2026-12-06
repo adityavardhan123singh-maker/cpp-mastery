@@ -18,15 +18,26 @@ import {
   Plus,
   RotateCcw,
   Share2,
+  ShieldAlert,
+  Square,
   Star,
   Terminal,
   Trash2,
   XCircle,
 } from 'lucide-react';
 import type { AttemptRecord, LessonData, TestCase } from '../types/curriculum';
-import { runCppInBrowser, type CompileAndRunResult } from '../engine/cppCompiler';
-import { runPythonInBrowser } from '../engine/pythonRunner';
-import { translateCompilerError } from '../engine/errorTranslator';
+import {
+  cancelActiveCppRun,
+  prewarmCppCompiler,
+  runCppInBrowser,
+  type CompileAndRunResult,
+} from '../engine/cppCompiler';
+import {
+  cancelActivePythonRun,
+  prewarmPythonRunner,
+  runPythonInBrowser,
+} from '../engine/pythonRunner';
+import { detectLogicTraps, translateCompilerError } from '../engine/errorTranslator';
 import { getSavedGeminiKey, requestAiTutorHelp } from '../engine/aiAssistant';
 import { generateClozeStarter } from '../data/misconceptions';
 import { RichText } from './RichText';
@@ -45,6 +56,10 @@ interface IdePaneProps {
   bestTimeMs?: number;
   attemptHistory?: AttemptRecord[];
   customTests?: TestCase[];
+  isPlayground?: boolean;
+  onChangePlaygroundLang?: (lang: 'cpp' | 'python') => void;
+  strictWarnings?: boolean;
+  onToggleStrictWarnings?: () => void;
   isDark: boolean;
   ligatures: boolean;
   onToggleLigatures: () => void;
@@ -76,9 +91,12 @@ function normalizeOut(s: string): string {
 export function IdePane({
   lesson,
   files,
-  bestTimeMs,
   attemptHistory = [],
   customTests = [],
+  isPlayground = false,
+  onChangePlaygroundLang,
+  strictWarnings = false,
+  onToggleStrictWarnings,
   isDark,
   ligatures,
   onToggleLigatures,
@@ -117,7 +135,6 @@ export function IdePane({
   const [usedClozeThisRun, setUsedClozeThisRun] = useState(false);
   const [hadFailure, setHadFailure] = useState(false);
   const [winBanner, setWinBanner] = useState<string | null>(null);
-  const [elapsedSecs, setElapsedSecs] = useState(0);
   const [aiErrorHelp, setAiErrorHelp] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -145,16 +162,27 @@ export function IdePane({
     setUsedClozeThisRun(false);
     setHadFailure(false);
     setWinBanner(null);
-    setElapsedSecs(0);
     setMenuOpen(false);
   }, [lesson.id]);
 
+  // Idle runtime pre-warming so first Run starts faster
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setElapsedSecs(Math.floor((Date.now() - labStartRef.current) / 1000));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [lesson.id]);
+    const warm = () => {
+      if (isPython) prewarmPythonRunner();
+      else prewarmCppCompiler();
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warm);
+      return () => {
+        if ('cancelIdleCallback' in window) {
+          (window as unknown as { cancelIdleCallback: (h: number) => void }).cancelIdleCallback(id);
+        }
+      };
+    }
+    const tid = window.setTimeout(warm, 1400);
+    return () => window.clearTimeout(tid);
+  }, [isPython]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -186,11 +214,21 @@ export function IdePane({
         ? [{ id: 'custom', stdin: customStdin }]
         : allTestCases.map((tc) => ({ id: tc.id, stdin: tc.stdin }));
 
-    const runner = isPython ? runPythonInBrowser : runCppInBrowser;
-    const res = await runner(files, testRuns, {
-      onStatus: (msg) => setStatusMsg(msg),
-      onProgress: (pct) => setDownloadPct(pct),
-    });
+    const res = isPython
+      ? await runPythonInBrowser(files, testRuns, {
+          onStatus: (msg) => setStatusMsg(msg),
+          onProgress: (pct) => setDownloadPct(pct),
+        })
+      : await runCppInBrowser(
+          files,
+          testRuns,
+          {
+            onStatus: (msg) => setStatusMsg(msg),
+            onProgress: (pct) => setDownloadPct(pct),
+          },
+          undefined,
+          { strictWarnings }
+        );
 
     setRunning(false);
     setStatusMsg(null);
@@ -375,17 +413,45 @@ export function IdePane({
         }`}
       >
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-extrabold">{lesson.challenge.title}</h3>
-          <button
-            type="button"
-            onClick={() => setExpandPrompt((v) => !v)}
-            title="Tap to expand/collapse full task instructions"
-            className="mt-0.5 block w-full text-left text-xs leading-snug opacity-80 hover:opacity-100"
-          >
-            <span className={expandPrompt ? 'whitespace-pre-line' : 'line-clamp-2'}>
-              <RichText text={lesson.challenge.prompt} isDark={isDark} enableGlossary={false} />
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-sm font-extrabold">
+              {isPlayground ? 'Free-Play Sandbox Playground' : lesson.challenge.title}
+            </h3>
+            {isPlayground && onChangePlaygroundLang && (
+              <div className="inline-flex rounded-lg border border-[#1B2028]/20 bg-white/80 p-0.5 text-[11px] font-extrabold text-[#1B2028]">
+                {(['cpp', 'python'] as const).map((langOpt) => (
+                  <button
+                    key={langOpt}
+                    type="button"
+                    onClick={() => onChangePlaygroundLang(langOpt)}
+                    className={`rounded-md px-2 py-0.5 ${
+                      (langOpt === 'python') === isPython
+                        ? 'bg-[#F46B45] text-white'
+                        : 'opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    {langOpt === 'cpp' ? 'C++20' : 'Python 3'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {isPlayground ? (
+            <p className="mt-0.5 text-xs opacity-75">
+              Write any {isPython ? 'Python 3' : 'C++20'} program freely — use Input (stdin) below and click Run.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setExpandPrompt((v) => !v)}
+              title="Tap to expand/collapse full task instructions"
+              className="mt-0.5 block w-full text-left text-xs leading-snug opacity-80 hover:opacity-100"
+            >
+              <span className={expandPrompt ? 'whitespace-pre-line' : 'line-clamp-2'}>
+                <RichText text={lesson.challenge.prompt} isDark={isDark} enableGlossary={false} />
+              </span>
+            </button>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -396,44 +462,48 @@ export function IdePane({
           )}
 
           {/* 2-Blank Guided Cloze Starter */}
-          <button
-            type="button"
-            onClick={() => {
-              const cloze = generateClozeStarter(
-                lesson.challenge.solutionCode,
-                isPython ? 'python' : 'cpp'
-              );
-              setUsedClozeThisRun(true);
-              onChangeFile(activeFile, cloze);
-              showToast('2-Blank Guided Mode loaded');
-            }}
-            title="Load code with just 2 key lines blanked out"
-            className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors sm:inline-flex ${
-              usedClozeThisRun
-                ? 'border-[#00A3B8] bg-[#E6F8FA] text-[#007E90]'
-                : isDark
-                  ? 'border-slate-700 bg-slate-950 hover:border-sky-400'
-                  : 'border-[#1B2028]/20 bg-white hover:border-[#00A3B8]'
-            }`}
-          >
-            <span>2-Blank</span>
-          </button>
+          {!isPlayground && (
+            <button
+              type="button"
+              onClick={() => {
+                const cloze = generateClozeStarter(
+                  lesson.challenge.solutionCode,
+                  isPython ? 'python' : 'cpp'
+                );
+                setUsedClozeThisRun(true);
+                onChangeFile(activeFile, cloze);
+                showToast('2-Blank Guided Mode loaded');
+              }}
+              title="Load code with just 2 key lines blanked out"
+              className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors sm:inline-flex ${
+                usedClozeThisRun
+                  ? 'border-[#00A3B8] bg-[#E6F8FA] text-[#007E90]'
+                  : isDark
+                    ? 'border-slate-700 bg-slate-950 hover:border-sky-400'
+                    : 'border-[#1B2028]/20 bg-white hover:border-[#00A3B8]'
+              }`}
+            >
+              <span>2-Blank</span>
+            </button>
+          )}
 
           {/* 3-Tier Socratic Hint Ladder Button (preserves Flow State!) */}
-          <button
-            type="button"
-            onClick={() => setHintTier((t) => (t < 3 ? ((t + 1) as 0 | 1 | 2 | 3) : 0))}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
-              hintTier > 0
-                ? 'border-[#1B2028] bg-[#FFD5C8] text-[#1B2028]'
-                : isDark
-                  ? 'border-slate-700 bg-slate-950 hover:border-amber-400'
-                  : 'border-[#1B2028]/20 bg-white hover:border-[#F46B45]'
-            }`}
-          >
-            <Lightbulb className="h-3.5 w-3.5 text-[#F46B45]" />
-            <span>Hint ({hintTier}/3)</span>
-          </button>
+          {!isPlayground && (
+            <button
+              type="button"
+              onClick={() => setHintTier((t) => (t < 3 ? ((t + 1) as 0 | 1 | 2 | 3) : 0))}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
+                hintTier > 0
+                  ? 'border-[#1B2028] bg-[#FFD5C8] text-[#1B2028]'
+                  : isDark
+                    ? 'border-slate-700 bg-slate-950 hover:border-amber-400'
+                    : 'border-[#1B2028]/20 bg-white hover:border-[#F46B45]'
+              }`}
+            >
+              <Lightbulb className="h-3.5 w-3.5 text-[#F46B45]" />
+              <span>Hint ({hintTier}/3)</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -454,18 +524,35 @@ export function IdePane({
                 isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-[#1B2028]'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  if (!showSolution) setUsedSolutionThisRun(true);
-                  setShowSolution((s) => !s);
-                  setMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
-              >
-                <Eye className="h-3.5 w-3.5" />
-                {showSolution ? 'Hide Solution' : 'Reveal Solution'}
-              </button>
+              {!isPlayground && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!showSolution) setUsedSolutionThisRun(true);
+                    setShowSolution((s) => !s);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {showSolution ? 'Hide Solution' : 'Reveal Solution'}
+                </button>
+              )}
+              {!isPython && onToggleStrictWarnings && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleStrictWarnings();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldAlert className="h-3.5 w-3.5 text-[#F46B45]" /> Strict (-Werror)
+                  </span>
+                  <span>{strictWarnings ? 'On' : 'Off'}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={copyShareUrl}
@@ -603,28 +690,18 @@ export function IdePane({
           ))}
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px]">
-          {attemptHistory.length > 0 && (
+          {!isPlayground && attemptHistory.length > 0 && (
             <span
-              title={`Last ${attemptHistory.length} passes: ${attemptHistory
-                .map((a) => `${(a.elapsedMs / 1000).toFixed(0)}s(${a.stars}★)`)
-                .join(', ')}`}
+              title={`Last ${attemptHistory.length} passes`}
               className="hidden rounded-full bg-black/5 px-2 py-0.5 font-bold opacity-80 sm:inline-block"
             >
               {attemptHistory.length}× solved
             </span>
           )}
-          {bestTimeMs !== undefined ? (
-            <span
-              className={`rounded-full px-2 py-0.5 font-bold ${
-                elapsedSecs * 1000 <= bestTimeMs
-                  ? 'bg-[#E6F8FA] text-[#007E90]'
-                  : 'bg-[#FFE8E0] text-[#D94E28]'
-              }`}
-            >
-              Ghost PB {(bestTimeMs / 1000).toFixed(0)}s · You {elapsedSecs}s
+          {!isPython && strictWarnings && (
+            <span className="rounded-full bg-[#FFE8E0] px-2 py-0.5 font-bold text-[#D94E28]">
+              -Werror
             </span>
-          ) : (
-            <span className="opacity-60">{elapsedSecs}s</span>
           )}
           <span className="opacity-60">
             {isPython ? 'Python 3.12 · Pyodide' : 'Classic C++ · Clang'}
@@ -711,15 +788,32 @@ export function IdePane({
               <Play className="h-3.5 w-3.5" />
               {running ? 'Running...' : 'Run'}
             </button>
-            <button
-              type="button"
-              disabled={running}
-              onClick={() => void execute('judge')}
-              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Test ({allTestCases.length})
-            </button>
+            {running && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPython) cancelActivePythonRun();
+                  else cancelActiveCppRun();
+                  setRunning(false);
+                  setStatusMsg(null);
+                  setDownloadPct(null);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-red-600 px-3 py-1.5 text-xs font-extrabold text-white hover:opacity-95"
+              >
+                <Square className="h-3 w-3 fill-white" /> Stop
+              </button>
+            )}
+            {!isPlayground && (
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => void execute('judge')}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-95 disabled:opacity-50"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Test ({allTestCases.length})
+              </button>
+            )}
           </div>
 
           <button
@@ -946,26 +1040,42 @@ export function IdePane({
                         : 'Output Mismatch'}
                   </span>
                 </div>
-                {!o.passed && !o.test.isHidden && (
-                  <div className="mt-1.5 grid gap-1.5 border-t border-red-300/60 pt-1.5 font-mono text-[11px] sm:grid-cols-2">
-                    <div className="rounded-lg bg-white/80 p-1.5 text-emerald-900">
-                      <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
-                        Expected
-                      </span>
-                      <pre className="whitespace-pre-wrap break-all">
-                        {visualizeWhitespace(o.test.expectedStdout) || '(empty)'}
-                      </pre>
+                {!o.passed && !o.test.isHidden && (() => {
+                  const traps = detectLogicTraps(
+                    files[activeFile] ?? '',
+                    isPython ? 'python' : 'cpp',
+                    o.test.expectedStdout,
+                    o.actualStdout
+                  );
+                  return (
+                    <div className="mt-1.5 space-y-1.5 border-t border-red-300/60 pt-1.5">
+                      <div className="grid gap-1.5 font-mono text-[11px] sm:grid-cols-2">
+                        <div className="rounded-lg bg-white/80 p-1.5 text-emerald-900">
+                          <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
+                            Expected
+                          </span>
+                          <pre className="whitespace-pre-wrap break-all">
+                            {visualizeWhitespace(o.test.expectedStdout) || '(empty)'}
+                          </pre>
+                        </div>
+                        <div className="rounded-lg bg-white/80 p-1.5 text-red-900">
+                          <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
+                            Your Output
+                          </span>
+                          <pre className="whitespace-pre-wrap break-all">
+                            {visualizeWhitespace(o.actualStdout) || '(empty)'}
+                          </pre>
+                        </div>
+                      </div>
+                      {traps.length > 0 && (
+                        <div className="rounded-lg bg-[#FFF8F0] px-2.5 py-1.5 text-[11px] font-semibold text-[#1B2028]">
+                          <span className="font-extrabold text-[#D94E28]">Logic Check: </span>
+                          {traps[0]}
+                        </div>
+                      )}
                     </div>
-                    <div className="rounded-lg bg-white/80 p-1.5 text-red-900">
-                      <span className="block text-[9px] font-extrabold uppercase tracking-wider opacity-60">
-                        Your Output
-                      </span>
-                      <pre className="whitespace-pre-wrap break-all">
-                        {visualizeWhitespace(o.actualStdout) || '(empty)'}
-                      </pre>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             ))}
           </div>

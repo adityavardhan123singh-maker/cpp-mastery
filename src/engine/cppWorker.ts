@@ -11,8 +11,18 @@ interface YoWaspModule {
   commands: typeof ClangCommands;
 }
 
+export interface TraceFrameStep {
+  step: number;
+  line: number;
+  func: string;
+  codeExcerpt: string;
+  stdout: string;
+  locals: Array<{ name: string; type: string; value: string }>;
+}
+
 export interface WorkerRequest {
   id: string;
+  mode?: 'run' | 'prewarm' | 'trace';
   files: Record<string, string>;
   testRuns: Array<{ id: string; stdin: string }>;
   flags?: string[];
@@ -27,6 +37,7 @@ export type WorkerResponse =
       compileSuccess: boolean;
       compilerStderr: string;
       compileTimeMs: number;
+      traceSteps?: TraceFrameStep[];
       runs: Array<{
         id: string;
         stdout: string;
@@ -104,10 +115,23 @@ async function runWasmOnce(
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  const { id, files, testRuns, flags } = event.data;
+  const { id, mode, files, testRuns, flags } = event.data;
   const compileStart = performance.now();
 
   try {
+    if (mode === 'prewarm') {
+      await getClang();
+      self.postMessage({
+        id,
+        type: 'done',
+        compileSuccess: true,
+        compilerStderr: '',
+        compileTimeMs: Math.round(performance.now() - compileStart),
+        runs: [],
+      } satisfies WorkerResponse);
+      return;
+    }
+
     self.postMessage({
       id,
       type: 'status',

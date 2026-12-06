@@ -126,3 +126,67 @@ export function translateCompilerError(rawOutput: string): TranslatedError | nul
 
   return null;
 }
+
+export function detectLogicTraps(
+  code: string,
+  language: 'cpp' | 'python',
+  expected: string,
+  actual: string
+): string[] {
+  const traps: string[] = [];
+  const normExp = expected.trim();
+  const normAct = actual.trim();
+
+  if (normExp && normAct && normExp.toLowerCase() === normAct.toLowerCase()) {
+    traps.push(
+      'Case or whitespace mismatch: your text matches ignoring capitalization/spacing — double-check exact spelling and spaces.'
+    );
+  } else if (
+    normExp &&
+    normAct &&
+    normExp.replace(/\s+/g, '') === normAct.replace(/\s+/g, '')
+  ) {
+    traps.push(
+      'Spacing or newline mismatch: your characters match, only spaces or line breaks differ.'
+    );
+  }
+
+  if (normExp.includes('.') && !normAct.includes('.') && /\w\s*\/\s*\w/.test(code)) {
+    traps.push(
+      language === 'cpp'
+        ? 'Integer division check: `a / b` on two `int` values drops decimals in C++. Try `static_cast<double>(a) / b` or `1.0 * a / b`.'
+        : 'Floor vs float division check: `//` drops decimals while `/` keeps decimals in Python.'
+    );
+  }
+
+  if (language === 'cpp') {
+    if (/for\s*\([^;]*;[^;]*<=[^;]*\b(?:size\(\)|length|n|N)\b/.test(code)) {
+      traps.push(
+        'Possible off-by-one loop (`<=`): 0-indexed arrays/vectors run `0` to `n - 1` (`< n`, not `<= n`).'
+      );
+    }
+    if (/cin\s*>>/.test(code) && /getline\s*\(/.test(code) && !/\.ignore\s*\(|ws\b/.test(code)) {
+      traps.push(
+        '`cin >>` leaves a trailing newline (`\\n`) in the buffer! Add `cin.ignore();` (or `cin >> ws`) before `getline()`.'
+      );
+    }
+    if (/(?:if|while)\s*\([^=!<>()]*\s=\s[^=]/.test(code)) {
+      traps.push(
+        'Assignment inside condition (`=` instead of `==`): `if (x = 5)` assigns `5` instead of comparing.'
+      );
+    }
+  } else {
+    if (/def\s+\w+\([^)]*=\s*(?:\[\]|\{\})/.test(code)) {
+      traps.push(
+        'Mutable default argument (`=[]` or `={}`): shared across calls in Python! Default to `None` and create a fresh list inside the function.'
+      );
+    }
+    if (/range\s*\([^,]+,\s*[^)]+\)/.test(code) && normExp && !normAct) {
+      traps.push(
+        'Check `range(start, stop)`: Python stops at `stop - 1` (remember stop is excluded).'
+      );
+    }
+  }
+
+  return traps.slice(0, 3);
+}

@@ -5,13 +5,19 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
+  Play,
   RotateCcw,
 } from 'lucide-react';
 import type { MemoryRegion, MemoryStep } from '../types/curriculum';
+import { runPythonTrace } from '../engine/pythonRunner';
+import { runCppInBrowser } from '../engine/cppCompiler';
 
 interface MemoryVisualizerProps {
   steps: MemoryStep[];
   isDark: boolean;
+  language?: 'cpp' | 'python';
+  userFiles?: Record<string, string>;
+  defaultStdin?: string;
   dryRunSolved?: boolean;
   onDryRunResult?: (passed: boolean) => void;
 }
@@ -70,22 +76,64 @@ function buildDistractors(realValue: string, otherCells: string[]): string[] {
 export function MemoryVisualizer({
   steps,
   isDark,
+  language = 'cpp',
+  userFiles,
+  defaultStdin = '',
   dryRunSolved = false,
   onDryRunResult,
 }: MemoryVisualizerProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [dryRunMode, setDryRunMode] = useState(false);
   const [pickedOption, setPickedOption] = useState<string | null>(null);
+  const [traceMode, setTraceMode] = useState<'example' | 'user'>('example');
+  const [traceStdin, setTraceStdin] = useState(defaultStdin);
+  const [tracing, setTracing] = useState(false);
+  const [userSteps, setUserSteps] = useState<MemoryStep[] | null>(null);
+  const [traceOut, setTraceOut] = useState<string | null>(null);
+  const [traceErr, setTraceErr] = useState<string | null>(null);
 
-  const current = steps[Math.min(stepIdx, steps.length - 1)];
-  const quizStepIdx = Math.min(steps.length - 1, 1);
-  const quizCell = steps[quizStepIdx]?.cells[0];
+  const activeSteps =
+    traceMode === 'user' && userSteps && userSteps.length > 0 ? userSteps : steps;
+
+  const current = activeSteps[Math.min(stepIdx, activeSteps.length - 1)];
+  const quizStepIdx = Math.min(activeSteps.length - 1, 1);
+  const quizCell = activeSteps[quizStepIdx]?.cells[0];
 
   const quizOptions = useMemo(() => {
     if (!quizCell) return [];
-    const others = steps.flatMap((s) => s.cells.map((c) => c.value));
+    const others = activeSteps.flatMap((s) => s.cells.map((c) => c.value));
     return buildDistractors(quizCell.value, others);
-  }, [quizCell, steps]);
+  }, [quizCell, activeSteps]);
+
+  const runLiveUserTrace = async () => {
+    if (!userFiles) return;
+    setTracing(true);
+    setTraceErr(null);
+    setTraceOut(null);
+    setTraceMode('user');
+    if (language === 'python') {
+      const res = await runPythonTrace(userFiles, traceStdin);
+      setTracing(false);
+      setTraceOut(res.stdout);
+      if (res.error) setTraceErr(res.error);
+      if (res.steps.length > 0) {
+        setUserSteps(res.steps);
+        setStepIdx(0);
+      } else {
+        setUserSteps(null);
+      }
+    } else {
+      const res = await runCppInBrowser(userFiles, [{ id: 'trace', stdin: traceStdin }]);
+      setTracing(false);
+      if (!res.compileSuccess) {
+        setTraceErr(res.compilerStderr);
+      } else {
+        setTraceOut(res.runs[0]?.stdout ?? '');
+        if (res.runs[0]?.stderr) setTraceErr(res.runs[0].stderr);
+      }
+      setUserSteps(null);
+    }
+  };
 
   if (!current) return null;
 
@@ -113,33 +161,103 @@ export function MemoryVisualizer({
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-extrabold">Time-Travel Memory Scrubber</h4>
+          <h4 className="text-sm font-extrabold">
+            {traceMode === 'user' && userSteps ? 'Live Python Execution Trace' : 'Time-Travel Memory Scrubber'}
+          </h4>
           <p className="text-xs opacity-70">
-            Step {current.step} of {steps.length} · Line {current.line}
+            Step {current.step} of {activeSteps.length} · Line {current.line}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleDryRun}
-          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-            dryRunMode
-              ? 'border-[#1B2028] bg-[#FFD5C8] text-[#1B2028]'
-              : dryRunSolved
-                ? 'border-[#00A3B8] bg-[#E6F8FA] text-[#007E90]'
-                : isDark
-                  ? 'border-slate-700 bg-slate-950 text-slate-200'
-                  : 'border-[#1B2028]/20 bg-[#FFFBF7] text-[#1B2028]'
+        <div className="flex flex-wrap items-center gap-1.5">
+          {userFiles && (
+            <button
+              type="button"
+              onClick={() => {
+                if (traceMode === 'user') {
+                  setTraceMode('example');
+                  setStepIdx(0);
+                } else {
+                  void runLiveUserTrace();
+                }
+              }}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                traceMode === 'user'
+                  ? 'border-[#1B2028] bg-[#00A3B8] text-white'
+                  : 'border-[#1B2028] bg-[#FFF3EE] text-[#1B2028]'
+              }`}
+            >
+              <Play className="h-3 w-3" />
+              {traceMode === 'user'
+                ? 'Back to Example Trace'
+                : language === 'python'
+                  ? 'Trace My Code (Live)'
+                  : 'Test My C++ Output'}
+            </button>
+          )}
+
+          {traceMode === 'example' && (
+            <button
+              type="button"
+              onClick={handleToggleDryRun}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                dryRunMode
+                  ? 'border-[#1B2028] bg-[#FFD5C8] text-[#1B2028]'
+                  : dryRunSolved
+                    ? 'border-[#00A3B8] bg-[#E6F8FA] text-[#007E90]'
+                    : isDark
+                      ? 'border-slate-700 bg-slate-950 text-slate-200'
+                      : 'border-[#1B2028]/20 bg-[#FFFBF7] text-[#1B2028]'
+              }`}
+            >
+              {dryRunSolved ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#00A3B8]" />
+              ) : (
+                <HelpCircle className="h-3.5 w-3.5 text-[#F46B45]" />
+              )}
+              {dryRunMode ? 'Exit Dry-Run Quiz' : dryRunSolved ? 'Dry-Run Passed · Replay' : 'Dry-Run Quiz (+15 XP)'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {traceMode === 'user' && (
+        <div
+          className={`mb-3 space-y-2 rounded-xl border p-2.5 text-xs ${
+            isDark ? 'border-slate-700 bg-slate-950' : 'border-[#1B2028]/15 bg-[#FFFBF7]'
           }`}
         >
-          {dryRunSolved ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#00A3B8]" />
-          ) : (
-            <HelpCircle className="h-3.5 w-3.5 text-[#F46B45]" />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={traceStdin}
+              onChange={(e) => setTraceStdin(e.target.value)}
+              placeholder="Optional stdin for trace..."
+              className={`min-w-[160px] flex-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] ${
+                isDark ? 'border-slate-700 bg-slate-900' : 'border-[#1B2028]/20 bg-white'
+              }`}
+            />
+            <button
+              type="button"
+              disabled={tracing}
+              onClick={() => void runLiveUserTrace()}
+              className="rounded-lg bg-[#F46B45] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+            >
+              {tracing ? 'Tracing...' : 'Re-Run Trace'}
+            </button>
+          </div>
+          {traceOut !== null && (
+            <div className="font-mono text-[11px]">
+              <span className="font-bold text-[#00A3B8]">Stdout: </span>
+              <span>{traceOut || '(empty)'}</span>
+            </div>
           )}
-          {dryRunMode ? 'Exit Dry-Run Quiz' : dryRunSolved ? 'Dry-Run Passed · Replay' : 'Dry-Run Quiz (+15 XP)'}
-        </button>
-      </div>
+          {traceErr && (
+            <pre className="max-h-20 overflow-auto font-mono text-[11px] text-red-500">
+              {traceErr}
+            </pre>
+          )}
+        </div>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px]">
         {(['stack', 'heap', 'static', 'ub'] as MemoryRegion[]).map((r) => (
@@ -252,8 +370,8 @@ export function MemoryVisualizer({
         <input
           type="range"
           min={0}
-          max={Math.max(0, steps.length - 1)}
-          value={stepIdx}
+          max={Math.max(0, activeSteps.length - 1)}
+          value={Math.min(stepIdx, Math.max(0, activeSteps.length - 1))}
           onChange={(e) => setStepIdx(Number(e.target.value))}
           aria-label="Memory timeline scrubber"
           className="flex-1 accent-[#00A3B8]"
@@ -261,8 +379,8 @@ export function MemoryVisualizer({
 
         <button
           type="button"
-          disabled={stepIdx >= steps.length - 1}
-          onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
+          disabled={stepIdx >= activeSteps.length - 1}
+          onClick={() => setStepIdx((i) => Math.min(activeSteps.length - 1, i + 1))}
           className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028]/20 px-3 py-1.5 text-xs font-bold disabled:opacity-40 hover:border-[#1B2028]"
         >
           Next <ChevronRight className="h-3.5 w-3.5" />

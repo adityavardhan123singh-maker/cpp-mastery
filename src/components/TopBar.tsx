@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  ClipboardCheck,
   Code2,
   Copy,
   Download,
   Flame,
   FolderKanban,
   KeyRound,
+  Maximize2,
   Moon,
   Pause,
   Play,
@@ -15,8 +17,8 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Snowflake,
   Sun,
+  TerminalSquare,
   Timer,
   Trophy,
   Upload,
@@ -25,7 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { PHASE1_LESSONS } from '../data/lessons';
-import type { StudyMode, UserProgress } from '../types/curriculum';
+import type { UserProgress } from '../types/curriculum';
 import {
   decodeCompactSyncCode,
   doubleXpMinutesLeft,
@@ -42,12 +44,13 @@ import type { ArenaTab } from './ArenaModal';
 interface TopBarProps {
   progress: UserProgress;
   activeChapterId: string;
+  playgroundActive?: boolean;
   onSelectChapter: (chapterId: string) => void;
+  onTogglePlayground?: () => void;
   warmupCount: number;
   onToggleTheme: () => void;
-  onToggleExamFreeze: () => void;
+  onToggleFocusMode: () => void;
   onToggleSound: () => void;
-  onChangeStudyMode: (mode: StudyMode) => void;
   onOpenTree: () => void;
   onOpenArena: (tab: ArenaTab) => void;
   onOpenPalette: () => void;
@@ -55,22 +58,45 @@ interface TopBarProps {
   onSprintComplete: () => void;
 }
 
-const MODE_LABELS: Record<StudyMode, string> = {
-  standard: 'Standard',
-  spark: '2-Min Spark',
-  exam: 'Exam Crunch',
-  focus: 'Deep Code',
-};
+const SPRINT_STORAGE_KEY = 'cpp_mastery_sprint_v1';
+
+interface StoredSprintState {
+  mins: 15 | 25;
+  running: boolean;
+  endAt?: number;
+  pausedSecs: number;
+}
+
+function loadSprintState(): StoredSprintState {
+  try {
+    const raw = localStorage.getItem(SPRINT_STORAGE_KEY);
+    if (!raw) return { mins: 15, running: false, pausedSecs: 15 * 60 };
+    const parsed = JSON.parse(raw) as Partial<StoredSprintState>;
+    const mins: 15 | 25 = parsed.mins === 25 ? 25 : 15;
+    if (parsed.running && typeof parsed.endAt === 'number') {
+      const rem = Math.max(0, Math.ceil((parsed.endAt - Date.now()) / 1000));
+      if (rem > 0) return { mins, running: true, endAt: parsed.endAt, pausedSecs: rem };
+    }
+    return {
+      mins,
+      running: false,
+      pausedSecs: typeof parsed.pausedSecs === 'number' ? parsed.pausedSecs : mins * 60,
+    };
+  } catch {
+    return { mins: 15, running: false, pausedSecs: 15 * 60 };
+  }
+}
 
 export function TopBar({
   progress,
   activeChapterId,
+  playgroundActive = false,
   onSelectChapter,
+  onTogglePlayground,
   warmupCount,
   onToggleTheme,
-  onToggleExamFreeze,
+  onToggleFocusMode,
   onToggleSound,
-  onChangeStudyMode,
   onOpenTree,
   onOpenArena,
   onOpenPalette,
@@ -85,9 +111,11 @@ export function TopBar({
   const [syncCopied, setSyncCopied] = useState(false);
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => getSavedGeminiKey());
   const [keySavedToast, setKeySavedToast] = useState(false);
-  const [sprintMins, setSprintMins] = useState<15 | 25>(15);
-  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
-  const [timerRunning, setTimerRunning] = useState(false);
+  const [initialSprint] = useState<StoredSprintState>(() => loadSprintState());
+  const [sprintMins, setSprintMins] = useState<15 | 25>(initialSprint.mins);
+  const [secondsLeft, setSecondsLeft] = useState(initialSprint.pausedSecs);
+  const [timerRunning, setTimerRunning] = useState(initialSprint.running);
+  const [sprintEndAt, setSprintEndAt] = useState<number | undefined>(initialSprint.endAt);
 
   const isDark = progress.theme === 'dark';
   const lvl = getLevelInfo(progress.xp);
@@ -96,23 +124,59 @@ export function TopBar({
   const frenzyMins = doubleXpMinutesLeft(progress);
 
   useEffect(() => {
+    try {
+      const payload: StoredSprintState = {
+        mins: sprintMins,
+        running: timerRunning,
+        endAt: timerRunning ? sprintEndAt : undefined,
+        pausedSecs: secondsLeft,
+      };
+      localStorage.setItem(SPRINT_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sprintMins, timerRunning, sprintEndAt, secondsLeft]);
+
+  useEffect(() => {
     if (!timerRunning) return;
     if (secondsLeft <= 0) {
       setTimerRunning(false);
+      setSprintEndAt(undefined);
       playVictorySound(progress.soundEnabled);
       onSprintComplete();
       setSecondsLeft(sprintMins * 60);
       return;
     }
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
+      if (sprintEndAt) {
+        setSecondsLeft(Math.max(0, Math.ceil((sprintEndAt - Date.now()) / 1000)));
+      } else {
+        setSecondsLeft((prev) => Math.max(0, prev - 1));
+      }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [timerRunning, secondsLeft, sprintMins, progress.soundEnabled, onSprintComplete]);
+  }, [timerRunning, secondsLeft, sprintEndAt, sprintMins, progress.soundEnabled, onSprintComplete]);
+
+  const toggleSprintRunning = () => {
+    if (timerRunning) {
+      setTimerRunning(false);
+      setSprintEndAt(undefined);
+    } else {
+      setSprintEndAt(Date.now() + secondsLeft * 1000);
+      setTimerRunning(true);
+    }
+  };
+
+  const resetSprintTimer = () => {
+    setTimerRunning(false);
+    setSprintEndAt(undefined);
+    setSecondsLeft(sprintMins * 60);
+  };
 
   const switchSprintDuration = () => {
     const nextMins = sprintMins === 15 ? 25 : 15;
     setTimerRunning(false);
+    setSprintEndAt(undefined);
     setSprintMins(nextMins);
     setSecondsLeft(nextMins * 60);
   };
@@ -197,7 +261,7 @@ export function TopBar({
 
               return (
                 <div
-                  className={`relative flex w-[180px] items-center justify-between gap-2 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors sm:w-[260px] sm:text-sm xl:w-[300px] ${
+                  className={`relative flex w-[165px] items-center justify-between gap-2 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors sm:w-[235px] sm:text-sm xl:w-[270px] ${
                     isDark
                       ? 'border-slate-700 bg-slate-900 text-slate-100 focus-within:border-sky-400'
                       : 'border-[#1B2028]/15 bg-white text-[#1B2028] hover:border-[#00A3B8] focus-within:border-[#00A3B8]'
@@ -231,6 +295,26 @@ export function TopBar({
                 </div>
               );
             })()}
+
+            {onTogglePlayground && (
+              <button
+                type="button"
+                onClick={onTogglePlayground}
+                title="Open free-play C++20 / Python 3 Playground Sandbox"
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
+                  playgroundActive
+                    ? 'border-[#1B2028] bg-[#1B2028] text-white'
+                    : isDark
+                      ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-400'
+                      : 'border-[#1B2028]/20 bg-white text-[#1B2028] hover:border-[#00A3B8]'
+                }`}
+              >
+                <TerminalSquare className="h-3.5 w-3.5 text-[#F46B45]" />
+                <span className="hidden sm:inline">
+                  {playgroundActive ? 'Exit Playground' : 'Playground'}
+                </span>
+              </button>
+            )}
           </div>
 
           {/* Center: Clean Search Pill (full pill at >=1280px so 1024px never crowds) */}
@@ -278,47 +362,39 @@ export function TopBar({
               </span>
             )}
 
-            {/* Minimal Focus Sprint Timer */}
-            <div
-              className={`hidden items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-bold md:inline-flex ${
-                timerRunning
-                  ? 'border-[#1B2028] bg-[#00A3B8] text-white'
-                  : isDark
-                    ? 'border-slate-700 bg-slate-900 text-slate-200'
-                    : 'border-[#1B2028]/15 bg-white text-[#1B2028]'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={switchSprintDuration}
-                title="Switch 15m / 25m Focus Sprint"
-                className="inline-flex items-center gap-1 font-mono"
+            {/* Active-Only Focus Sprint Timer Pill (idle controls sit inside Settings) */}
+            {(timerRunning || timerDirty) && (
+              <div
+                className={`hidden items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-bold md:inline-flex ${
+                  timerRunning
+                    ? 'border-[#1B2028] bg-[#00A3B8] text-white'
+                    : isDark
+                      ? 'border-slate-700 bg-slate-900 text-slate-200'
+                      : 'border-[#1B2028]/15 bg-white text-[#1B2028]'
+                }`}
               >
-                <Timer className="h-3 w-3" />
-                {mm}:{ss}
-              </button>
-              <button
-                type="button"
-                aria-label={timerRunning ? 'Pause Focus Sprint' : 'Start Focus Sprint'}
-                onClick={() => setTimerRunning((r) => !r)}
-                className="rounded p-0.5 hover:bg-black/10"
-              >
-                {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-              </button>
-              {timerDirty && (
+                <span className="inline-flex items-center gap-1 font-mono">
+                  <Timer className="h-3 w-3" />
+                  {mm}:{ss}
+                </span>
+                <button
+                  type="button"
+                  aria-label={timerRunning ? 'Pause Focus Sprint' : 'Resume Focus Sprint'}
+                  onClick={toggleSprintRunning}
+                  className="rounded p-0.5 hover:bg-black/10"
+                >
+                  {timerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                </button>
                 <button
                   type="button"
                   aria-label="Reset Focus Sprint"
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setSecondsLeft(sprintMins * 60);
-                  }}
+                  onClick={resetSprintTimer}
                   className="rounded p-0.5 hover:bg-black/10"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             <button
               type="button"
@@ -350,7 +426,7 @@ export function TopBar({
             >
               <FolderKanban className="h-3.5 w-3.5" />
               <span>Roadmap</span>
-              {warmupCount > 0 && !progress.examFreeze && (
+              {warmupCount > 0 && (
                 <span className="ml-0.5 rounded-full bg-white px-1.5 py-0.2 text-[10px] font-extrabold text-[#F46B45]">
                   {warmupCount}
                 </span>
@@ -372,38 +448,77 @@ export function TopBar({
 
             {settingsOpen && (
               <div
-                className={`ink-card absolute right-0 top-12 z-40 w-64 space-y-1.5 rounded-2xl p-3 text-xs ${
+                className={`ink-card absolute right-0 top-12 z-40 w-68 space-y-1.5 rounded-2xl p-3 text-xs ${
                   isDark
                     ? 'bg-slate-900 text-slate-100'
                     : 'bg-white text-[#1B2028]'
                 }`}
               >
                 <div className="flex items-center justify-between px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider opacity-60">
-                  <span>Study Mode</span>
+                  <span>Workspace &amp; Study</span>
                   <span>
                     {progress.xp} XP · {progress.streakShields} Shields
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-1 px-1 pb-1.5">
-                  {(Object.keys(MODE_LABELS) as StudyMode[]).map((mode) => (
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleFocusMode();
+                    setSettingsOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Maximize2 className="h-3.5 w-3.5 text-[#00A3B8]" /> Focus Mode (Wide IDE)
+                  </span>
+                  <span className="text-[11px] font-bold text-[#00A3B8]">
+                    {progress.focusMode ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onOpenArena('mock');
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <ClipboardCheck className="h-3.5 w-3.5 text-[#F46B45]" /> Exam Prep (Mock / Cram)
+                  </span>
+                  <span className="text-[11px] opacity-70">Open →</span>
+                </button>
+
+                <div className="flex items-center justify-between rounded-xl px-3 py-2 font-semibold">
+                  <button
+                    type="button"
+                    onClick={switchSprintDuration}
+                    title="Click to switch 15m / 25m"
+                    className="inline-flex items-center gap-1.5 hover:underline"
+                  >
+                    <Timer className="h-3.5 w-3.5 text-[#00A3B8]" />
+                    <span className="font-mono">Focus Sprint ({mm}:{ss})</span>
+                  </button>
+                  <div className="flex items-center gap-1">
                     <button
-                      key={mode}
                       type="button"
-                      onClick={() => {
-                        onChangeStudyMode(mode);
-                        setSettingsOpen(false);
-                      }}
-                      className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                        progress.studyMode === mode
-                          ? 'border-[#1B2028] bg-[#00A3B8] text-white'
-                          : isDark
-                            ? 'border-slate-700 hover:bg-slate-800'
-                            : 'border-[#1B2028]/15 hover:bg-[#FFF3EE]'
-                      }`}
+                      onClick={toggleSprintRunning}
+                      className="rounded-lg bg-[#00A3B8] px-2 py-0.5 text-[10px] font-bold text-white"
                     >
-                      {MODE_LABELS[mode]}
+                      {timerRunning ? 'Pause' : 'Start'}
                     </button>
-                  ))}
+                    {timerDirty && (
+                      <button
+                        type="button"
+                        onClick={resetSprintTimer}
+                        className="rounded-lg border px-1.5 py-0.5 text-[10px]"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <button
@@ -421,22 +536,6 @@ export function TopBar({
                   </span>
                   <span className="text-[11px] opacity-75">
                     {progress.soundEnabled ? 'On' : 'Off'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleExamFreeze();
-                    setSettingsOpen(false);
-                  }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 font-semibold hover:bg-[#FFE8E0] hover:text-[#1B2028]"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Snowflake className="h-3.5 w-3.5" /> Exam Freeze (Shield)
-                  </span>
-                  <span className="text-[11px] opacity-75">
-                    {progress.examFreeze ? 'On' : 'Off'}
                   </span>
                 </button>
 

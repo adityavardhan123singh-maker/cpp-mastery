@@ -9,7 +9,6 @@ import {
   Star,
   Trophy,
   X,
-  Zap,
 } from 'lucide-react';
 import { PHASE1_LESSONS } from '../data/lessons';
 import { SYLLABUS_CHAPTERS, SYLLABUS_TRACKS } from '../data/syllabusMap';
@@ -217,7 +216,7 @@ export function SkillTreeModal({
               <div className="h-full bg-[#00A3B8] transition-all" style={{ width: `${weekly.pct}%` }} />
             </div>
             <div className="mt-2 flex items-center justify-between text-[10px] font-bold opacity-70">
-              <span>⚡ {progress.speedStars.length} Speed Stars</span>
+              <span>{progress.streakDays}d active streak</span>
               <button
                 type="button"
                 onClick={() => {
@@ -357,7 +356,6 @@ export function SkillTreeModal({
                   {nodes.map((ch) => {
                     const done = progress.completedChapters.includes(ch.id);
                     const hasGold = progress.goldStars.includes(ch.id);
-                    const hasSpeed = progress.speedStars.includes(ch.id);
                     const hasCrown = hasMasteryCrown(progress, ch.id);
                     const due = isWarmupDue(progress, ch.id);
                     const isActive = ch.id === activeChapterId;
@@ -389,7 +387,6 @@ export function SkillTreeModal({
                           </span>
                           <span className="inline-flex items-center gap-1">
                             {hasCrown && <Crown className="h-3.5 w-3.5 text-amber-600" />}
-                            {hasSpeed && <Zap className="h-3.5 w-3.5 text-[#F46B45]" />}
                             {hasGold && (
                               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
                             )}

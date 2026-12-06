@@ -39,6 +39,7 @@ interface LessonPaneProps {
   progress: UserProgress;
   nextAction: NextBestAction;
   currentCode: string;
+  userFiles?: Record<string, string>;
   compilerOutput: string;
   onJumpNextAction: (action: NextBestAction) => void;
   onOpenArena: (tab: ArenaTab) => void;
@@ -64,6 +65,7 @@ export function LessonPane({
   progress,
   nextAction,
   currentCode,
+  userFiles,
   compilerOutput,
   onJumpNextAction,
   onOpenArena,
@@ -80,21 +82,18 @@ export function LessonPane({
   onCompleteChapter,
   initialTabOverride,
 }: LessonPaneProps) {
-  const defaultTab: MainTab =
-    initialTabOverride ?? (progress.studyMode === 'spark' ? 'practice' : 'learn');
+  const defaultTab: MainTab = initialTabOverride ?? 'learn';
   const [tab, setTab] = useState<MainTab>(defaultTab);
   const [conceptIdx, setConceptIdx] = useState(0);
   const [revealedHooks, setRevealedHooks] = useState<Record<number, boolean>>({});
-  const [drillTab, setDrillTab] = useState<DrillTab>(
-    progress.studyMode === 'spark' ? 'audit' : 'parsons'
-  );
-  const [showPredict, setShowPredict] = useState(progress.studyMode === 'spark');
+  const [drillTab, setDrillTab] = useState<DrillTab>('parsons');
+  const [showPredict, setShowPredict] = useState(false);
   const [showRecall, setShowRecall] = useState(false);
-  const [showInterviewQa, setShowInterviewQa] = useState(progress.studyMode === 'exam');
+  const [showInterviewQa, setShowInterviewQa] = useState(false);
   const [revealedQa, setRevealedQa] = useState<Record<number, boolean>>({});
-  const [showNotes, setShowNotes] = useState(progress.studyMode === 'exam');
+  const [showNotes, setShowNotes] = useState(false);
   const [showScratchpad, setShowScratchpad] = useState(false);
-  const [showExamTip, setShowExamTip] = useState(progress.studyMode === 'exam');
+  const [showExamTip, setShowExamTip] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
@@ -113,7 +112,6 @@ export function LessonPane({
   const ladder = progress.masteryLadder?.[lesson.id] ?? {};
   const chapterCompleted = progress.completedChapters.includes(lesson.id);
   const hasGold = progress.goldStars.includes(lesson.id);
-  const hasSpeed = progress.speedStars.includes(lesson.id);
   const segments = getChapterSegments(progress, lesson.id);
   const noteText = progress.chapterNotes[lesson.id] ?? '';
 
@@ -175,11 +173,6 @@ export function LessonPane({
                 className="inline-flex items-center gap-0.5 rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-extrabold text-[#1B2028]"
               >
                 <Crown className="h-3 w-3 text-amber-800" /> Crown
-              </span>
-            )}
-            {hasSpeed && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#F46B45]">
-                <Zap className="h-3 w-3" /> Fast
               </span>
             )}
             {hasGold && (
@@ -893,6 +886,9 @@ export function LessonPane({
               key={lesson.id}
               steps={lesson.visualizerSteps}
               isDark={isDark}
+              language={lesson.language ?? 'cpp'}
+              userFiles={userFiles}
+              defaultStdin={lesson.challenge.testCases[0]?.stdin ?? ''}
               dryRunSolved={dryRunSolved}
               onDryRunResult={onDryRunResult}
             />

@@ -16,6 +16,8 @@ export interface CompileAndRunResult {
 
 let activeWorker: Worker | null = null;
 let isCompilerWarm = false;
+let prewarmStarted = false;
+let activeCancelCb: ((reason: string) => void) | null = null;
 
 function ensureWorker(): Worker {
   if (!activeWorker) {
@@ -31,7 +33,38 @@ export function resetCompilerWorker(): void {
     activeWorker.terminate();
     activeWorker = null;
     isCompilerWarm = false;
+    prewarmStarted = false;
   }
+}
+
+export function cancelActiveCppRun(): boolean {
+  if (!activeCancelCb) return false;
+  const cancel = activeCancelCb;
+  activeCancelCb = null;
+  resetCompilerWorker();
+  cancel('Stopped by user.');
+  return true;
+}
+
+export function prewarmCppCompiler(): void {
+  if (isCompilerWarm || prewarmStarted) return;
+  prewarmStarted = true;
+  const worker = ensureWorker();
+  const id = `prewarm-${crypto.randomUUID()}`;
+  const onMsg = (event: MessageEvent<WorkerResponse>) => {
+    if (event.data.id !== id) return;
+    if (event.data.type === 'done') {
+      isCompilerWarm = event.data.compileSuccess;
+      worker.removeEventListener('message', onMsg);
+    }
+  };
+  worker.addEventListener('message', onMsg);
+  worker.postMessage({
+    id,
+    mode: 'prewarm',
+    files: {},
+    testRuns: [],
+  } satisfies WorkerRequest);
 }
 
 export function runCppInBrowser(
@@ -41,7 +74,8 @@ export function runCppInBrowser(
     onStatus?: (msg: string) => void;
     onProgress?: (percent: number) => void;
   },
-  timeoutMs?: number
+  timeoutMs?: number,
+  options?: { strictWarnings?: boolean }
 ): Promise<CompileAndRunResult> {
   const effectiveTimeout = timeoutMs ?? (isCompilerWarm ? 10000 : 120000);
   return new Promise((resolve) => {
@@ -49,18 +83,29 @@ export function runCppInBrowser(
     const id = crypto.randomUUID();
     let settled = false;
 
-    const timer = window.setTimeout(() => {
+    const finishWithAbort = (msg: string) => {
       if (settled) return;
       settled = true;
-      resetCompilerWorker();
+      window.clearTimeout(timer);
+      worker.removeEventListener('message', handleMessage);
+      activeCancelCb = null;
       resolve({
         compileSuccess: false,
-        compilerStderr:
-          'Execution timed out (possible infinite loop or slow compiler download). Worker reset.',
-        compileTimeMs: effectiveTimeout,
+        compilerStderr: msg,
+        compileTimeMs: 0,
         timedOut: true,
         runs: [],
       });
+    };
+
+    activeCancelCb = finishWithAbort;
+
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      resetCompilerWorker();
+      finishWithAbort(
+        'Execution timed out (possible infinite loop or slow compiler download). Worker reset.'
+      );
     }, effectiveTimeout);
 
     const handleMessage = (event: MessageEvent<WorkerResponse>) => {
@@ -75,6 +120,7 @@ export function runCppInBrowser(
         if (settled) return;
         settled = true;
         isCompilerWarm = true;
+        activeCancelCb = null;
         window.clearTimeout(timer);
         worker.removeEventListener('message', handleMessage);
         resolve({
@@ -88,10 +134,16 @@ export function runCppInBrowser(
 
     worker.addEventListener('message', handleMessage);
 
+    const flags = options?.strictWarnings
+      ? ['-std=c++20', '-Wall', '-Wextra', '-Werror', '-fno-exceptions']
+      : ['-std=c++20', '-Wall', '-Wextra', '-fno-exceptions'];
+
     const payload: WorkerRequest = {
       id,
+      mode: 'run',
       files,
       testRuns,
+      flags,
     };
     worker.postMessage(payload);
   });

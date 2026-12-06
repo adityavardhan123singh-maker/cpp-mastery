@@ -46,6 +46,8 @@ const DEFAULT_PROGRESS: UserProgress = {
   customTests: {},
   weeklyGoal: 5,
   weeklyPassDates: {},
+  focusMode: false,
+  strictWarnings: false,
   goldStars: [],
   speedStars: [],
   bestLabTimesMs: {},
@@ -100,9 +102,12 @@ export function loadProgress(): UserProgress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
+    const migratedFocus =
+      parsed.focusMode ?? parsed.studyMode === 'focus';
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
+      focusMode: migratedFocus,
       dailyQuests: normalizeDailyQuests(parsed.dailyQuests),
     };
   } catch {

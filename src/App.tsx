@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Rating, type Grade } from 'ts-fsrs';
-import { Gift, X, Zap } from 'lucide-react';
+import { Gift, Zap, X } from 'lucide-react';
 import { PHASE1_LESSONS } from './data/lessons';
 import { SYLLABUS_CHAPTERS } from './data/syllabusMap';
-import type { BugCategory, UserProgress } from './types/curriculum';
+import type { BugCategory, LessonData, UserProgress } from './types/curriculum';
 import {
   advanceMasteryLadder,
   applyActivityReward,
@@ -41,6 +41,8 @@ const ArenaModal = lazy(() =>
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [activeId, setActiveId] = useState<string>(PHASE1_LESSONS[0].id);
+  const [playgroundActive, setPlaygroundActive] = useState(false);
+  const [playgroundLang, setPlaygroundLang] = useState<'cpp' | 'python'>('cpp');
   const [treeOpen, setTreeOpen] = useState(false);
   const [arenaOpen, setArenaOpen] = useState(false);
   const [arenaTab, setArenaTab] = useState<ArenaTab>('flashcards');
@@ -100,11 +102,37 @@ export function App() {
     [activeId]
   );
 
-  const primaryFileName =
-    Object.keys(lesson.challenge.starterFiles)[0] ??
-    (lesson.language === 'python' ? 'main.py' : 'main.cpp');
+  const playgroundLesson: LessonData = useMemo(() => {
+    const starterFiles: Record<string, string> =
+      playgroundLang === 'python'
+        ? {
+            'main.py':
+              '# Free-Play Python 3 Sandbox\nname = "Coder"\nprint(f"Hello, {name}!")\n',
+          }
+        : {
+            'main.cpp':
+              '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    cout << "Hello from C++20 Playground!" << endl;\n    return 0;\n}\n',
+          };
+    return {
+      ...lesson,
+      id: playgroundLang === 'python' ? 'playground-python' : 'playground-cpp',
+      language: playgroundLang,
+      challenge: {
+        ...lesson.challenge,
+        title: playgroundLang === 'python' ? 'Python 3 Playground' : 'C++20 Playground',
+        prompt: 'Free-play sandbox workspace.',
+        starterFiles,
+        testCases: [],
+      },
+    };
+  }, [lesson, playgroundLang]);
 
-  const activeFiles = progress.savedCode[lesson.id] ?? lesson.challenge.starterFiles;
+  const ideLesson = playgroundActive ? playgroundLesson : lesson;
+  const primaryFileName =
+    Object.keys(ideLesson.challenge.starterFiles)[0] ??
+    (ideLesson.language === 'python' ? 'main.py' : 'main.cpp');
+
+  const activeFiles = progress.savedCode[ideLesson.id] ?? ideLesson.challenge.starterFiles;
 
   const warmupCount = useMemo(
     () => SYLLABUS_CHAPTERS.filter((c) => isWarmupDue(progress, c.id)).length,
@@ -117,9 +145,10 @@ export function App() {
   );
 
   const isDark = progress.theme === 'dark';
-  const isDeepFocus = progress.studyMode === 'focus';
+  const isDeepFocus = Boolean(progress.focusMode);
 
   const selectChapter = (chapterId: string) => {
+    setPlaygroundActive(false);
     setTabOverride(undefined);
     setActiveId(chapterId);
   };
@@ -134,8 +163,8 @@ export function App() {
       ...prev,
       savedCode: {
         ...prev.savedCode,
-        [lesson.id]: {
-          ...(prev.savedCode[lesson.id] ?? lesson.challenge.starterFiles),
+        [ideLesson.id]: {
+          ...(prev.savedCode[ideLesson.id] ?? ideLesson.challenge.starterFiles),
           [filename]: content,
         },
       },
@@ -145,7 +174,7 @@ export function App() {
   const resetFiles = () => {
     setProgress((prev) => {
       const nextSaved = { ...prev.savedCode };
-      delete nextSaved[lesson.id];
+      delete nextSaved[ideLesson.id];
       return { ...prev, savedCode: nextSaved };
     });
   };
@@ -305,14 +334,11 @@ export function App() {
   };
 
   const handleTestsPassed = (meta: TestsPassedMeta): string => {
-    const isSpeedStar = !meta.usedSolutionPreview && meta.elapsedMs <= 90_000;
     let message = 'All Tests Passed! +40 XP';
     if (!meta.usedSolutionPreview && meta.cleanFirstTry) {
-      message = isSpeedStar
-        ? '★⚡ Clean Speed Gold! +65 XP'
-        : '★ Clean First-Try Gold! +65 XP';
+      message = '★ Clean First-Try Gold! +65 XP';
     } else if (meta.bugRedemption) {
-      message = '⚡ Bug Redemption Win! +55 XP';
+      message = '✓ Bug Redemption Win! +55 XP';
     } else if (!meta.usedSolutionPreview) {
       message = '★ Zero-Hint Gold Solve! +55 XP';
     }
@@ -330,7 +356,6 @@ export function App() {
 
       const unlockedBadges = ['first-green'];
       if (!meta.usedSolutionPreview) unlockedBadges.push('gold-clean');
-      if (isSpeedStar) unlockedBadges.push('speed-star');
 
       let next = applyActivityReward(prev, baseXp, unlockedBadges, {
         incrementCombo: true,
@@ -361,11 +386,6 @@ export function App() {
           ? [...next.goldStars, lesson.id]
           : next.goldStars;
 
-      const speedStars =
-        isSpeedStar && !next.speedStars.includes(lesson.id)
-          ? [...next.speedStars, lesson.id]
-          : next.speedStars;
-
       const prevBest = next.bestLabTimesMs[lesson.id];
       const bestLabTimesMs = {
         ...next.bestLabTimesMs,
@@ -379,7 +399,7 @@ export function App() {
       );
 
       const starsEarned: 1 | 2 | 3 = !meta.usedSolutionPreview
-        ? isSpeedStar
+        ? meta.cleanFirstTry
           ? 3
           : 2
         : 1;
@@ -395,7 +415,6 @@ export function App() {
         labsPassed: { ...next.labsPassed, [lesson.id]: true },
         completedChapters: completed,
         goldStars,
-        speedStars,
         bestLabTimesMs,
         fsrsCards: { ...next.fsrsCards, [lesson.id]: nextCard },
       };
@@ -450,19 +469,18 @@ export function App() {
       <TopBar
         progress={progress}
         activeChapterId={lesson.id}
+        playgroundActive={playgroundActive}
         onSelectChapter={selectChapter}
+        onTogglePlayground={() => setPlaygroundActive((v) => !v)}
         warmupCount={warmupCount}
         onToggleTheme={() =>
           setProgress((p) => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }))
         }
-        onToggleExamFreeze={() =>
-          setProgress((p) => ({ ...p, examFreeze: !p.examFreeze }))
+        onToggleFocusMode={() =>
+          setProgress((p) => ({ ...p, focusMode: !p.focusMode }))
         }
         onToggleSound={() =>
           setProgress((p) => ({ ...p, soundEnabled: !p.soundEnabled }))
-        }
-        onChangeStudyMode={(studyMode) =>
-          setProgress((p) => ({ ...p, studyMode }))
         }
         onOpenTree={() => setTreeOpen(true)}
         onOpenArena={openArena}
@@ -474,7 +492,7 @@ export function App() {
       />
 
       {/* Frictionless 5-Second Resume Momentum Bar */}
-      {!resumeDismissed && !isDeepFocus && nextAction.chapterId !== lesson.id && (
+      {!playgroundActive && !resumeDismissed && !isDeepFocus && nextAction.chapterId !== lesson.id && (
         <div
           className={`flex items-center justify-between gap-2 border-b px-4 py-1.5 text-xs ${
             isDark
@@ -507,81 +525,93 @@ export function App() {
       )}
 
       {/* Mobile Tab Switcher only */}
-      <div className="flex items-center justify-center gap-2 px-4 pt-2.5 md:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileTab('lesson')}
-          className={`flex-1 rounded-xl border-2 border-[#1B2028] py-1.5 text-xs font-bold ${
-            mobileTab === 'lesson' ? 'bg-[#00A3B8] text-white' : 'bg-white text-[#1B2028]'
-          }`}
-        >
-          Lesson
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileTab('ide')}
-          className={`flex-1 rounded-xl border-2 border-[#1B2028] py-1.5 text-xs font-bold ${
-            mobileTab === 'ide' ? 'bg-[#F46B45] text-white' : 'bg-white text-[#1B2028]'
-          }`}
-        >
-          Code Editor
-        </button>
-      </div>
+      {!playgroundActive && (
+        <div className="flex items-center justify-center gap-2 px-4 pt-2.5 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab('lesson')}
+            className={`flex-1 rounded-xl border-2 border-[#1B2028] py-1.5 text-xs font-bold ${
+              mobileTab === 'lesson' ? 'bg-[#00A3B8] text-white' : 'bg-white text-[#1B2028]'
+            }`}
+          >
+            Lesson
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('ide')}
+            className={`flex-1 rounded-xl border-2 border-[#1B2028] py-1.5 text-xs font-bold ${
+              mobileTab === 'ide' ? 'bg-[#F46B45] text-white' : 'bg-white text-[#1B2028]'
+            }`}
+          >
+            Code Editor
+          </button>
+        </div>
+      )}
 
-      {/* Spacious 2-Card Workspace */}
+      {/* Spacious 2-Card Workspace (or Full-Width Playground) */}
       <main className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col gap-4 p-3 sm:p-5 md:flex-row">
-        <section
-          className={`min-h-0 transition-all ${
-            isDeepFocus ? 'md:w-[34%]' : 'md:w-[46%]'
-          } ${
-            mobileTab === 'lesson' ? 'flex flex-1 flex-col' : 'hidden md:flex md:flex-col'
-          }`}
-        >
-          <LessonPane
-            key={`${lesson.id}-${progress.studyMode}-${tabOverride ?? 'def'}`}
-            lesson={lesson}
-            progress={progress}
-            nextAction={nextAction}
-            currentCode={activeFiles[primaryFileName] ?? ''}
-            compilerOutput={compilerOutput}
-            initialTabOverride={tabOverride}
-            onJumpNextAction={(action) => {
-              setTabOverride(action.targetTab);
-              setActiveId(action.chapterId);
-            }}
-            onOpenArena={openArena}
-            onSaveNote={(text) =>
-              setProgress((p) => ({
-                ...p,
-                chapterNotes: { ...p.chapterNotes, [lesson.id]: text },
-              }))
-            }
-            onConceptViewed={handleConceptViewed}
-            onPredictPassed={handlePredictPassed}
-            onMythResult={handleMythResult}
-            onDryRunResult={handleDryRunResult}
-            onBrainDumpDone={handleBrainDumpDone}
-            onLoadBrokenIntoIde={loadBrokenIntoIde}
-            onParsonsSolved={handleParsonsSolved}
-            onAuditResult={handleAuditResult}
-            onFeynmanChecked={handleFeynmanChecked}
-            onCompleteChapter={handleCompleteChapter}
-          />
-        </section>
+        {!playgroundActive && (
+          <section
+            className={`min-h-0 transition-all ${
+              isDeepFocus ? 'md:w-[34%]' : 'md:w-[46%]'
+            } ${
+              mobileTab === 'lesson' ? 'flex flex-1 flex-col' : 'hidden md:flex md:flex-col'
+            }`}
+          >
+            <LessonPane
+              key={`${lesson.id}-${tabOverride ?? 'def'}`}
+              lesson={lesson}
+              progress={progress}
+              nextAction={nextAction}
+              currentCode={activeFiles[primaryFileName] ?? ''}
+              userFiles={activeFiles}
+              compilerOutput={compilerOutput}
+              initialTabOverride={tabOverride}
+              onJumpNextAction={(action) => {
+                setTabOverride(action.targetTab);
+                setActiveId(action.chapterId);
+              }}
+              onOpenArena={openArena}
+              onSaveNote={(text) =>
+                setProgress((p) => ({
+                  ...p,
+                  chapterNotes: { ...p.chapterNotes, [lesson.id]: text },
+                }))
+              }
+              onConceptViewed={handleConceptViewed}
+              onPredictPassed={handlePredictPassed}
+              onMythResult={handleMythResult}
+              onDryRunResult={handleDryRunResult}
+              onBrainDumpDone={handleBrainDumpDone}
+              onLoadBrokenIntoIde={loadBrokenIntoIde}
+              onParsonsSolved={handleParsonsSolved}
+              onAuditResult={handleAuditResult}
+              onFeynmanChecked={handleFeynmanChecked}
+              onCompleteChapter={handleCompleteChapter}
+            />
+          </section>
+        )}
 
         <section
           className={`min-h-0 transition-all ${
-            isDeepFocus ? 'md:w-[66%]' : 'md:w-[54%]'
-          } ${
-            mobileTab === 'ide' ? 'flex flex-1 flex-col' : 'hidden md:flex md:flex-col'
+            playgroundActive
+              ? 'flex flex-1 flex-col md:w-full'
+              : `${isDeepFocus ? 'md:w-[66%]' : 'md:w-[54%]'} ${
+                  mobileTab === 'ide' ? 'flex flex-1 flex-col' : 'hidden md:flex md:flex-col'
+                }`
           }`}
         >
           <IdePane
-            lesson={lesson}
+            lesson={ideLesson}
             files={activeFiles}
-            bestTimeMs={progress.bestLabTimesMs[lesson.id]}
-            attemptHistory={progress.attemptHistory?.[lesson.id]}
-            customTests={progress.customTests?.[lesson.id]}
+            attemptHistory={playgroundActive ? [] : progress.attemptHistory?.[lesson.id]}
+            customTests={playgroundActive ? [] : progress.customTests?.[lesson.id]}
+            isPlayground={playgroundActive}
+            onChangePlaygroundLang={(lang) => setPlaygroundLang(lang)}
+            strictWarnings={Boolean(progress.strictWarnings)}
+            onToggleStrictWarnings={() =>
+              setProgress((p) => ({ ...p, strictWarnings: !p.strictWarnings }))
+            }
             isDark={isDark}
             ligatures={progress.ligatures}
             onToggleLigatures={() =>

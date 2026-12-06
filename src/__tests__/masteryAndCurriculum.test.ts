@@ -3,7 +3,7 @@ import { PHASE1_LESSONS } from '../data/lessons';
 import { SYLLABUS_CHAPTERS, SYLLABUS_TRACKS } from '../data/syllabusMap';
 import { getInterviewQAs } from '../data/interviewQuestions';
 import { getMythCheck, generateClozeStarter } from '../data/misconceptions';
-import { translateCompilerError } from '../engine/errorTranslator';
+import { detectLogicTraps, translateCompilerError } from '../engine/errorTranslator';
 import {
   applyActivityReward,
   decodeCompactSyncCode,
@@ -99,11 +99,37 @@ describe('MasteryStore, Weekly Goal, Attempts & Sync Codec', () => {
   });
 });
 
-describe('Error Translator', () => {
+describe('Error Translator & Logic Trap Detector', () => {
   it('extracts line number and human-friendly fix for missing semicolon', () => {
     const res = translateCompilerError("main.cpp:4:15: error: expected ';' after expression");
     expect(res).not.toBeNull();
     expect(res?.lineNumber).toBe(4);
     expect(res?.headline.toLowerCase()).toContain('semicolon');
+  });
+
+  it('flags common silent C++ and Python logic traps on failed outputs', () => {
+    const offByOne = detectLogicTraps(
+      'for (int i = 0; i <= n; i++) cout << i;',
+      'cpp',
+      '0 1 2',
+      '0 1 2 3'
+    );
+    expect(offByOne.some((t) => t.toLowerCase().includes('off-by-one'))).toBe(true);
+
+    const cinGetline = detectLogicTraps(
+      'int n; cin >> n; getline(cin, s);',
+      'cpp',
+      'abc',
+      ''
+    );
+    expect(cinGetline.some((t) => t.includes('cin.ignore'))).toBe(true);
+
+    const pyMutable = detectLogicTraps(
+      'def add_item(x, acc=[]):\n    acc.append(x)\n    return acc',
+      'python',
+      '[1]',
+      '[0, 1]'
+    );
+    expect(pyMutable.some((t) => t.toLowerCase().includes('mutable'))).toBe(true);
   });
 });

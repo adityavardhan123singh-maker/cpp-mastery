@@ -217,6 +217,8 @@ export interface UserProgress {
   customTests?: Record<string, TestCase[]>;
   weeklyGoal?: number;
   weeklyPassDates?: Record<string, string>;
+  focusMode?: boolean;
+  strictWarnings?: boolean;
   goldStars: string[];
   speedStars: string[];
   bestLabTimesMs: Record<string, number>;
