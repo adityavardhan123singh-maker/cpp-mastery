@@ -108,7 +108,7 @@ int main() {
     char numStr[] = "42";
     int val = atoi(numStr) + ('7' - '0'); // 42 + 7 = 49
 
-    char word[] = "srm";
+    char word[] = "cpp";
     for (int i = 0; word[i] != '\\0'; i++) {
         if (word[i] >= 'a' && word[i] <= 'z') {
             word[i] = word[i] - 32; // 'a'..'z' -> 'A'..'Z'
@@ -317,7 +317,7 @@ char ok[5] = "code";`,
     },
     drawers: {
       oaPatterns: [
-        'Classic PPS table: `strlen`, `strcpy`, `strcat`, `strcmp`, `strstr`, `strtok`, `atoi`, `atof`.',
+        'Classic C-string table: `strlen`, `strcpy`, `strcat`, `strcmp`, `strstr`, `strtok`, `atoi`, `atof`.',
         'Matrix transpose (`B[j][i] = A[i][j]`) and Matrix multiplication (`C[i][j] += A[i][k] * B[k][j]`) — inner K dimension must match!',
       ],
       underTheHood: [
@@ -335,7 +335,7 @@ char ok[5] = "code";`,
       'Call-by-Value hands your friend a photocopy of your homework (edits stay on their sheet). Call-by-Reference (`int&`) hands them your actual notebook!',
     keyTakeaways: [
       'Library functions (`sqrt`, `pow` in `<cmath>`) come ready-made; User-defined functions follow: ReturnType name(Params) { ... }.',
-      '4 PPS Function Categories: (1) No args + No return, (2) Args + No return, (3) No args + Return, (4) Args + Return.',
+      '4 Function Categories: (1) No args + No return, (2) Args + No return, (3) No args + Return, (4) Args + Return.',
       'Actual parameters (passed at call site) vs Formal parameters (received in function header). Arrays ALWAYS pass by base address!',
       'Recursion = a function calling itself on a SMALLER subproblem + a Base Case to stop (no Base Case = Stack Overflow crash!).',
     ],
@@ -345,7 +345,7 @@ char ok[5] = "code";`,
         analogy:
           'A Prototype at the top of the file is a menu item ("Burger: takes ingredients, gives Burger") so `main()` knows the helper exists even if the recipe is written at the bottom.',
         explanation:
-          'PPS classifies every user-defined function into 4 patterns: (1) `void greet()` (no args, no return), (2) `void printSum(int a, int b)` (args, no return), (3) `int readCode()` (no args, return), and (4) `int add(int a, int b)` (args, return). A Prototype `int add(int, int);` ends with `;` and goes above `main()`.',
+          'User-defined functions follow 4 classic patterns: (1) `void greet()` (no args, no return), (2) `void printSum(int a, int b)` (args, no return), (3) `int readCode()` (no args, return), and (4) `int add(int a, int b)` (args, return). A Prototype `int add(int, int);` ends with `;` and goes above `main()`.',
         snippet: `#include <iostream>
 #include <cmath>
 using namespace std;
@@ -429,7 +429,7 @@ int main() {
         analogy:
           'Instead of flipping every page from page 1, Binary Search opens the middle page of a dictionary and throws away half the book every step.',
         explanation:
-          'Classic PPS recursive algorithms: Power `power(base, exp)` returns `1` when `exp == 0`, else `base * power(base, exp - 1)`. Recursive Binary Search finds `key` in a sorted array `[low..high]`: if `low > high` return `-1`; check `mid = low + (high - low) / 2` (safe against overflow!); if `a[mid] == key` return `mid`; else recurse left or right half!',
+          'Classic recursive algorithms: Power `power(base, exp)` returns `1` when `exp == 0`, else `base * power(base, exp - 1)`. Recursive Binary Search finds `key` in a sorted array `[low..high]`: if `low > high` return `-1`; check `mid = low + (high - low) / 2` (safe against overflow!); if `a[mid] == key` return `mid`; else recurse left or right half!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -650,7 +650,7 @@ int goodFact(int n) {
     },
     drawers: {
       oaPatterns: [
-        'PPS 10-Mark Question: Write the difference table between Call by Value and Call by Reference with swap() examples.',
+        'Long-Answer Question: Write the difference table between Call by Value and Call by Reference with swap() examples.',
         'Recursive Fibonacci `fib(n-1) + fib(n-2)` takes exponential O(2^n) calls; iterative loop takes O(n)!',
       ],
       underTheHood: [
@@ -668,7 +668,7 @@ int goodFact(int n) {
       'If a variable `x` is a locker storing `42`, a Pointer `p` is a sticky note storing Locker #104’s street address (`&x`). `*p` walks to Locker #104 and opens the door!',
     keyTakeaways: [
       '`&x` = "Address of x". `int* p = &x;` stores that address. `*p` dereferences (follows the address to read/write `x`).',
-      '4 Pointer Varieties in PPS: `NULL` (points nowhere intentionally — safe default), `Wild` (uninitialized -> random crash!), `Void*` (generic address, must cast before `*`), `Dangling` (points to freed or out-of-scope RAM -> bug!).',
+      '4 Pointer Varieties: `NULL` (points nowhere intentionally — safe default), `Wild` (uninitialized -> random crash!), `Void*` (generic address, must cast before `*`), `Dangling` (points to freed or out-of-scope RAM -> bug!).',
       'Pointer Math scales by element size: if `int` is 4 bytes and `p = 0x100`, then `p + 1` is `0x104`! Allowed: `+ int`, `- int`, `++`, `--`, `p1 - p2`, `< ==`. Illegal: `p1 + p2`, `*`, `/`.',
       'Advanced shapes: Array of Pointers `int* a[3]`, Pointer to 2D Row `int (*p)[3]`, Double Pointer `int** pp`, and Function Pointer `int (*fn)(int, int)`.',
     ],
@@ -731,7 +731,7 @@ int main() {
         analogy:
           'Read declarations INSIDE-OUT around the variable name using parentheses: `int* p[3]` is an array `[3]` of pointers `*`; `int (*p)[3]` is a pointer `*` to an array `[3]`!',
         explanation:
-          'This classic PPS question tests parentheses precedence: `[]` binds tighter than `*`! So `int* rows[3]` creates 3 separate pointers. Putting parentheses `int (*rowPtr)[3] = mat;` creates ONE pointer that jumps by an entire row of 3 `int`s on `rowPtr++`. Meanwhile `int** pp = &p;` stores the address of a pointer (needed to reassign a caller’s pointer in C, or navigate dynamic 2D tables).',
+          'This classic pointer question tests parentheses precedence: `[]` binds tighter than `*`! So `int* rows[3]` creates 3 separate pointers. Putting parentheses `int (*rowPtr)[3] = mat;` creates ONE pointer that jumps by an entire row of 3 `int`s on `rowPtr++`. Meanwhile `int** pp = &p;` stores the address of a pointer (needed to reassign a caller’s pointer in C, or navigate dynamic 2D tables).',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -973,7 +973,7 @@ cout << *(int*)vp << endl;`,
     },
     drawers: {
       oaPatterns: [
-        'Classic PPS comparison: Array of pointers (`int* p[5]`) vs Pointer to array (`int (*p)[5]`).',
+        'Classic Pointer Comparison: Array of pointers (`int* p[5]`) vs Pointer to array (`int (*p)[5]`).',
         'Illegal pointer ops list: NEVER `p1 + p2`, `p1 * p2`, `p1 / p2`, `p1 % p2`, or `p + 1.5`.',
       ],
       underTheHood: [
@@ -988,12 +988,12 @@ cout << *(int*)vp << endl;`,
     title: 'Dynamic Memory & Classes Basics',
     subtitle: 'new/delete leaks, struct vs class, arrow ->, constructors, this->, const methods & destructors',
     mentalModel:
-      'A `class` builds on everything from PPS: it glues data fields and helper functions into one blueprint — and if that object rents Heap memory with `new`, its `~Destructor()` automatically returns the key (`delete`) when it dies!',
+      'A `class` builds on everything from functions and pointers: it glues data fields and helper functions into one blueprint — and if that object rents Heap memory with `new`, its `~Destructor()` automatically returns the key (`delete`) when it dies!',
     keyTakeaways: [
       'Heap allocations (`new` / `new[]`) outlive the stack frame and MUST be paired 1-to-1 with `delete` / `delete[]` (never `malloc`+`delete` or `new[]`+`delete`). Set deleted pointers to `NULL`.',
       '`struct` defaults members to `public`; `class` defaults members to `private` (encapsulation!).',
       'Use `.` on an object (`box.get()`), and arrow `->` on a pointer (`ptr->get()`, shorthand for `(*ptr).get()`). Inside a method, `this->x` refers to the current object’s own field.',
-      'Constructors initialize fields at birth; Destructors (`~ClassName()`) clean up automatically when an object leaves scope — bridging PPS into OODP!',
+      'Constructors initialize fields at birth; Destructors (`~ClassName()`) clean up automatically when an object leaves scope — bridging C basics into OOP!',
     ],
     conceptSteps: [
       {
@@ -1081,7 +1081,7 @@ int main() {
         analogy:
           'A Destructor is the object’s self-cleanup crew triggered automatically when it leaves its `{ }` scope — so you never forget `delete[]`!',
         explanation:
-          'Named `~ClassName()` with NO arguments and NO return type, the destructor runs automatically when a stack object exits `{ }` or when `delete ptr;` runs on a heap object. Wrapping `new[]` inside a class constructor and `delete[]` inside its destructor guarantees leak-free cleanup — a superpower you will expand in OODP (`21CSC101T`)!',
+          'Named `~ClassName()` with NO arguments and NO return type, the destructor runs automatically when a stack object exits `{ }` or when `delete ptr;` runs on a heap object. Wrapping `new[]` inside a class constructor and `delete[]` inside its destructor guarantees leak-free cleanup — a superpower you will expand in OOP Design!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1306,7 +1306,7 @@ class Point {
     },
     drawers: {
       oaPatterns: [
-        'Next unit teaser (`21CSC101T` OODP!): Notice what happens if you write `ScoreBoard b = a;` when `ScoreBoard` holds a raw `int* scores` — shallow copy double-frees the same pointer unless you write a Copy Constructor (Chapter 9!).',
+        'Next chapter teaser (OOP Design!): Notice what happens if you write `ScoreBoard b = a;` when `ScoreBoard` holds a raw `int* scores` — shallow copy double-frees the same pointer unless you write a Copy Constructor (Chapter 9!).',
         'Quick check: `delete` vs `free()` — `delete` runs the C++ destructor; `free()` does NOT!',
       ],
       underTheHood: [

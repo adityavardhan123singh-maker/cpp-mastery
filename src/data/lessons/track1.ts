@@ -52,7 +52,7 @@ int main() {
         analogy:
           'Think of a school essay: Title at the top, Reference books listed next, Shared definitions, Main body, Scratchpad notes, and Conclusion.',
         explanation:
-          'PPS groups every classic C/C++ program into 6 logical sections: (1) Documentation comments at top, (2) Preprocessor directives (#include, #define), (3) Global declarations, (4) main() function header, (5) Local declarations inside main, and (6) Executable statements ending with return 0;. Comments (// or /* ... */) are stripped out before compiling.',
+          'Classic C/C++ structure groups every program into 6 logical sections: (1) Documentation comments at top, (2) Preprocessor directives (#include, #define), (3) Global declarations, (4) main() function header, (5) Local declarations inside main, and (6) Executable statements ending with return 0;. Comments (// or /* ... */) are stripped out before compiling.',
         snippet: `/* 1. Documentation: Add bonus points */
 #include <iostream>   // 2. Preprocessor: load I/O library
 #define BONUS 5       // 2. Macro constant (text replacement)
@@ -364,8 +364,8 @@ int main() {
     },
     drawers: {
       oaPatterns: [
-        'PPS Exam Favorite: Draw and label the 6 sections of a C/C++ program and explain each with an example.',
-        'PPS Exam Favorite: Flowchart symbols table (Oval, Parallelogram, Rectangle, Diamond, Connector circle).',
+        'Classic Exam Favorite: Draw and label the 6 sections of a C/C++ program and explain each with an example.',
+        'Classic Exam Favorite: Flowchart symbols table (Oval, Parallelogram, Rectangle, Diamond, Connector circle).',
         'Classic Trap: Semicolon after #include or #define PI 3.14; causes weird compiler syntax errors inside main().',
       ],
       underTheHood: [
@@ -764,7 +764,7 @@ int main() {
         analogy:
           'Just like BODMAS in school math, C++ follows a strict priority ladder — use parentheses `( )` whenever two operators compete.',
         explanation:
-          'Unary (`++`, `--`, `!`, `~`) runs before `* / %`, which runs before `+ -`, which runs before shifts `<< >>` (TRAP: `cout << a + b;` works, `cout << (a & b);` needs parentheses because `<<` binds tighter than `&`!), before comparisons `< ==`, before bitwise `& ^ |`, before `&& ||`, before `?:`, before `=` and `,`. Note Infix (`A + B`), Prefix (`+ A B`), and Postfix (`A B +`) are the three notation styles taught in PPS.',
+          'Unary (`++`, `--`, `!`, `~`) runs before `* / %`, which runs before `+ -`, which runs before shifts `<< >>` (TRAP: `cout << a + b;` works, `cout << (a & b);` needs parentheses because `<<` binds tighter than `&`!), before comparisons `< ==`, before bitwise `& ^ |`, before `&& ||`, before `?:`, before `=` and `,`. Note Infix (`A + B`), Prefix (`+ A B`), and Postfix (`A B +`) are the three standard expression notation styles.',
         snippet: `#include <iostream>
 using namespace std;
 

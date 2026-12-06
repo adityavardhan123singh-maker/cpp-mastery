@@ -722,7 +722,7 @@ for (int l = 2; l <= n; l++) {
       },
     ],
     predictBeforeRun: {
-      prompt: 'For 0/1 Knapsack with `W = 5` and 4 items `(w=2,v=3), (w=3,v=4), (w=4,v=5), (w=5,v=6)` (from SRM Unit 3 slides), what is `B[4][5]` and which items are selected?',
+      prompt: 'For 0/1 Knapsack with `W = 5` and 4 items `(w=2,v=3), (w=3,v=4), (w=4,v=5), (w=5,v=6)`, what is `B[4][5]` and which items are selected?',
       brokenCode: `// Greedy ratio sort picks (2,3) [ratio 1.5], remaining cap 3 fits (3,4) -> happens to match here;
 // Wait: what if item 4 had (w=5, v=6)? Greedy picks (2,3) first? Let's trace exact DP!`,
       fixedCode: `// Row 1: 0 0 3 3 3 3 | Row 2: 0 0 3 4 4 7 | Row 3: 0 0 3 4 5 7 | Row 4: 0 0 3 4 5 7`,

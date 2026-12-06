@@ -6,7 +6,7 @@ export const OODP_TRACK4_LESSONS: LessonData[] = [
     chapterNumber: 13,
     trackId: 4,
     title: 'Generic Programming: Function & Class Templates',
-    subtitle: 'OODP Unit 4 Part 1: template <class T>, Multiple Type Params, Static Instantiation & Template Specialization',
+    subtitle: 'Templates: template <class T>, Multiple Type Params, Static Instantiation & Template Specialization',
     mentalModel:
       'Think of a C++ template as a rubber stamp / cookie cutter for code: instead of writing `maxInt()`, `maxFloat()`, and `maxString()` by hand, you write ONE blueprint `template <class T> T myMax(T a, T b)` and whenever you call `myMax(3, 7)` or `myMax(2.5, 9.1)`, the compiler stamps out a separate type-checked C++ function for that exact type automatically!',
     keyTakeaways: [
@@ -85,7 +85,7 @@ void Stack<T, CAP>::push(const T& x) {
         analogy:
           'When `Counter<T>` is stamped for `int` and again for `double`, the compiler generates TWO completely distinct C++ classes (`Counter_int` and `Counter_double`). Therefore `Counter<int>::hits` and `Counter<double>::hits` have SEPARATE memory addresses!',
         explanation:
-          'This is a top SRM exam MCQ! Also remember overload resolution between templates and regular functions: if an exact non-template overload (`void f(int)`) exists, C++ prefers the normal function over `template <class T> void f(T)`. And if you need custom logic for one special type (e.g., `const char*`), write an explicit specialization: `template <> void show<const char*>(const char* s)`.',
+          'This is a top exam & interview MCQ! Also remember overload resolution between templates and regular functions: if an exact non-template overload (`void f(int)`) exists, C++ prefers the normal function over `template <class T> void f(T)`. And if you need custom logic for one special type (e.g., `const char*`), write an explicit specialization: `template <> void show<const char*>(const char* s)`.',
         snippet: `template <class T>
 class Tracker {
 public:
@@ -367,7 +367,7 @@ void Box<T>::set(T v) { x = v; }
     chapterNumber: 14,
     trackId: 4,
     title: 'Exception Handling, File Streams (<fstream>) & Architectural UML',
-    subtitle: 'OODP Unit 4 Part 2 & Unit 5 File I/O: try/throw/catch, Standard <exception>, Streams, Random Seek & Package/Component/Deployment UML',
+    subtitle: 'Exceptions & File I/O: try/throw/catch, Standard <exception>, Streams, Random Seek & Package/Component/Deployment UML',
     mentalModel:
       'Exceptions separate normal logic from disaster recovery: when a deep helper hits an impossible error (`throw`), execution cleanly unwinds the stack—running destructors automatically (C++ RAII, so you don\'t even need Java\'s `finally`!)—until it lands in the matching `catch` net. Streams treat keyboard, screen, and disk files identically as byte pipes (`cin`/`cout`/`ifstream`/`ofstream`), and Package/Component/Deployment UML diagrams map folders, binaries, and physical servers.',
     keyTakeaways: [
@@ -384,7 +384,7 @@ void Box<T>::set(T v) { x = v; }
         analogy:
           'Imagine juggling balls on the 3rd floor (`helper()`): if one ball catches fire, you `throw` it straight into the safety net waiting on the 1st floor (`catch` in `main()`), and every staircase door (`}` destructors) slams shut cleanly along the way (Stack Unwinding)! Put small targeted nets ABOVE the giant catch-all net `catch (...)`, or the catch-all steals everything.',
         explanation:
-          'Classic C++ handles Synchronous errors (divide-by-zero checks, out-of-range indices, `bad_alloc`). Avoid `catch (BaseEx e)` by value (causes object slicing!)—always catch by `const` reference (`catch (const exception& e)`). To rethrow without losing the real derived exception, write `throw;`. Note: Some SRM slides mention `throws` or `finally` from Java—in standard C++, `finally` is replaced cleanly by RAII destructors that run automatically when scope unwinds!',
+          'Classic C++ handles Synchronous errors (divide-by-zero checks, out-of-range indices, `bad_alloc`). Avoid `catch (BaseEx e)` by value (causes object slicing!)—always catch by `const` reference (`catch (const exception& e)`). To rethrow without losing the real derived exception, write `throw;`. Note: Java uses `throws` or `finally`—in standard C++, `finally` is replaced cleanly by RAII destructors that run automatically when scope unwinds!',
         snippet: `#include <iostream>
 #include <exception>
 using namespace std;
@@ -744,7 +744,7 @@ int main() {
     chapterNumber: 15,
     trackId: 4,
     title: 'Classic STL: Containers, Iterators, Algorithms & Functors',
-    subtitle: 'OODP Unit 5: Sequence/Associative/Adaptor Containers, Iterators, <algorithm>/<numeric> & Functors',
+    subtitle: 'STL: Sequence/Associative/Adaptor Containers, Iterators, <algorithm>/<numeric> & Functors',
     mentalModel:
       'Think of the Standard Template Library (STL) as a factory made of 4 snap-together Lego parts: **Containers** are storage crates (`vector`, `list`, `deque`, `set`, `map`, `stack`), **Iterators** are smart pointers walking `[begin(), end())`, **Algorithms** are robotic arms (`sort`, `find`, `count`, `accumulate`, `transform`) that work on ANY crate using iterators, and **Functors** are customizable function objects (`struct` with `operator()`) that configure those robots.',
     keyTakeaways: [

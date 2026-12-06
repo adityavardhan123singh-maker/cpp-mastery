@@ -38,13 +38,14 @@ interface ArenaModalProps {
 
 const SUBJECT_FILTERS = [
   { id: 'ALL', label: 'All Subjects' },
-  { id: '21CSS101J', label: 'PPS (21CSS101J)' },
-  { id: '21CSC101T', label: 'OODP (21CSC101T)' },
-  { id: '21CSC201J', label: 'DSA (21CSC201J)' },
-  { id: '21CSC204J', label: 'DAA (21CSC204J)' },
-  { id: '21CSC202J', label: 'OS Lab (21CSC202J)' },
-  { id: '21CSC203P', label: 'APP Python (21CSC203P)' },
-  { id: 'Python Core', label: 'Core Python' },
+  { id: 'CPP-BASICS', label: 'C++ Basics' },
+  { id: 'CPP-OOP', label: 'OOP & Design' },
+  { id: 'DSA', label: 'Data Structures' },
+  { id: 'ALGO', label: 'Algorithms' },
+  { id: 'OS', label: 'Operating Systems' },
+  { id: 'PY-DATA', label: 'Python & Data' },
+  { id: 'PY-ADV', label: 'Python Paradigms' },
+  { id: 'PY-CORE', label: 'Core Python' },
 ];
 
 interface MockQuestionItem {
@@ -122,14 +123,12 @@ export function ArenaModal({
     return () => window.clearInterval(id);
   }, [open, blitzActive, blitzSecs, blitzScore, onFinishBlitzRun, progress.soundEnabled]);
 
-  const srmMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
+  const topicMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
 
   const filteredLessons = useMemo(() => {
     if (subject === 'ALL') return PHASE1_LESSONS;
-    return PHASE1_LESSONS.filter((l) =>
-      (srmMap[l.id]?.courseCode ?? '').includes(subject)
-    );
-  }, [subject, srmMap]);
+    return PHASE1_LESSONS.filter((l) => topicMap[l.id]?.courseCode === subject);
+  }, [subject, topicMap]);
 
   const flashcards = useMemo(() => {
     const cards: Array<{
@@ -711,7 +710,7 @@ export function ArenaModal({
                 }`}
               >
                 <div className="text-xs font-extrabold">
-                  SRM Lab Record, Exam Cheatsheet &amp; Viva Q&amp;A Exporter
+                  Printable Exam Cheatsheet &amp; Interview Guide Exporter
                 </div>
                 <p className="mt-0.5 text-[11px] opacity-70">
                   Includes Exam Strategy, Core Code Solution &amp; top 3 Interview/Viva Q&amp;As per chapter.

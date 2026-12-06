@@ -115,7 +115,7 @@ export function LessonPane({
   const segments = getChapterSegments(progress, lesson.id);
   const noteText = progress.chapterNotes[lesson.id] ?? '';
 
-  const srmOverlay = EXAM_PROFILES[0]?.chapterMappings[lesson.id];
+  const topicOverlay = EXAM_PROFILES[0]?.chapterMappings[lesson.id];
   const interviewQAs = getInterviewQAs(lesson.id);
   const mythCheck = getMythCheck(lesson.id);
   const step = lesson.conceptSteps[Math.min(conceptIdx, lesson.conceptSteps.length - 1)];
@@ -247,7 +247,7 @@ export function LessonPane({
 
       {/* Airy Scrollable Content Area */}
       <div className="flex-1 space-y-4 overflow-y-auto p-5">
-        {srmOverlay && (
+        {topicOverlay && (
           <div className="rounded-xl bg-[#FFE8E0] px-3 py-2 text-xs text-[#1B2028]">
             <button
               type="button"
@@ -257,7 +257,7 @@ export function LessonPane({
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
                 <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#F46B45]" />
                 <span className="truncate">
-                  {srmOverlay.courseCode} · {srmOverlay.unit}
+                  {topicOverlay.courseName} · {topicOverlay.unit}
                 </span>
               </span>
               {showExamTip ? (
@@ -268,7 +268,7 @@ export function LessonPane({
             </button>
             {showExamTip && (
               <p className="mt-1.5 border-t border-[#1B2028]/10 pt-1.5 leading-relaxed opacity-90">
-                <RichText text={srmOverlay.examTip} isDark={false} />
+                <RichText text={topicOverlay.examTip} isDark={false} />
               </p>
             )}
           </div>

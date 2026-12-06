@@ -6,7 +6,7 @@ export const OS_TRACK10_LESSONS: LessonData[] = [
     chapterNumber: 24,
     trackId: 10,
     title: 'Processes (fork), Pthreads, Semaphores, Reader-Writer & Dining Philosophers',
-    subtitle: '21CSC202J Ex. 3–7: Process trees, wait/vfork, POSIX threads, SysV/POSIX semaphores & deadlock-free sync',
+    subtitle: 'Process trees, wait/vfork, POSIX threads, SysV/POSIX semaphores & deadlock-free sync',
     mentalModel:
       'Think of `fork()` as cloning an entire restaurant kitchen into two separate rooms (`parent` & `child`), `pthread_create` as hiring two chefs who share the same pantry (`global/heap` memory), and a semaphore `sem_t` as the single bathroom key keeping two chefs from colliding inside the Critical Section.',
     keyTakeaways: [
@@ -22,7 +22,7 @@ export const OS_TRACK10_LESSONS: LessonData[] = [
         analogy:
           'When a cell splits by mitosis (`fork()`), BOTH cells keep executing from the line right after `fork()`, each believing it is running the same recipe — except the parent receives the newborn child ID (`> 0`) while the child receives `0`.',
         explanation:
-          'Include `<unistd.h>` and `<sys/wait.h>` on Linux (`gcc`/`g++`). `fork()` clones memory (separate variables `a, b` afterward!), whereas `vfork()` shares the same address space. Use `wait(NULL)` in the parent block (`pid > 0`) so the parent waits for the child (`pid == 0`) to finish. On SRM exams, every `fork()` doubles active processes: 3 sequential `fork()` calls or `for (i = 0; i < n; i++) fork()` produce `2^n` total processes (`2^n - 1` children). Remember short-circuit `&&` / `||` evaluation carefully for `fork() && fork() || fork()`.',
+          'Include `<unistd.h>` and `<sys/wait.h>` on Linux (`gcc`/`g++`). `fork()` clones memory (separate variables `a, b` afterward!), whereas `vfork()` shares the same address space. Use `wait(NULL)` in the parent block (`pid > 0`) so the parent waits for the child (`pid == 0`) to finish. In OS exams, every `fork()` doubles active processes: 3 sequential `fork()` calls or `for (i = 0; i < n; i++) fork()` produce `2^n` total processes (`2^n - 1` children). Remember short-circuit `&&` / `||` evaluation carefully for `fork() && fork() || fork()`.',
         snippet: `// Linux POSIX Process Pattern (Ex. 3, g++ main.cpp -o app)
 #include <iostream>
 #include <unistd.h>
@@ -82,7 +82,7 @@ void* Even(void* arg) {
         analogy:
           'Two chefs grabbing `shared = shared + 1` and `shared = shared - 1` at the same time overwrite each other if preempted (`sleep(1)`). Putting `sem_wait(&s)` before and `sem_post(&s)` after wraps the Critical Section in an atomic lock.',
         explanation:
-          'SRM Ex. 5 covers two Linux semaphore APIs: (1) **System V (`<sys/ipc.h>`, `<sys/sem.h>`)** creates a semaphore set with `semget((key_t)6, 1, IPC_CREAT | 0666)`, updates value via `semctl(semid, 0, SETVAL, 1)`, and performs wait/signal via `semop(semid, &sop, 1)` where `sem_op < 0` acquires, `0` waits-for-zero, and `> 0` releases. (2) **POSIX (`<semaphore.h>`, `-lpthread -lrt`)** calls `sem_init(&s, 0, 1)` (`0` = shared across threads), `sem_wait(&s)` (P / wait), `sem_post(&s)` (V / signal), and `sem_destroy(&s)`. With initial `shared = 1`, `Thread1 (+1)` followed by `Thread2 (-1)` preserves `Final value of shared is 1`.',
+          'Linux supports two classic semaphore APIs: (1) **System V (`<sys/ipc.h>`, `<sys/sem.h>`)** creates a semaphore set with `semget((key_t)6, 1, IPC_CREAT | 0666)`, updates value via `semctl(semid, 0, SETVAL, 1)`, and performs wait/signal via `semop(semid, &sop, 1)` where `sem_op < 0` acquires, `0` waits-for-zero, and `> 0` releases. (2) **POSIX (`<semaphore.h>`, `-lpthread -lrt`)** calls `sem_init(&s, 0, 1)` (`0` = shared across threads), `sem_wait(&s)` (P / wait), `sem_post(&s)` (V / signal), and `sem_destroy(&s)`. With initial `shared = 1`, `Thread1 (+1)` followed by `Thread2 (-1)` preserves `Final value of shared is 1`.',
         snippet: `// Ex. 5 POSIX Critical Section Guard (-lpthread -lrt)
 sem_wait(&s);             // Decrement semaphore (blocks if s == 0)
 int x = shared;           // Critical section start
@@ -137,21 +137,21 @@ void* philosopher(void* num) {
       },
     ],
     predictBeforeRun: {
-      prompt: 'Trace Ex. 3 Q3 from the SRM manual — how many times is `"SRMIST"` printed?',
+      prompt: 'Trace this 3-`fork()` snippet — how many times is `"Hello"` printed?',
       brokenCode: `#include <stdio.h>
 #include <unistd.h>
 int main() {
     fork();
     fork();
     fork();
-    printf("SRMIST\\n");
+    printf("Hello\\n");
     return 0;
 }`,
       fixedCode: '// Total processes after 3 unconditional forks = 2^3 = 8',
       options: ['3 times', '6 times', '8 times (7 child processes created)', '4 times'],
       correctIndex: 2,
       explanation:
-        'Each `fork()` doubles every existing process (`1 -> 2 -> 4 -> 8`). All 8 processes reach `printf("SRMIST\\n")`, creating 7 child processes and printing 8 lines.',
+        'Each `fork()` doubles every existing process (`1 -> 2 -> 4 -> 8`). All 8 processes reach `printf("Hello\\n")`, creating 7 child processes and printing 8 lines.',
     },
     visualizerSteps: [
       {
@@ -328,7 +328,7 @@ int main() {
     chapterNumber: 25,
     trackId: 10,
     title: "Banker's Algorithm: Deadlock Avoidance & Safe State",
-    subtitle: '21CSC202J Ex. 8: Allocation, Max, Need matrix, Safety Algorithm & Resource-Request Rollback',
+    subtitle: 'Allocation, Max, Need matrix, Safety Algorithm & Resource-Request Rollback',
     mentalModel:
       "Think of a bank manager (`Work` cash vault) checking whether `n` loan clients (`P0..P(n-1)`) can ALL finish their projects: lend cash to a client whose remaining `Need <= Work`, wait for them to repay `Work += Allocation`, and repeat until everyone finishes (`SAFE`) or you get stuck (`UNSAFE`).",
     keyTakeaways: [
@@ -405,7 +405,7 @@ for (int j = 0; j < m; j++) {
         analogy:
           'Mutual Exclusion, Hold & Wait, No Preemption, and Circular Wait are the 4 legs of the deadlock table; Banker\'s Algorithm keeps the system outside unsafe regions by requiring advance `Max` claims.',
         explanation:
-          'Each outer pass that marks at least 1 process costs `O(n * m)` work across `n` passes -> **`O(n^2 * m)`** total time. Note SRM practical caveat: Banker\'s assumes fixed `n` processes, fixed `m` resources, and known advance `Max`, which makes it classic for theory/labs while real OSes often rely on lock ordering or timeout recovery.',
+          'Each outer pass that marks at least 1 process costs `O(n * m)` work across `n` passes -> **`O(n^2 * m)`** total time. Practical caveat: Banker\'s assumes fixed `n` processes, fixed `m` resources, and known advance `Max`, which makes it classic for theory/labs while real OSes often rely on lock ordering or timeout recovery.',
         snippet: `// Complexity: outer loop at most n iterations x n processes x m resources
 // Total time = O(n^2 * m), Space = O(n * m) for Allocation/Max/Need`,
         symbolBreakdown: [
@@ -655,11 +655,11 @@ int main() {
     chapterNumber: 26,
     trackId: 10,
     title: 'CPU Scheduling: FCFS, SJF, Priority & Round Robin',
-    subtitle: '21CSC202J Ex. 9 & 10: Turnaround Time, Waiting Time, Gantt charts, Convoy Effect & Quantum Simulation',
+    subtitle: 'Turnaround Time, Waiting Time, Gantt charts, Convoy Effect & Quantum Simulation',
     mentalModel:
       'CPU scheduling is a supermarket checkout line: **FCFS** serves whoever arrives first (stuck behind someone with 100 items = Convoy Effect), **SJF** puts the 2-item shopper first to shrink everyone\'s average wait, **Priority** calls VIPs first, and **Round Robin** gives every customer a strict `tq`-second timer before rotating to the back of the circular queue!',
     keyTakeaways: [
-      'Core formulas (with Arrival Time `AT = 0` per SRM manual): `Turnaround Time (TAT) = Completion Time (CT) - AT`, `Waiting Time (WT) = TAT - Burst Time (BT)`.',
+      'Core formulas (with Arrival Time `AT = 0`): `Turnaround Time (TAT) = Completion Time (CT) - AT`, `Waiting Time (WT) = TAT - Burst Time (BT)`.',
       'Ex. 9a FCFS: `wt[0] = 0`, `wt[i] = wt[i - 1] + bt[i - 1]`. Simple & starvation-free, but suffers from the **Convoy Effect** when a long CPU burst blocks short processes.',
       'Ex. 9b Non-Preemptive SJF: Sort jobs in ascending burst-time order (`std::stable_sort` preserves input ID order on ties). Provably minimizes average waiting time among non-preemptive policies, though long jobs risk **starvation**.',
       'Ex. 10a Priority Scheduling: Sort jobs by priority value; solve starvation of low-priority tasks via **Aging** (gradually boosting priority over time).',
@@ -671,7 +671,7 @@ int main() {
         analogy:
           'One giant semi-truck (`bt = 24`) entering a single-lane highway ahead of two motorcycles (`bt = 3, 3`) forces both motorcycles to wait 24+ units — average wait explodes!',
         explanation:
-          'When all `n` processes arrive at `t = 0` (the standard assumption in SRM Ex. 9–10), process `0` starts at `0` (`wt[0] = 0`, `tat[0] = bt[0]`), and each subsequent process `i` waits for the cumulative bursts before it: `wt[i] = wt[i - 1] + bt[i - 1]`, `tat[i] = wt[i] + bt[i]`. Divide sums by `(double)n` — never do integer division!',
+          'When all `n` processes arrive at `t = 0` (classic lab assumption), process `0` starts at `0` (`wt[0] = 0`, `tat[0] = bt[0]`), and each subsequent process `i` waits for the cumulative bursts before it: `wt[i] = wt[i - 1] + bt[i - 1]`, `tat[i] = wt[i] + bt[i]`. Divide sums by `(double)n` — never do integer division!',
         snippet: `// Ex. 9a FCFS (AT = 0)
 wt[0] = 0;
 tat[0] = bt[0];
@@ -691,7 +691,7 @@ for (int i = 1; i < n; i++) {
         analogy:
           'Non-preemptive SJF is just FCFS AFTER sorting the waiting line by burst time ascending (`P2(3), P3(3), P1(24)`)! Priority Scheduling is the same sort, keyed on priority instead of burst.',
         explanation:
-          'Bundle each process in a `struct Proc { int id; int bt; int prio; };`. For **SJF**, sort ascending by `bt` (use `std::stable_sort` so equal burst times stay in input order). For **Priority**, sort by priority (convention matters: smallest number = highest priority in Silberschatz/SRM Linux examples). After sorting, apply the exact same prefix-sum formula `wt[i] = wt[i-1] + p[i-1].bt`!',
+          'Bundle each process in a `struct Proc { int id; int bt; int prio; };`. For **SJF**, sort ascending by `bt` (use `std::stable_sort` so equal burst times stay in input order). For **Priority**, sort by priority (convention matters: smallest number = highest priority in standard Silberschatz / Linux OS examples). After sorting, apply the exact same prefix-sum formula `wt[i] = wt[i-1] + p[i-1].bt`!',
         snippet: `struct Proc { int id, bt, prio; };
 // Ex. 9b SJF sort: shortest burst first (ties keep original order)
 stable_sort(p.begin(), p.end(), [](const Proc& a, const Proc& b) {
@@ -735,7 +735,7 @@ while (done < n) {
           'In Round Robin, NEVER manually sum intermediate waits across turns — simply save finish clock `tat[i] = time`, then `wt[i] = tat[i] - bt[i]`!',
       },
       {
-        title: '4. Comparing All 4 SRM Schedulers',
+        title: '4. Comparing All 4 CPU Schedulers',
         analogy:
           'Pick the right tool per workload: batch throughput loves SJF, interactive terminals need Round Robin\'s bounded response time, critical tasks need Priority (+ Aging), and simple queues use FCFS.',
         explanation:
@@ -968,13 +968,13 @@ int main() {
     chapterNumber: 27,
     trackId: 10,
     title: 'Page Replacement (FIFO, LRU, LFU) & Memory Fit (First/Best/Worst)',
-    subtitle: '21CSC202J Ex. 11 & 12: Virtual memory page faults, Belady anomaly, frequency tie-breaking & contiguous partition fit',
+    subtitle: 'Virtual memory page faults, Belady anomaly, frequency tie-breaking & contiguous partition fit',
     mentalModel:
       'Virtual memory frames are like a tiny `F`-slot bookshelf beside your desk: **FIFO** throws out the oldest book placed on the shelf, **LRU** throws out the book untouched for the longest time, and **LFU** throws out the least-read book (oldest on a tie). Contiguous Memory Fit (**First/Best/Worst Fit**) picks which apartment size fits a family with minimum or largest leftover room.',
     keyTakeaways: [
       'Ex. 11 FIFO: Replace the page loaded earliest via a circular pointer `idx = (idx + 1) % F`. Suffers from **Belady\'s Anomaly** (increasing frames can unexpectedly increase faults!).',
       'Ex. 11 LRU: Track each loaded page\'s `lastUsed` step index; on miss with full frames, evict the frame with the **minimum `lastUsed`**.',
-      'Ex. 11 LFU (SRM rule): Track `freq[frame]` and `loadTime[frame]`; on miss with full frames, evict the minimum `freq`, breaking ties by **earliest `loadTime` (FIFO)** — and reset the new page\'s `freq = 1`!',
+      'LFU Tie-Breaker Rule: Track `freq[frame]` and `loadTime[frame]`; on miss with full frames, evict the minimum `freq`, breaking ties by **earliest `loadTime` (FIFO)** — and reset the new page\'s `freq = 1`!',
       'Ex. 12 Contiguous Fixed-Partition Allocation (`blockUsed[j]`): **First-Fit** chooses first free block `>= procSize[i]`; **Best-Fit** chooses smallest free block `>= procSize[i]`; **Worst-Fit** chooses largest free block `>= procSize[i]`.',
       'Fixed partitions suffer **internal fragmentation** (`blockSize[j] - procSize[i]`), while variable partitions suffer **external fragmentation** (solved by compaction or paging).',
     ],
@@ -1024,7 +1024,7 @@ lastUsed[victim] = step;`,
       {
         title: '3. Ex. 11c — LFU (Least Frequently Used + FIFO Tie-Breaker)',
         analogy:
-          'Keep a tally counter (`freq`) sticky-note on each frame in RAM. On a miss, evict the lowest tally — and per SRM manual page 37, if two frames tie on tally, evict whichever entered RAM earlier!',
+          'Keep a tally counter (`freq`) sticky-note on each frame in RAM. On a miss, evict the lowest tally — and in the standard lab specification, if two frames tie on tally, evict whichever entered RAM earlier!',
         explanation:
           'Store `freq[slot]` AND `loadedAt[slot]`. On **HIT** at slot `j`: increment `freq[j]++` (keep `loadedAt[j]` unchanged!). On **MISS** when full: pick `victim` with smaller `freq`, or equal `freq` and smaller `loadedAt[j]`. Set `frames[victim] = page`, **`freq[victim] = 1`**, `loadedAt[victim] = step`. Watch the subtle bug: NEVER add `+1` to an evicted page\'s old count — reset `freq = 1` for the newcomer!',
         snippet: `// Ex. 11 LFU comparison rule (minimum freq, tie-broken by earliest loadedAt)
@@ -1037,7 +1037,7 @@ freq[victim] = 1;       // Fresh counter for newly loaded page!
 loadedAt[victim] = step;`,
         symbolBreakdown: [
           { symbol: 'freq[victim] = 1', meaning: 'Newly loaded frame starts cleanly at frequency 1 (does not inherit old count)' },
-          { symbol: 'loadedAt[j] < loadedAt[victim]', meaning: 'SRM rule: on frequency tie, evict page that came first (oldest loadedAt)' },
+          { symbol: 'loadedAt[j] < loadedAt[victim]', meaning: 'LFU tie-breaker rule: on frequency tie, evict page that came first (oldest loadedAt)' },
         ],
         rememberHook:
           'LFU on hit: `freq++`! LFU on eviction: lowest `(freq, loadedAt)` -> replace and reset `freq = 1`!',
@@ -1047,7 +1047,7 @@ loadedAt[victim] = step;`,
         analogy:
           'Booking meeting rooms (`blocks`) for teams (`processes`): **First-Fit** grabs the first open room down the hall, **Best-Fit** inspects ALL rooms to find the tightest fit (least leftover chairs), and **Worst-Fit** puts the team in the biggest auditorium so leftover space stays usable.',
         explanation:
-          'Given `m` memory partitions (`block[0..m-1]`) and `n` processes (`proc[0..n-1]`): each partition holds at most 1 process (`used[j] == true` or `block[j] -= proc[i]` depending on fixed vs variable partitioning — SRM Ex. 12 specifically defines **fixed-sized partitions, each partition contains at most one process**, producing `Internal Fragmentation = block[j] - proc[i]`). Keep a `used[m]` boolean array (`false` initially) so an allocated partition isn\'t reused!',
+          'Given `m` memory partitions (`block[0..m-1]`) and `n` processes (`proc[0..n-1]`): each partition holds at most 1 process (`used[j] == true` for **fixed-sized partitions where each partition holds at most one process**, producing `Internal Fragmentation = block[j] - proc[i]`). Keep a `used[m]` boolean array (`false` initially) so an allocated partition isn\'t reused!',
         snippet: `// Ex. 12 Best-Fit vs First-Fit vs Worst-Fit (Fixed Partitions)
 int bestIdx = -1;
 for (int j = 0; j < m; j++) {
@@ -1057,7 +1057,7 @@ for (int j = 0; j < m; j++) {
 }
 if (bestIdx != -1) used[bestIdx] = true; // Assign process i to partition bestIdx`,
         symbolBreakdown: [
-          { symbol: '!used[j] && block[j] >= proc[i]', meaning: 'Fixed-partition eligibility rule from SRM Ex. 12' },
+          { symbol: '!used[j] && block[j] >= proc[i]', meaning: 'Fixed-partition eligibility rule' },
           { symbol: 'Internal Fragmentation', meaning: 'Wasted bytes `block[bestIdx] - proc[i]` locked inside the assigned partition' },
         ],
         rememberHook:
@@ -1070,7 +1070,7 @@ if (bestIdx != -1) used[bestIdx] = true; // Assign process i to partition bestId
         answer: 'FIFO (Belady\'s Anomaly)! LRU and Optimal are stack algorithms so more frames never increase faults.',
       },
       {
-        question: 'In SRM Ex. 11 LFU, if two pages in frames both have frequency `1`, which one gets evicted?',
+        question: 'In LFU Page Replacement, if two pages in frames both have frequency `1`, which one gets evicted?',
         answer: 'The one that arrived in RAM earliest (FIFO tie-breaker: minimum `loadedAt` step).',
       },
       {
@@ -1332,7 +1332,7 @@ int main() {
     chapterNumber: 28,
     trackId: 10,
     title: 'Disk Scheduling (FCFS/SCAN/C-SCAN), File Allocation & Directories',
-    subtitle: '21CSC202J Ex. 13, 14 & 15: Disk arm seek distance, Sequential vs Indexed/Chained blocks & Single vs Two-Level Directories',
+    subtitle: 'Disk arm seek distance, Sequential vs Indexed/Chained blocks & Single vs Two-Level Directories',
     mentalModel:
       'Think of a hard-drive arm like an elevator (`SCAN` sweeps up to the top floor `diskSize-1` then reverses back down, while `C-SCAN` jumps from top straight back to floor `0` for uniform wait time). Meanwhile **File Allocation** packs file pages either back-to-back (`Sequential`) or scattered via an **Index/Chain**, organized inside `Single-Level` vs `Two-Level (MFD -> UFD)` folders.',
     keyTakeaways: [
@@ -1380,7 +1380,7 @@ if (fits) {
 }`,
         symbolBreakdown: [
           { symbol: 'b[j].flag == 0', meaning: 'Marks unallocated free disk block' },
-          { symbol: 'r[i][j]', meaning: 'SRM manual Ex. 14b block table storing allocated block IDs for file `i`' },
+          { symbol: 'r[i][j]', meaning: 'Block table storing allocated block IDs for file `i`' },
         ],
         rememberHook:
           'Sequential = fast direct offset `start + k` (`O(1)`), suffers external fragmentation; Indexed = zero external fragmentation, extra index block lookup.',
@@ -1390,7 +1390,7 @@ if (fits) {
         analogy:
           '**Single-Level** dumps everyone\'s `notes.txt` into one shared classroom box (two students CANNOT both name a file `notes.txt`!). **Two-Level** gives each student a labeled locker (**UFD**) registered on a Master Board (**MFD**).',
         explanation:
-          'Look at SRM Ex. 15 (pages 42–43): it defines `struct { char dname[10], fname[10][10]; int fcnt; } dir;` for Single-Level and `dir[10]` for Two-Level (replace legacy `void main()` / `getch()` with standard `int main()`, `std::string`, and `std::vector`). Every directory **Create** must reject duplicate filenames inside the SAME UFD, **Delete** removes by shifting/swapping the last name (`fname[--fcnt]`), and **Search** scans `0..fcnt-1`.',
+          'Classic C Directory simulations often define `struct { char dname[10], fname[10][10]; int fcnt; } dir;` for Single-Level and `dir[10]` for Two-Level (replace legacy `void main()` / `getch()` with standard `int main()`, `std::string`, and `std::vector`). Every directory **Create** must reject duplicate filenames inside the SAME UFD, **Delete** removes by shifting/swapping the last name (`fname[--fcnt]`), and **Search** scans `0..fcnt-1`.',
         snippet: `// Ex. 15 Two-Level Directory in modern C++ (MFD holds multiple UFDs)
 #include <string>
 #include <vector>
@@ -1412,7 +1412,7 @@ struct UserDir {
           'Reading the printed manual shows pre-standard habits (`void main()`, `getch()`, `random(100)`) that modern `g++` / `clang++` rejects immediately.',
         explanation:
           'When coding Ex. 14 & 15 in Ubuntu `g++` or this studio: replace `void main()` with `int main()` returning `0`; replace non-standard `random(100)` (`<stdlib.h>` Turbo-C macro) with `rand() % 100` from `<cstdlib>`; remove `<conio.h>` / `getch()`; and guard array bounds (`< TOTAL_BLOCKS`, `< 10`) so random probes never overflow disk arrays.',
-        snippet: `// Modern C++ replacements for SRM Manual pages 40-43:
+        snippet: `// Modern C++ replacements for legacy manual snippets:
 // void main()   -->  int main() { ... return 0; }
 // random(100)   -->  rand() % 100  (from <cstdlib>)
 // getch();      -->  (omit on Linux/WASM; console already stays visible)`,

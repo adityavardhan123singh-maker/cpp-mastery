@@ -6,7 +6,7 @@ export const OODP_TRACK3_LESSONS: LessonData[] = [
     chapterNumber: 9,
     trackId: 3,
     title: 'OOP Foundations, Copy Constructors, Static, Friend & UML Basics',
-    subtitle: 'OODP Unit 1: Encapsulation, Rule of Three, Friend/Inline & Class/Use-Case Diagrams',
+    subtitle: 'OOP Core: Encapsulation, Rule of Three, Friend/Inline & Class/Use-Case Diagrams',
     mentalModel:
       'Think of a C++ class as a sealed bank vault with a teller window: `private` data is locked inside, `public` methods are the teller window, `static` is the bank-wide shared bulletin board, `friend` is an auditor with a special pass, and a copy constructor builds a brand-new twin vault instead of letting two owners share the same locker key.',
     keyTakeaways: [
@@ -403,7 +403,7 @@ int Ticket::issued = 0;`,
     },
     drawers: {
       oaPatterns: [
-        'SRM OODP Unit 1 classic coding questions: Deep Copy Constructor + Rule of Three, `static` object counter, and `friend` function swapping or summing private members of two classes.',
+        'OOP Classic Coding Questions: Deep Copy Constructor + Rule of Three, `static` object counter, and `friend` function swapping or summing private members of two classes.',
         'Manipulator quiz favorite: `setw(n)` only formats the very next insertion, whereas `setprecision(n)` and `setfill(c)` stay sticky until changed.'
       ],
       underTheHood: [
@@ -417,7 +417,7 @@ int Ticket::issued = 0;`,
     chapterNumber: 10,
     trackId: 3,
     title: 'Function/Operator Overloading & UML Interaction Diagrams',
-    subtitle: 'OODP Unit 2: Compile-Time Polymorphism, Unary/Binary Operators, Friend Rules & Sequence/Collaboration UML',
+    subtitle: 'Compile-Time Polymorphism, Unary/Binary Operators, Friend Rules & Sequence/Collaboration UML',
     mentalModel:
       'Compile-time polymorphism means ONE name, MANY forms picked by the compiler BEFORE the program ever runs: overloaded functions choose by parameter list, overloaded operators let `+` or `-` work on your own classes like `Complex` or `Matrix`, and UML Sequence/Collaboration Diagrams trace which object sends which message and in what order.',
     keyTakeaways: [
@@ -779,7 +779,7 @@ bool equalsFirst(int x) const { return val[0] == x; } // Cannot overload ::`,
     chapterNumber: 11,
     trackId: 3,
     title: 'Inheritance, Diamond Virtual Base & UML State/Activity Diagrams',
-    subtitle: 'OODP Unit 3 Part 1: 5 Inheritance Types, 3x3 Visibility Matrix, Constructor Order & Behavioral UML',
+    subtitle: 'Inheritance: 5 Inheritance Types, 3x3 Visibility Matrix, Constructor Order & Behavioral UML',
     mentalModel:
       'Inheritance lets a `Derived` class reuse and extend a `Base` class ("IS-A" relationship). Think of a family heirloom: `public` inheritance keeps public things public, `private` inheritance locks everything inherited into the basement, `virtual` inheritance stops the Diamond Problem from putting two grandfathers inside one grandson, and constructors build from the foundation (`Base`) up while destructors tear down from the roof (`Derived`) down.',
     keyTakeaways: [
@@ -1137,7 +1137,7 @@ class Secret : public Top {}; // Keep public if main() needs s.val`,
     chapterNumber: 12,
     trackId: 3,
     title: 'Virtual Functions, Runtime Polymorphism & Abstract Classes',
-    subtitle: 'OODP Unit 3 Part 2: Early vs Late Binding, vtable/vptr, virtual ~Base(), Pure Virtual & Interfaces',
+    subtitle: 'Runtime Polymorphism: Early vs Late Binding, vtable/vptr, virtual ~Base(), Pure Virtual & Interfaces',
     mentalModel:
       'Without `virtual`, C++ looks at the LABEL on a pointer (`Base* p`) at compile time (Early Binding) and calls `Base::speak()` even if `p` actually holds a `Dog`. Putting `virtual` on the Base method puts a small dispatch table (`vptr -> vtable`) inside every object so C++ looks inside the REAL object at runtime (Late/Dynamic Binding) and lets `Dog` bark!',
     keyTakeaways: [

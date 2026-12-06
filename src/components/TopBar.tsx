@@ -277,7 +277,7 @@ export function TopBar({
                       isDark ? 'bg-slate-900 text-slate-100' : 'bg-white text-[#1B2028]'
                     }`}
                   >
-                    <optgroup label="C++ · PPS · OODP · DSA · DAA & OS Labs">
+                    <optgroup label="C++ · Foundations · OOP · DSA · Algorithms & OS Labs">
                       {PHASE1_LESSONS.filter((l) => l.language !== 'python').map((l) => (
                         <option key={l.id} value={l.id}>
                           [C++] Ch {l.chapterNumber}: {l.title}

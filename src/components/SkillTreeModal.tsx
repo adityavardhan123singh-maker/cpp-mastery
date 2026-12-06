@@ -48,13 +48,14 @@ const BADGE_NAMES: Record<string, string> = {
 
 const TRACK_SUBJECTS = [
   { id: 'ALL', label: 'All Tracks' },
-  { id: '21CSS101J', label: 'PPS' },
-  { id: '21CSC101T', label: 'OODP' },
-  { id: '21CSC201J', label: 'DSA' },
-  { id: '21CSC204J', label: 'DAA' },
-  { id: '21CSC202J', label: 'OS Lab' },
-  { id: '21CSC203P', label: 'APP Python' },
-  { id: 'Python Core', label: 'Core Python' },
+  { id: 'CPP-BASICS', label: 'C++ Basics' },
+  { id: 'CPP-OOP', label: 'OOP' },
+  { id: 'DSA', label: 'DSA' },
+  { id: 'ALGO', label: 'Algorithms' },
+  { id: 'OS', label: 'OS Labs' },
+  { id: 'PY-DATA', label: 'Python & Data' },
+  { id: 'PY-ADV', label: 'Py Paradigms' },
+  { id: 'PY-CORE', label: 'Core Python' },
 ];
 
 export function SkillTreeModal({
@@ -79,7 +80,7 @@ export function SkillTreeModal({
   const lvl = getLevelInfo(progress.xp);
   const weekly = getWeeklyChapterProgress(progress);
   const quests = getDailyQuestList(progress);
-  const srmMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
+  const topicMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
 
   // Build 63-day (9 weeks) activity heatmap ending today
   const heatmapDays: Array<{ key: string; count: number }> = [];
@@ -223,9 +224,7 @@ export function SkillTreeModal({
                   const lessonsForSub =
                     subjectFilter === 'ALL'
                       ? PHASE1_LESSONS
-                      : PHASE1_LESSONS.filter((l) =>
-                          (srmMap[l.id]?.courseCode ?? '').includes(subjectFilter)
-                        );
+                      : PHASE1_LESSONS.filter((l) => topicMap[l.id]?.courseCode === subjectFilter);
                   downloadOrPrintExamSheet(
                     TRACK_SUBJECTS.find((s) => s.id === subjectFilter)?.label ?? 'All Chapters',
                     lessonsForSub,
@@ -297,8 +296,8 @@ export function SkillTreeModal({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {TRACK_SUBJECTS.filter((s) => s.id !== 'ALL').map((sub) => {
-              const matching = SYLLABUS_CHAPTERS.filter((c) =>
-                (srmMap[c.id]?.courseCode ?? '').includes(sub.id)
+              const matching = SYLLABUS_CHAPTERS.filter(
+                (c) => topicMap[c.id]?.courseCode === sub.id
               );
               const doneCnt = matching.filter((c) =>
                 progress.completedChapters.includes(c.id)
@@ -331,7 +330,7 @@ export function SkillTreeModal({
             const nodes = SYLLABUS_CHAPTERS.filter((c) => {
               if (c.trackId !== track.id) return false;
               if (subjectFilter === 'ALL') return true;
-              return (srmMap[c.id]?.courseCode ?? '').includes(subjectFilter);
+              return topicMap[c.id]?.courseCode === subjectFilter;
             });
             if (nodes.length === 0) return null;
 

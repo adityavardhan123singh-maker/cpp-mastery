@@ -10,12 +10,12 @@ function escapeHtml(s: string): string {
 }
 
 export function buildPrintableExamHtml(title: string, lessons: LessonData[]): string {
-  const srmMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
+  const topicMap = EXAM_PROFILES[0]?.chapterMappings ?? {};
   return `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>SRM Exam &amp; Lab Viva Sheet - ${escapeHtml(title)}</title>
+<title>Exam Cheatsheet &amp; Interview Guide - ${escapeHtml(title)}</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 18px; color: #1b2028; line-height: 1.45; }
   h1 { border-bottom: 3px solid #1b2028; padding-bottom: 10px; font-size: 22px; }
@@ -30,15 +30,15 @@ export function buildPrintableExamHtml(title: string, lessons: LessonData[]): st
 </head>
 <body>
   <button class="no-print" onclick="window.print()" style="padding:9px 16px;background:#F46B45;color:#fff;border:0;border-radius:8px;font-weight:800;cursor:pointer;margin-bottom:14px">Print / Save as PDF</button>
-  <h1>${escapeHtml(title)} · Exam Cheat Sheet &amp; Lab Viva Guide (${lessons.length} Chapters)</h1>
+  <h1>${escapeHtml(title)} · Exam Cheat Sheet &amp; Interview Guide (${lessons.length} Chapters)</h1>
   ${lessons
     .map((l) => {
-      const srm = srmMap[l.id];
+      const topic = topicMap[l.id];
       const qas = getInterviewQAs(l.id);
       return `<div class="card">
-        <div class="meta">Ch ${l.chapterNumber} (${l.language === 'python' ? 'Python' : 'C++'}) ${srm ? `· ${escapeHtml(srm.courseCode)} · ${escapeHtml(srm.unit)}` : ''}</div>
+        <div class="meta">Ch ${l.chapterNumber} (${l.language === 'python' ? 'Python' : 'C++'}) ${topic ? `· ${escapeHtml(topic.courseName)} · ${escapeHtml(topic.unit)}` : ''}</div>
         <h3>${escapeHtml(l.title)}</h3>
-        <p style="margin:4px 0"><strong>Exam Strategy:</strong> ${escapeHtml(srm?.examTip ?? l.mentalModel)}</p>
+        <p style="margin:4px 0"><strong>Study Strategy:</strong> ${escapeHtml(topic?.examTip ?? l.mentalModel)}</p>
         <ul>${l.keyTakeaways.map((k) => `<li>${escapeHtml(k)}</li>`).join('')}</ul>
         ${l.drawers.oaPatterns.length ? `<p style="font-size:12px"><strong>Common Exam Traps:</strong> ${l.drawers.oaPatterns.map(escapeHtml).join(' | ')}</p>` : ''}
         <pre>${escapeHtml(l.challenge.solutionCode)}</pre>

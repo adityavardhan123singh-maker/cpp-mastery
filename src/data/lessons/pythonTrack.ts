@@ -224,8 +224,8 @@ ok = "a" in "cat"`,
     },
     drawers: {
       oaPatterns: [
-        'PPS Unit 4 MCQ Favorite: `-11 // 3 == -4` (NOT `-3`!), because Python floors toward `-infinity`.',
-        'PPS Exam Question: Compiler vs Interpreter table + Docstring vs `#` comment rules.',
+        'Python Floor-Division MCQ Favorite: `-11 // 3 == -4` (NOT `-3`!), because Python floors toward `-infinity`.',
+        'Exam Question: Compiler vs Interpreter table + Docstring vs `#` comment rules.',
       ],
       underTheHood: [
         'This app executes your code natively inside WebAssembly CPython 3.12 (Pyodide) with zero server calls.',
@@ -476,7 +476,7 @@ ok_dict = {(1, 2): "origin"}`,
     },
     drawers: {
       oaPatterns: [
-        'Classic PPS Exam Comparison: List vs Tuple vs Set vs Dictionary table.',
+        'Classic Exam Comparison: List vs Tuple vs Set vs Dictionary table.',
         'Why can a Tuple be a Dictionary key (`{(1, 2): "ok"}`) while a List cannot (`{[1, 2]: "err"}`)? Lists are mutable (unhashable)!',
       ],
       underTheHood: [
@@ -814,7 +814,7 @@ print(df.apply(np.sum, axis=1).tolist())  # [34, 34, 34]`,
         analogy:
           'NumPy is a Formula-1 engine for raw grids of numbers; Pandas is a full pickup truck built ON TOP of NumPy to haul messy labeled tables.',
         explanation:
-          'From PPS Unit 5: NumPy focuses on homogeneous numerical arrays (`ndarray`), uses less memory, and indexes faster for pure math (`<= 50K` ops); Pandas provides heterogeneous `Series`/`DataFrame` tables (great for 500K+ rows of business/CSV analytics) using more memory. Other key libraries in the ecosystem: **SciPy** (scientific math), **Matplotlib** (plots/charts), **Scikit-learn** (ML), **TensorFlow / PyTorch** (deep learning), **Scrapy** (web crawling).',
+          'Core Python Data Science: NumPy focuses on homogeneous numerical arrays (`ndarray`), uses less memory, and indexes faster for pure math (`<= 50K` ops); Pandas provides heterogeneous `Series`/`DataFrame` tables (great for 500K+ rows of business/CSV analytics) using more memory. Other key libraries in the ecosystem: **SciPy** (scientific math), **Matplotlib** (plots/charts), **Scikit-learn** (ML), **TensorFlow / PyTorch** (deep learning), **Scrapy** (web crawling).',
         snippet: `# Quick ecosystem cheat sheet:
 # - NumPy: fast numerical ndarrays (vectors/matrices)
 # - Pandas: tabular Series & DataFrames (CSV/Excel cleanup)
@@ -964,8 +964,8 @@ older = df.query("age > 15")`,
     },
     drawers: {
       oaPatterns: [
-        'PPS Unit 5 10-Mark Question: Write the comparison table between **Pandas** and **NumPy** (Tabular DataFrame/Series vs Numerical ndarray, memory efficiency, row scale).',
-        'PPS Unit 5 Exam Favorite: Trace `df.apply(np.sum, axis=0)` vs `df.apply(np.sum, axis=1)` diagram!',
+        'Long-Answer Classic: Write the comparison table between **Pandas** and **NumPy** (Tabular DataFrame/Series vs Numerical ndarray, memory efficiency, row scale).',
+        'DataFrame Exam Favorite: Trace `df.apply(np.sum, axis=0)` vs `df.apply(np.sum, axis=1)` diagram!',
       ],
       underTheHood: [
         'Under the hood, each homogeneous group of columns in a Pandas DataFrame is stored inside a NumPy BlockManager array.',

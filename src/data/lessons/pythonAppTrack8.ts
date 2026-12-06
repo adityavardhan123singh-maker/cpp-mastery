@@ -291,8 +291,8 @@ print(reduce(lambda a, b: a + b, [], 0))`,
     },
     drawers: {
       oaPatterns: [
-        '21CSC203P Unit 4 Lecture Trap: On Slide 16 `team_names = map(...)` is followed by `print(names)` (printing the original list!), and on Slide 26 `input.split` lacks parentheses `input().split()`. Write `list(map(...))` in Python 3!',
-        'APP 10-Mark Favorite: Compare Functional vs Procedural vs Object-Oriented paradigms (Immutability, State/Side Effects, Loops vs Recursion, Abstraction over Data + Behavior).',
+        'Functional Python Lecture Trap: Calling `team_names = map(...)` then `print(names)` prints the untouched list, and writing `input.split` misses `()`. Wrap with `list(map(...))` in Python 3!',
+        'Paradigm Comparison Favorite: Compare Functional vs Procedural vs Object-Oriented paradigms (Immutability, State/Side Effects, Loops vs Recursion, Abstraction over Data + Behavior).',
       ],
       underTheHood: [
         'Every Python closure stores captured outer variables inside `fn.__closure__` cell objects, keeping them alive after the outer stack frame pops.',

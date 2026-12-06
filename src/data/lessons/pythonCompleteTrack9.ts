@@ -299,11 +299,11 @@ print(list(even_squares(limit)))
       {
         title: '1. class, self, __init__ & Class vs Instance Attributes',
         analogy:
-          'Instance attributes (`self.name`) are a student’s own backpack; Class attributes (`school = "SRM"`) are the shared chalkboard bolted to the classroom wall!',
+          'Instance attributes (`self.name`) are a student’s own backpack; Class attributes (`school = "Academy"`) are the shared chalkboard bolted to the classroom wall!',
         explanation:
           'In Python, `class Foo:` automatically passes the instance object as the first argument (`self`) to every normal method. Store per-object data on `self.x`. Putting a mutable list like `tags = []` at class level makes EVERY object share the exact same list! Assign immutable counters/constants at class level (`count = 0`), and keep mutable state inside `def __init__(self): self.tags = []`.',
         snippet: `class Student:
-    school = "SRM"                    # Class attribute shared by all
+    school = "Academy"                # Class attribute shared by all
 
     def __init__(self, name, marks):
         self.name = name              # Instance attribute
@@ -311,7 +311,7 @@ print(list(even_squares(limit)))
 
 s1 = Student("Asha", [90, 95])
 s2 = Student("Ravi", [85])
-print(s1.school, s1.name, s2.marks)   # SRM Asha [85]`,
+print(s1.school, s1.name, s2.marks)   # Academy Asha [85]`,
         symbolBreakdown: [
           { symbol: 'self', meaning: 'Explicit reference to the current object instance (like C++ this)' },
           { symbol: '__init__', meaning: 'Initializer executed automatically after object creation' },
@@ -789,8 +789,8 @@ finally:
           id: 'tc-34-1',
           tier: 'basic',
           label: 'Valid JSON -> extracts emails + masks digits + DONE',
-          stdin: '{"msg": "Mail alice_1@srm.edu pin 4092 and bob@x.io"}\n5\n',
-          expectedStdout: 'alice_1,bob\nMail alice_#@srm.edu pin # and bob@x.io\nDONE',
+          stdin: '{"msg": "Mail alice_1@demo.dev pin 4092 and bob@x.io"}\n5\n',
+          expectedStdout: 'alice_1,bob\nMail alice_#@demo.dev pin # and bob@x.io\nDONE',
         },
         {
           id: 'tc-34-2',
@@ -846,7 +846,7 @@ found = re.search(r"\\d+", "id=42")`,
     },
     drawers: {
       oaPatterns: [
-        'Interview Classic: Why is `csv.reader` required instead of `line.split(",")`? Quoted fields like `"1,200",SRM` split wrong on raw commas!',
+        'Interview Classic: Why is `csv.reader` required instead of `line.split(",")`? Quoted fields like `"1,200",Academy` split wrong on raw commas!',
         'Regex Trap: Non-greedy `*?` vs greedy `*` (`r"<.*?>"` matches `"<a>"` in `"<a><b>"`, whereas `r"<.*>"` swallows the entire string!).',
       ],
       underTheHood: [
