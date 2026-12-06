@@ -284,7 +284,7 @@ export function TopBar({
                         </option>
                       ))}
                     </optgroup>
-                    <optgroup label="Python · NumPy · Pandas · APP & Core">
+                    <optgroup label="Python · NumPy · Pandas · Paradigms & Core">
                       {PHASE1_LESSONS.filter((l) => l.language === 'python').map((l) => (
                         <option key={l.id} value={l.id}>
                           [Python] Ch {l.chapterNumber}: {l.title}

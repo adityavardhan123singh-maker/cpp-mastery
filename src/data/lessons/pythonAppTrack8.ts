@@ -104,7 +104,7 @@ print([fixed(c) for c in [13, 10]]) # [88, 65]`,
           'SQL queries tables; Logic Programming (`pyDatalog` / Prolog) queries a family tree of Facts and Rules using resolution & inference.',
         explanation:
           'In Logic Programming, a program is a set of predicates with Syntax, Semantics, and Inference Rules. A Clause is either a **Fact** (axiom assumed true, e.g. `+male("adam")`, `+parent("barney", "adam")`) or a **Rule** (`son(X, Y) <= male(X) & parent(Y, X)` — equivalent to Prolog `:-` with `,` for AND and `;` for OR). **Recursive rules** resolve chains like `indirect_manager(X, Y) <= (manager[X] == Z) & indirect_manager(Z, Y)` or `factorial[N] = N * factorial[N-1]`, answered via **Queries** (`pyDatalog.ask(...)`).',
-        snippet: `# Conceptual pyDatalog syntax from APP Unit 4:
+        snippet: `# Conceptual pyDatalog syntax:
 # pyDatalog.create_atoms('parent,male,female,son,X,Y')
 # +male('adam')
 # +parent('barney', 'adam')
@@ -260,8 +260,8 @@ print(",".join(chain) if chain else "none")
       bugTag: 'python-logic',
     },
     auditAi: {
-      title: 'Spot Unit-4 Functional & Legacy Slide Bugs',
-      context: 'Select ALL buggy lines in this snippet adapted from the APP slides.',
+      title: 'Spot Functional & Python 3 Trap Bugs',
+      context: 'Select ALL buggy lines in this snippet.',
       lines: [
         'from functools import reduce, partial',
         'double = lambda x: return x * 2',
@@ -440,7 +440,7 @@ print("Done")`,
 lock.release()`,
       options: ['Prints Done safely', 'Deadlocks forever', 'Raises RuntimeError: release unlocked lock', 'Resets lock to locked'],
       correctIndex: 2,
-      explanation: 'Rule 3 from APP Unit 4 (`LOCK in python`): calling `release()` when the lock is already in the unlocked state raises `RuntimeError`!',
+      explanation: 'Python threading Lock rule: calling `release()` when the lock is already in the unlocked state raises `RuntimeError`!',
     },
     visualizerSteps: [
       {
@@ -598,11 +598,11 @@ print("Socket Ready")`,
     },
     drawers: {
       oaPatterns: [
-        'APP Unit 4 OA Question: Distinguish **Process Farm (Master-Slave)** vs **Work Pool** (coordinator assigns vs dynamic shared pool) and **Functional Decomposition** vs **Domain Decomposition**.',
-        'APP Exam Diagram: Draw Client/Server Symmetry for TCP sockets (`socket -> bind -> listen -> accept -> recv/send -> close`).',
+        'Concurrency Question: Distinguish **Process Farm (Master-Slave)** vs **Work Pool** (coordinator assigns vs dynamic shared pool) and **Functional Decomposition** vs **Domain Decomposition**.',
+        'Socket Diagram: Draw Client/Server Symmetry for TCP sockets (`socket -> bind -> listen -> accept -> recv/send -> close`).',
       ],
       underTheHood: [
-        'In CPython, CPU-bound `threading.Thread` workers share a single core lock (the **GIL**), which is why Unit 4 pairs `threading` with `multiprocessing.Process` for true multi-core parallelism!',
+        'In CPython, CPU-bound `threading.Thread` workers share a single core lock (the **GIL**), which is why CPU-heavy Python pairs `threading` with `multiprocessing.Process` for true multi-core parallelism!',
       ],
     },
   },
@@ -650,7 +650,7 @@ print(state in {'q1'})            # True (ends with '0')`,
           'A DFA must follow one rail track; an NFA can split into multiple clones simultaneously (`{q0, q1}`) and jump across `ε` bridges for free!',
         explanation:
           'An **NFA** extends DFA so `δ: Q × Σ -> P(Q)` returns a *set* of possible next states and allows `ε` (empty-string `""`) transitions. You can compile any regular expression into an NFA with 3 rules: **Union (`R + S`)** = parallel edges, **Concatenation (`R S`)** = intermediate node, **Kleene Star (`R*`)** = `ε`-loop. In Python `automata-lib`, build `DFA(...)` or `NFA(...)` with dictionaries and query `.read_input()`, `.read_input_stepwise()`, `.accepts_input()`, and `.validate()`.',
-        snippet: `# From APP Unit 5 (automata-lib syntax):
+        snippet: `# Classic automata-lib syntax:
 # from automata.fa.dfa import DFA
 # from automata.fa.nfa import NFA
 # dfa = DFA(
@@ -886,8 +886,8 @@ frac = sym.Rational(1, 2)`,
     },
     drawers: {
       oaPatterns: [
-        'APP Unit 5 Exam Question: Convert a Regex like `(ab)* + ba` into an NFA using `R + S`, `RS`, `R*` rules (Slide 25).',
-        'APP SymPy Cheat Sheet: `limit()`, `diff()`, `integrate()`, `series()`, `expand()`, `simplify()`, `trigsimp()`, `Eq() + solve()`, `Matrix()`.',
+        'Automata Exam Question: Convert a Regex like `(ab)* + ba` into an NFA using `R + S`, `RS`, `R*` rules.',
+        'SymPy Cheat Sheet: `limit()`, `diff()`, `integrate()`, `series()`, `expand()`, `simplify()`, `trigsimp()`, `Eq() + solve()`, `Matrix()`.',
       ],
       underTheHood: [
         'In `automata-lib`, `nfa` evaluates inputs by maintaining a reachable-state set updated through `ε`-closure at every character step.',
@@ -983,7 +983,7 @@ c.create_line(10, 10, 200, 200, fill="white")`,
         analogy:
           '`Menubutton` is the "File" header button on a toolbar, while `Menu` holds the dropdown items (`New`, `Open`, separator bar, `Exit`).',
         explanation:
-          'Build dropdown menus using `menubutton = Menubutton(root, text="File")`, attach `menu = Menu(menubutton, tearoff=0)`, link `menubutton["menu"] = menu`, and populate with `.add_command(label=..., command=...)`, `.add_checkbutton(...)`, and `.add_separator()`. Watch for common APP slide typos when writing real Python 3 code: Slide 56 wrote `Import tKinter` (must be lowercase `import tkinter as tk`), and Slide 82 left `command=` empty without a function name (`command=` raises `SyntaxError`!).',
+          'Build dropdown menus using `menubutton = Menubutton(root, text="File")`, attach `menu = Menu(menubutton, tearoff=0)`, link `menubutton["menu"] = menu`, and populate with `.add_command(label=..., command=...)`, `.add_checkbutton(...)`, and `.add_separator()`. Watch for common syntax typos when writing real Python 3 code: mixed-case `Import tKinter` (must be lowercase `import tkinter as tk`), or leaving `command=` empty without a function name (`command=` raises `SyntaxError`!).',
         snippet: `import tkinter as tk
 root = tk.Tk()
 
@@ -1166,8 +1166,8 @@ btn.pack()`,
     },
     drawers: {
       oaPatterns: [
-        'APP Unit 5 Exam Favorite: List any 6 Tkinter widgets (`Label`, `Button`, `Entry`, `Canvas`, `Checkbutton`, `Radiobutton`, `Scale`, `Spinbox`, `Menubutton`) and explain the 3 geometry managers (`pack`, `grid`, `place`).',
-        'APP Unit 5 Slide Typo Check: Slide 56 shows `Import tKinter as tk` and Slide 82 leaves `command=` blank — always write lowercase `import tkinter as tk` and supply a callable!',
+        'Tkinter Exam Favorite: List any 6 Tkinter widgets (`Label`, `Button`, `Entry`, `Canvas`, `Checkbutton`, `Radiobutton`, `Scale`, `Spinbox`, `Menubutton`) and explain the 3 geometry managers (`pack`, `grid`, `place`).',
+        'Tkinter Common Typo Check: Never write mixed-case `Import tKinter` or leave `command=` blank — always write lowercase `import tkinter as tk` and supply a callable!',
       ],
       underTheHood: [
         'Every Tkinter call crosses from Python into an embedded Tcl/Tk C interpreter loop; `root.mainloop()` yields to OS window events without spinning 100% CPU.',
