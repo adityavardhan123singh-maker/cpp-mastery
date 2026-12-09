@@ -2163,7 +2163,7 @@ int main() {
 200 50 4
 50:4
 `,isHidden:!0}],localSanitizerCommand:"clang++ -Wall -Wextra -std=c++17 main.cpp -o app && ./app",bugTag:"dangling-pointer"},auditAi:{title:"Fix Classic STL Iterator & Algorithm Mistakes",context:"Spot two fatal STL bugs in this code using `std::list`, `std::vector`, and `std::max_element`.",lines:["list<int> lst;","lst.push_back(3); lst.push_back(1);","sort(lst.begin(), lst.end());","vector<int> v;","v.push_back(10); v.push_back(20);","int m = max_element(v.begin(), v.end());","cout << m << endl;"],acceptedLines:[2,5],explanation:"Line 3 fails to compile because `std::sort` needs random-access iterators, which `std::list` lacks—call `lst.sort();`. Line 6 fails because `max_element(...)` returns an iterator, NOT an `int`—write `int m = *max_element(v.begin(), v.end());`.",fixSnippet:`lst.sort();
-int m = *max_element(v.begin(), v.end());`,bugTag:"linker-syntax"},feynman:{question:"Explain the 4 pillars of STL (Containers, Iterators, Algorithms, Functors), why `std::sort` fails on `std::list`, and when to choose `vector` vs `deque` vs `set` vs `map`.",rubricKeywords:["container","iterator","algorithm","functor"],sampleChecklist:["Named all 4 components (Containers, Iterators, Algorithms, Functors) and how `[begin, end)` decouples algorithms from containers.","Explained that `std::list` uses bidirectional iterators so `std::sort` fails—you must call `lst.sort()`.","Contrasted `vector` (random access, back push), `deque` (front+back push), `set` (unique sorted keys), and `map` (sorted key-value dictionary)."]},drawers:{oaPatterns:["Classic STL trap: erasing inside a `vector`/`map` loop with `for (it = v.begin(); it != v.end(); ++it) v.erase(it);` causes UB because `erase` invalidates `it`—assign `it = v.erase(it);` instead!","`stack::pop()`, `queue::pop()`, and `priority_queue::pop()` all return `void`—always read `.top()` or `.front()` BEFORE calling `.pop()`."],underTheHood:["Iterators are zero-overhead abstractions: `vector<int>::iterator` optimizes straight down to raw pointer arithmetic in `-O2` assembly!","Standard `set` and `map` nodes are heap-allocated Red-Black Tree nodes, guaranteeing $O(\\log n)$ worst-case lookup and preserving iterators across unrelated inserts."]}}],o=[{id:"ch-16",chapterNumber:16,trackId:5,title:"Complexity, Dynamic Structs & Linked Lists",subtitle:"ADT, Big-O/Omega/Theta, Search/Sort, Self-Referential Structs & Circular/Sparse Lists",mentalModel:"Think of an array like lockers bolted to a wall (instant jump to locker #i, slow to insert in the middle), while a Linked List is a treasure-hunt chain of clues on sticky notes anywhere in heap memory: each clue holds data plus the next address pointer.",keyTakeaways:["ADT = Type + Function Names + Behaviour (hides implementation: Array vs Linked List behind the same List interface).","Asymptotic bounds: O(g) = worst-case upper ceiling, Omega(g) = best-case lower floor, Theta(g) = tight exact growth; Insertion Sort is O(n) best vs O(n^2) worst.","Self-referential struct: struct Node { int data; Node* next; }; allocated dynamically with new and freed with delete (C: malloc/free).","Singly Linked List gives O(1) front insert; Doubly Linked List adds prev for O(1) two-way unlink; Circular Linked List sets last->next = head (traverse with do..while).","Core Unit 2 List Applications: Sparse Matrix (Triplet [r,c,v] + Fast Transpose), Polynomial Addition (coeff, exp), and Josephus Elimination Circle."],conceptSteps:[{title:"1. ADT & Asymptotic Complexity (O, Omega, Theta)",analogy:"An ADT is a car dashboard (steering, brake, gas) — you know WHAT each control does without caring whether the engine is petrol or electric.",explanation:"Space complexity follows S(P) = C + S_P(I): fixed instruction/variable space C plus instance-dependent space S_P(I) (like recursion stack or dynamic arrays). Time complexity counts dominant primitive steps (Count Variable / Table Method: s/e * frequency), ignoring low-order terms and constants: O(g(n)) gives upper bound <= c*g(n), Omega(g(n)) gives lower bound >= c*g(n), and Theta(g(n)) sandwiches f(n) from both sides. All three are transitive, reflexive, and satisfy the transpose rule (f = O(g) iff g = Omega(f)).",snippet:`// Linear Search: O(n) unsorted  |  Binary Search: O(log n) sorted
+int m = *max_element(v.begin(), v.end());`,bugTag:"linker-syntax"},feynman:{question:"Explain the 4 pillars of STL (Containers, Iterators, Algorithms, Functors), why `std::sort` fails on `std::list`, and when to choose `vector` vs `deque` vs `set` vs `map`.",rubricKeywords:["container","iterator","algorithm","functor"],sampleChecklist:["Named all 4 components (Containers, Iterators, Algorithms, Functors) and how `[begin, end)` decouples algorithms from containers.","Explained that `std::list` uses bidirectional iterators so `std::sort` fails—you must call `lst.sort()`.","Contrasted `vector` (random access, back push), `deque` (front+back push), `set` (unique sorted keys), and `map` (sorted key-value dictionary)."]},drawers:{oaPatterns:["Classic STL trap: erasing inside a `vector`/`map` loop with `for (it = v.begin(); it != v.end(); ++it) v.erase(it);` causes UB because `erase` invalidates `it`—assign `it = v.erase(it);` instead!","`stack::pop()`, `queue::pop()`, and `priority_queue::pop()` all return `void`—always read `.top()` or `.front()` BEFORE calling `.pop()`."],underTheHood:["Iterators are zero-overhead abstractions: `vector<int>::iterator` optimizes straight down to raw pointer arithmetic in `-O2` assembly!","Standard `set` and `map` nodes are heap-allocated Red-Black Tree nodes, guaranteeing $O(\\log n)$ worst-case lookup and preserving iterators across unrelated inserts."]}}],s=[{id:"ch-16",chapterNumber:16,trackId:5,title:"Complexity, Dynamic Structs & Linked Lists",subtitle:"ADT, Big-O/Omega/Theta, Search/Sort, Self-Referential Structs & Circular/Sparse Lists",mentalModel:"Think of an array like lockers bolted to a wall (instant jump to locker #i, slow to insert in the middle), while a Linked List is a treasure-hunt chain of clues on sticky notes anywhere in heap memory: each clue holds data plus the next address pointer.",keyTakeaways:["ADT = Type + Function Names + Behaviour (hides implementation: Array vs Linked List behind the same List interface).","Asymptotic bounds: O(g) = worst-case upper ceiling, Omega(g) = best-case lower floor, Theta(g) = tight exact growth; Insertion Sort is O(n) best vs O(n^2) worst.","Self-referential struct: struct Node { int data; Node* next; }; allocated dynamically with new and freed with delete (C: malloc/free).","Singly Linked List gives O(1) front insert; Doubly Linked List adds prev for O(1) two-way unlink; Circular Linked List sets last->next = head (traverse with do..while).","Core Unit 2 List Applications: Sparse Matrix (Triplet [r,c,v] + Fast Transpose), Polynomial Addition (coeff, exp), and Josephus Elimination Circle."],conceptSteps:[{title:"1. ADT & Asymptotic Complexity (O, Omega, Theta)",analogy:"An ADT is a car dashboard (steering, brake, gas) — you know WHAT each control does without caring whether the engine is petrol or electric.",explanation:"Space complexity follows S(P) = C + S_P(I): fixed instruction/variable space C plus instance-dependent space S_P(I) (like recursion stack or dynamic arrays). Time complexity counts dominant primitive steps (Count Variable / Table Method: s/e * frequency), ignoring low-order terms and constants: O(g(n)) gives upper bound <= c*g(n), Omega(g(n)) gives lower bound >= c*g(n), and Theta(g(n)) sandwiches f(n) from both sides. All three are transitive, reflexive, and satisfy the transpose rule (f = O(g) iff g = Omega(f)).",snippet:`// Linear Search: O(n) unsorted  |  Binary Search: O(log n) sorted
 int binarySearch(const int arr[], int n, int target) {
     int low = 0, high = n - 1;
     while (low <= high) {
@@ -3170,4 +3170,959 @@ First: 1 5 8 6 3 7 2 4`}],localSanitizerCommand:"g++ -std=c++20 -fsanitize=addre
 if (s < n - m) {
     t = (d * (t - T[s] * h) + T[s + m]) % q;
     if (t < 0) t += q;
-}`,bugTag:"signed-overflow"},feynman:{question:"Distinguish Backtracking from Branch & Bound, contrast Las Vegas vs Monte Carlo algorithms, and explain P, NP, NP-Hard, and NP-Complete in plain English.",rubricKeywords:["DFS","bounding","Las Vegas","Monte Carlo","verify","NP-Complete"],sampleChecklist:["Backtracking searches DFS with feasibility checks (all solutions); Branch & Bound searches optimization trees with bounding functions in a priority queue to prune suboptimal subtrees.","Las Vegas is always right with expected runtime; Monte Carlo finishes in deterministic time with small error probability.","P solves in polynomial time; NP verifies certificates in polynomial time; NP-Complete sits in both NP and NP-Hard (SAT, Vertex Cover, Hamiltonian Cycle)."]},drawers:{oaPatterns:["Bitmasking diagonals (`cols`, `diag1`, `diag2`) cuts N-Queens `isSafe()` from O(N) down to O(1) per cell!","KMP uses an O(m) LPS prefix table to guarantee strict O(n+m) worst-case string search without Rabin-Karp spurious collisions."],underTheHood:["Production SAT solvers (CDCL) combine Backtracking with conflict-driven clause learning and unit propagation to solve millions of Boolean variables despite worst-case NP-Completeness."]}}];export{o as D,n as O,e as T,t as a,i as b,a as c,r as d};
+}`,bugTag:"signed-overflow"},feynman:{question:"Distinguish Backtracking from Branch & Bound, contrast Las Vegas vs Monte Carlo algorithms, and explain P, NP, NP-Hard, and NP-Complete in plain English.",rubricKeywords:["DFS","bounding","Las Vegas","Monte Carlo","verify","NP-Complete"],sampleChecklist:["Backtracking searches DFS with feasibility checks (all solutions); Branch & Bound searches optimization trees with bounding functions in a priority queue to prune suboptimal subtrees.","Las Vegas is always right with expected runtime; Monte Carlo finishes in deterministic time with small error probability.","P solves in polynomial time; NP verifies certificates in polynomial time; NP-Complete sits in both NP and NP-Hard (SAT, Vertex Cover, Hamiltonian Cycle)."]},drawers:{oaPatterns:["Bitmasking diagonals (`cols`, `diag1`, `diag2`) cuts N-Queens `isSafe()` from O(N) down to O(1) per cell!","KMP uses an O(m) LPS prefix table to guarantee strict O(n+m) worst-case string search without Rabin-Karp spurious collisions."],underTheHood:["Production SAT solvers (CDCL) combine Backtracking with conflict-driven clause learning and unit propagation to solve millions of Boolean variables despite worst-case NP-Completeness."]}}],o=[{id:"ch-41",chapterNumber:13,trackId:11,language:"python",title:"Data Science Lifecycle, NumPy Linear Algebra & Random Sampling",subtitle:"6-step DS process, 4 Vs of Big Data, strides/stack/split/where & np.linalg / np.random",mentalModel:"Think of NumPy arrays as super-powered memory grids: slicing creates a zero-copy camera lens over the same RAM (`strides`), `np.linalg` solves whole systems of linear equations in one C-accelerated call, and `np.where` acts as a vectorized `if/else` across millions of cells at once.",keyTakeaways:["The 6-step Data Science workflow runs sequentially (with feedback loops): Set Goal -> Retrieve Data -> Data Preparation (Cleansing/Integrating/Transforming) -> Data Exploration (EDA) -> Data Modeling -> Presentation & Automation.","Big Data is characterized by the **4 Vs**: **Volume** (terabytes+), **Velocity** (real-time streams), **Variety** (structured/text/video), and **Veracity** (noise/accuracy).","`ndarray` performance comes from `strides` (byte jumps to next row/col) and zero-copy views (`base`), while `concatenate`, `vstack`/`hstack`, `split`/`hsplit`/`vsplit`, `where`, and `sort` reshape data cleanly.","`np.linalg` handles matrix algebra (`matrix_rank`, `trace`, `det`, `inv`, `solve`, `eig`) and `np.random` samples distributions (`choice`, `normal`, `binomial`, `poisson`, `uniform`)."],conceptSteps:[{title:"1. The 6-Step Data Science Process & 4 Vs of Big Data",analogy:"Cooking without preparing ingredients ruins the dish — in Data Science, Step 3 (Data Preparation) consumes ~80% of real engineering time before Modeling even begins!",explanation:"Every end-to-end project follows 6 structured stages: (1) Define Research Goal & Project Charter, (2) Retrieve internal/external data, (3) **Data Preparation** (handle missing values, outliers, duplicates, join schemas, normalize units), (4) **Exploratory Data Analysis (EDA)** via plots and stats, (5) **Data Modeling** (train/test ML models), and (6) **Presentation & Automation**. Scale brings the **4 Vs**: Volume, Velocity, Variety, and Veracity.",snippet:`stages = [
+    "1. Research Goal", "2. Data Retrieval",
+    "3. Data Preparation (Clean/Join/Transform)",
+    "4. EDA", "5. Modeling", "6. Present & Automate"
+]
+print("Most time-intensive:", stages[2])`,symbolBreakdown:[{symbol:"Data Preparation",meaning:"Cleansing, outlier handling, merging & transforming raw fields"},{symbol:"4 Vs",meaning:"Volume, Velocity, Variety, Veracity"},{symbol:"EDA",meaning:"Graphical & statistical exploration before fitting any model"}],rememberHook:"Goal -> Retrieve -> Prepare (80% effort!) -> EDA -> Model -> Present."},{title:"2. NumPy Internals: strides, nbytes, Transpose (.T), Stack & Split",analogy:"`arr.T` does not physically rearrange RAM — it just swaps the `strides` tuple (row-step vs column-step) instantaneously!",explanation:"An `ndarray` tracks `shape`, `dtype`, `nbytes` (`size * itemsize`), and `strides` (how many bytes to jump along each axis). Combining arrays uses `np.concatenate((a, b), axis=0/1)` or helpers `np.vstack` (rows) / `np.hstack` (columns). Splitting uses `np.split` (exact equal parts) or `np.array_split` (handles uneven sizes without crashing), plus `np.where(cond, x, y)` for fast vectorized branching.",snippet:`import numpy as np
+
+a = np.array([[1, 2], [3, 4]])
+b = np.array([[5, 6]])
+stacked = np.vstack((a, b))          # 3x2 vertical stack
+parts = np.array_split(stacked, 2)   # Uneven split OK!
+flagged = np.where(a > 2, 1, 0)      # Vectorized if/else
+print(stacked.shape, a.nbytes, flagged.tolist())`,symbolBreakdown:[{symbol:"a.strides",meaning:"Bytes stepped per dimension (enables zero-copy views & .T)"},{symbol:"np.vstack / np.hstack",meaning:"Stack arrays vertically (axis 0) or horizontally (axis 1)"},{symbol:"np.where(c, T, F)",meaning:"Element-wise vectorized ternary selection"}],rememberHook:"`np.split` throws `ValueError` on uneven splits; `np.array_split` never fails!"},{title:"3. NumPy Linear Algebra: np.linalg (det, inv, solve, rank & eig)",analogy:"Never invert a matrix with `inv(A) @ b` just to solve $Ax = b$ when `np.linalg.solve(A, b)` is faster and much more numerically accurate!",explanation:"Linear algebra drives regression, PCA, and neural networks. `np.trace(A)` sums the main diagonal, `np.linalg.matrix_rank(A)` finds independent rows/columns, `np.linalg.det(A)` checks invertibility (`det == 0` means Singular!), `np.linalg.inv(A)` computes $A^{-1}$, `np.linalg.matrix_power(A, k)` raises $A^k$, and `np.linalg.eig(A)` returns `(eigenvalues, eigenvectors)`.",snippet:`import numpy as np
+
+A = np.array([[2.0, 1.0], [1.0, 3.0]])
+b = np.array([5.0, 10.0])
+
+print("Rank:", np.linalg.matrix_rank(A))  # 2
+print("Det:", round(np.linalg.det(A), 2))# 5.0
+x = np.linalg.solve(A, b)                # [1., 3.]
+vals, vecs = np.linalg.eig(A)
+print("Solve:", x, "Eigenvals:", np.round(vals, 2))`,symbolBreakdown:[{symbol:"np.linalg.det(A)",meaning:"Determinant — near 0 means singular / non-invertible matrix"},{symbol:"np.linalg.solve(A, b)",meaning:"Solves linear system Ax = b accurately without explicit inv()"},{symbol:"np.linalg.eig(A)",meaning:"Returns eigenvalues and unit eigenvectors"}],rememberHook:"If `abs(det(A)) < 1e-9`, the matrix is Singular and has no unique `solve()` or `inv()`!"},{title:"4. Probability Distributions with np.random (Generator API)",analogy:"Simulating dice (`choice`), coin-flip streaks (`binomial`), or natural heights (`normal`) in 1 line lets you run Monte Carlo experiments cleanly.",explanation:"Modern NumPy recommends `rng = np.random.default_rng(seed)` (reproducible without mutating global RNG state!). Key distributions include `rng.uniform(low, high, size)`, `rng.normal(loc, scale, size)` (Gaussian bell curve), `rng.binomial(n, p, size)` (successes in $n$ trials), `rng.poisson(lam, size)` (event arrivals per window), `rng.exponential(scale, size)` (wait times), and `rng.choice(arr, size, replace=False)` (sampling without replacement).",snippet:`import numpy as np
+
+rng = np.random.default_rng(42)
+heights = rng.normal(loc=170.0, scale=6.0, size=4)
+flips = rng.binomial(n=10, p=0.5, size=3)
+sample = rng.choice(["A", "B", "C", "D"], size=2, replace=False)
+print(np.round(heights, 1), flips, sample)`,symbolBreakdown:[{symbol:"default_rng(seed)",meaning:"Modern reproducible NumPy random number generator"},{symbol:"normal(loc, scale)",meaning:"Gaussian distribution with mean=loc and std=scale"},{symbol:"choice(..., replace=False)",meaning:"Unique random draw without duplicate picks"}],rememberHook:"Always pass a fixed seed (`default_rng(42)`) in experiments so results stay reproducible!"}],memoryHooks:[{question:"What are the 4 Vs of Big Data?",answer:"Volume, Velocity, Variety, Veracity."},{question:"What happens if `np.linalg.det(A) == 0` and you call `np.linalg.inv(A)`?",answer:"`LinAlgError: Singular matrix` — rows are linearly dependent so rank < n."},{question:"Why prefer `np.split` vs `np.array_split`?",answer:"`split` fails if array length is not evenly divisible; `array_split` distributes remainder cleanly."}],predictBeforeRun:{prompt:"What does `np.where(np.array([2, -5, 8, 0]) > 0, 1, -1)` produce?",brokenCode:`import numpy as np
+arr = np.array([2, -5, 8, 0])
+print(np.where(arr > 0, 1, -1).tolist())`,fixedCode:"np.where returns 1 wherever condition is True and -1 otherwise.",options:["[1, 0, 1, 0]","[1, -1, 1, -1]","[True, False, True, False]","TypeError"],correctIndex:1,explanation:"`2 > 0` and `8 > 0` become `1`, while `-5` and `0` (`0 > 0` is False) become `-1`, giving `[1, -1, 1, -1]`."},visualizerSteps:[{step:1,line:3,caption:"Vectorized `strides`: `A` (2x2 float64 = 32 bytes) accesses `A.T` cleanly by swapping stride step sizes (16, 8) -> (8, 16) with zero copy.",codeExcerpt:"A_T = A.T  # swaps strides only",cells:[{id:"buf",name:"RAM Buffer",type:"float64[4]",value:"[2.0, 1.0, 1.0, 3.0]",address:"0xA100",region:"heap",note:"32 contiguous bytes"},{id:"st",name:"A.T.strides",type:"tuple",value:"(8, 16)",address:"0xA140",region:"stack",note:"Zero-copy transposed view"}]},{step:2,line:6,caption:"`np.linalg.solve(A, b)` solves `2x + y = 5`, `x + 3y = 10` directly via LU factorization without forming `inv(A)`.",codeExcerpt:"x = np.linalg.solve(A, b)",cells:[{id:"sol",name:"x",type:"ndarray(2,)",value:"[1.0, 3.0]",address:"0xA200",region:"heap",note:"Exact linear solution"}]}],parsons:{prompt:"Order the lines to check matrix invertibility safely before solving Ax = b:",lines:["import numpy as np","det = np.linalg.det(A)","if abs(det) > 1e-9:","    x = np.linalg.solve(A, b)","else: x = None"],correctOrder:[0,1,2,3,4],hint:"Import NumPy -> compute det -> guard abs(det) > tolerance -> solve -> fallback."},challenge:{title:"DS Lab 1: Matrix Diagnostics, Solver & Vectorized Mask",prompt:"Read integer `n` on Line 1, then `n` rows of `n` floats (matrix `A`), then 1 line of `n` floats (vector `b`).\nPrint exactly 3 lines:\n1. `rank=<int> det=<float:.2f> trace=<float:.2f>` (clamp `-0.00` to `0.00` when `abs(v) < 1e-9`)\n2. If `abs(det) > 1e-9`, print `solve=` + space-separated solution `np.linalg.solve(A, b)` formatted to 2 decimals (`1.00 3.00`); otherwise print `SINGULAR`\n3. Flatten `A` row-major (`A.ravel()`) and use `np.where(..., 1, 0)` to mark entries strictly `> 0`, printing `masked=<list>` (e.g. `masked=[1, 0, 1, 1]`).",starterFiles:{"main.py":`import numpy as np
+
+n = int(input())
+A = np.array([list(map(float, input().split())) for _ in range(n)])
+b = np.array(list(map(float, input().split())))
+
+def clean_zero(v):
+    return 0.0 if abs(v) < 1e-9 else float(v)
+
+# TODO: compute rank, det, trace; print line 1
+# TODO: check abs(det) > 1e-9 -> solve Ax=b or SINGULAR
+# TODO: print masked=[...] using np.where(A.ravel() > 0, 1, 0)
+`},solutionCode:`import numpy as np
+
+n = int(input())
+A = np.array([list(map(float, input().split())) for _ in range(n)])
+b = np.array(list(map(float, input().split())))
+
+def clean_zero(v):
+    return 0.0 if abs(v) < 1e-9 else float(v)
+
+rank = int(np.linalg.matrix_rank(A))
+det = clean_zero(np.linalg.det(A))
+tr = clean_zero(np.trace(A))
+print(f"rank={rank} det={det:.2f} trace={tr:.2f}")
+
+if abs(det) > 1e-9:
+    x = np.linalg.solve(A, b)
+    fmt = " ".join(f"{clean_zero(v):.2f}" for v in x)
+    print(f"solve={fmt}")
+else:
+    print("SINGULAR")
+
+masked = np.where(A.ravel() > 0, 1, 0).tolist()
+print(f"masked={masked}")
+`,testCases:[{id:"tc-41-1",tier:"basic",label:"Invertible 2x2 system solved cleanly",stdin:`2
+2 1
+1 3
+5 10
+`,expectedStdout:`rank=2 det=5.00 trace=5.00
+solve=1.00 3.00
+masked=[1, 1, 1, 1]`},{id:"tc-41-2",tier:"edge",label:"Singular linearly dependent matrix",stdin:`2
+1 2
+2 4
+3 6
+`,expectedStdout:`rank=1 det=0.00 trace=5.00
+SINGULAR
+masked=[1, 1, 1, 1]`},{id:"tc-42-3-hidden-41",tier:"stress",label:"3x3 matrix with negatives and zero entries",stdin:`3
+1 0 -2
+0 2 0
+0 0 4
+4 6 8
+`,expectedStdout:`rank=3 det=8.00 trace=7.00
+solve=8.00 3.00 2.00
+masked=[1, 0, 0, 0, 1, 0, 0, 0, 1]`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot NumPy Split & Linear Algebra Pitfalls",context:"Select ALL buggy lines below.",lines:["import numpy as np","A = np.array([[1, 2], [2, 4]])","x = np.linalg.inv(A) @ np.array([3, 6])","parts = np.split(np.arange(5), 2)","mask = np.where(A > 0, 1, 0)"],acceptedLines:[2,3],explanation:"Line 3 crashes with `LinAlgError: Singular matrix` because `det(A) == 0`; Line 4 crashes with `ValueError: array split does not result in an equal division` because 5 cannot split into 2 equal parts (`np.array_split` fixes it!).",fixSnippet:`if abs(np.linalg.det(A)) > 1e-9:
+    x = np.linalg.solve(A, b)
+parts = np.array_split(np.arange(5), 2)`,bugTag:"python-logic"},feynman:{question:"Explain the 6 steps of the Data Science lifecycle, why `np.linalg.solve` beats explicit `inv()`, and how `np.where` + `strides` make NumPy fast.",rubricKeywords:["prepare","eda","strides","determinant","singular","where"],sampleChecklist:["Goal -> Retrieve -> Data Preparation -> EDA -> Modeling -> Presentation/Automation.","det == 0 means Singular (no unique inverse); solve(A, b) is numerically more accurate than inv(A) @ b.","strides let views and transposes reuse the same RAM buffer with zero copies."]},drawers:{oaPatterns:['Check `arr.flags["OWNDATA"]` or `arr.base is not None` to test whether a NumPy slice is sharing memory with a parent array!'],underTheHood:["NumPy calls BLAS/LAPACK routines in C/Fortran inside `np.linalg` — releasing Python overhead entirely during matrix solves."]}},{id:"ch-42",chapterNumber:14,trackId:11,language:"python",title:"Debugging (pdb), Testing (unittest), JSON Schemas & IEEE-754 Floats",subtitle:"pdb commands, unittest.TestCase & fixtures, python -m venv, JSON validation & Decimal math",mentalModel:"Printing `print(x)` is guessing in the dark; `pdb` freezes time inside a crashing stack frame so you can inspect variables live, `unittest` builds a repeatable safety net, and `Decimal` stops binary floating-point rounding (`0.1 + 0.2 = 0.30000000000000004`) from ruining money math!",keyTakeaways:["Know the 3 bug classes: **Syntax Errors** (caught at parse time), **Runtime Errors / Exceptions** (`ZeroDivisionError`, `KeyError`), and **Logical Bugs** (runs cleanly but wrong answer!).","`pdb` (`breakpoint()`) inspects live execution: `n` (**n**ext line over calls), `s` (**s**tep into function), `c` (**c**ontinue), `l` (**l**ist source), `w` (**w**here stack trace), `p expr` (**p**rint), and `pdb.pm()` for post-mortem after a crash.","`unittest.TestCase` organizes checks into `test_*` methods using `assertEqual`, `assertRaises`, and per-test `setUp()` / `tearDown()` fixtures; isolate dependencies per project with `python -m venv .venv`.",'IEEE-754 binary floats cannot represent `0.1` or `0.2` exactly: NEVER write `0.1 + 0.2 == 0.3`! Compare floats with `math.isclose(a, b)` or use `decimal.Decimal("0.1")` for exact financial totals.'],conceptSteps:[{title:"1. Debugging with pdb & Post-Mortem Inspection",analogy:"When a plane crashes, investigators read the black-box recorder (`pdb.pm()`); when stepping live, `n` hops over subroutines while `s` dives inside them.",explanation:"Insert `breakpoint()` (built-in since Python 3.7, replaces old `import pdb; pdb.set_trace()`) or launch scripts under the debugger via `python -m pdb app.py`. Inside `(Pdb)`, remember the core letters: `n` (next line), `s` (step into), `r` (return out of current function), `c` (continue to next breakpoint), `w` (where — prints call stack), `p var` (evaluate/print), and `q` (quit).",snippet:`# Cheat sheet inside (Pdb) prompt:
+# n -> step OVER function call to next line
+# s -> step INTO function call body
+# w -> print full call stack (Where am I?)
+# p total -> print expression value live
+# c -> continue until next breakpoint()
+def calc_discount(price, pct):
+    # breakpoint()
+    return price * (1 - pct / 100.0)
+print(calc_discount(200, 15))`,symbolBreakdown:[{symbol:"breakpoint()",meaning:"Drops execution into interactive pdb debugger prompt"},{symbol:"n vs s",meaning:"n executes current line stepping OVER calls; s enters INSIDE the call"},{symbol:"pdb.pm()",meaning:"Post-mortem debug at the exact traceback frame after a crash"}],rememberHook:"`n` steps over, `s` steps into, `w` shows stack frames, `c` continues!"},{title:"2. Automated Testing with unittest & Virtual Environments (venv)",analogy:"`venv` gives every project its own clean toolbox so upgrading Pandas for Project B never breaks Project A!",explanation:"Create an isolated environment with `python -m venv .venv` (never pollute global system Python!). In `unittest`, subclass `unittest.TestCase`: methods MUST start with `test_`! `setUp()` runs fresh before EVERY test method (great for temp DBs/objects) and `tearDown()` cleans up after. Use `self.assertEqual(got, exp)`, `self.assertTrue(...)`, and `with self.assertRaises(ValueError): ...`.",snippet:`import unittest
+
+class TestMath(unittest.TestCase):
+    def setUp(self):
+        self.nums = [10, 20, 30]
+
+    def test_sum(self):
+        self.assertEqual(sum(self.nums), 60)
+
+    def test_zero_div(self):
+        with self.assertRaises(ZeroDivisionError):
+            _ = 10 / 0
+
+suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestMath)
+print("Tests loaded:", suite.countTestCases())`,symbolBreakdown:[{symbol:"python -m venv env",meaning:"Creates isolated project-local Python + pip environment"},{symbol:"setUp(self)",meaning:"Fixture hook executed freshly before every test_* method"},{symbol:"assertRaises(Exc)",meaning:"Passes ONLY if the expected exception is thrown"}],rememberHook:"Only methods named `test_*` get executed by `unittest`! Always isolate setup in `setUp()`."},{title:"3. JSON Parsing & Schema Validation Boundaries",analogy:"External JSON is untrusted baggage at airport security: `json.loads()` only checks syntax (`{}` matches), NOT whether required fields or positive numbers exist!",explanation:'`json.loads(text)` raises `json.JSONDecodeError` on malformed syntax (single quotes, trailing commas, unclosed braces). After parsing succeeds, ALWAYS validate the **schema** manually (or with libraries like `jsonschema`/`pydantic`): verify expected container type (`isinstance(data, list)`), required keys (`"price" in item`), exact field types (beware `isinstance(True, int)` is `True` in Python — check `not isinstance(x, bool)`!), and domain bounds (`qty >= 1`).',snippet:`import json
+
+raw = '[{"item": "Book", "qty": 2}]'
+data = json.loads(raw)
+valid = isinstance(data, list) and all(
+    isinstance(d, dict) and isinstance(d.get("qty"), int)
+    and not isinstance(d.get("qty"), bool) and d["qty"] >= 1
+    for d in data
+)
+print("Valid JSON payload:", valid)`,symbolBreakdown:[{symbol:"json.loads(s)",meaning:"Parses JSON string into Python dicts/lists/primitives"},{symbol:"not isinstance(x, bool)",meaning:"Crucial check because bool inherits from int in Python!"},{symbol:"JSONDecodeError",meaning:"Exception thrown on invalid JSON syntax"}],rememberHook:"In Python, `isinstance(True, int)` is `True`! Always reject booleans when validating integer schemas."},{title:"4. IEEE-754 Floating-Point Limits, math.isclose & Decimal",analogy:"Just like `1/3` repeats forever in base-10 (`0.3333...`), `0.1` repeats forever in base-2 binary (`0.000110011...`) — storing a rounded approximation!",explanation:'Standard floats use 64-bit IEEE-754 binary fractions. Consequently, `0.1 + 0.2 == 0.30000000000000004` (`0.1 + 0.2 == 0.3` evaluates to `False`!). Never test monetary equality with raw float `==`. Use `math.isclose(a, b, rel_tol=1e-9)` for scientific floats, or `from decimal import Decimal` initialized from **strings** (`Decimal("0.1")`, NEVER `Decimal(0.1)`!) for exact decimal arithmetic.',snippet:`import math
+from decimal import Decimal
+
+print("Float == :", (0.1 + 0.2) == 0.3)          # False!
+print("isclose  :", math.isclose(0.1 + 0.2, 0.3))# True
+print("Decimal  :", Decimal("0.1") + Decimal("0.2") == Decimal("0.3")) # True`,symbolBreakdown:[{symbol:"math.isclose(a, b)",meaning:"Safe tolerance-based float comparison"},{symbol:'Decimal("0.1")',meaning:"Exact base-10 decimal arithmetic (must pass string!)"},{symbol:"IEEE-754",meaning:"Hardware binary float standard where 0.1 + 0.2 != 0.3"}],rememberHook:'Pass STRINGS to `Decimal("0.1")`; passing `Decimal(0.1)` copies the binary float error right into Decimal!'}],memoryHooks:[{question:"What is the difference between `n` and `s` in `pdb`?",answer:"`n` executes the line stepping over function calls; `s` steps inside the called function body."},{question:"Why does `(0.1 + 0.2) == 0.3` return `False` in Python?",answer:"IEEE-754 binary floats cannot store 0.1 or 0.2 cleanly, resulting in `0.30000000000000004`."},{question:"Why check `not isinstance(x, bool)` when validating `int` in JSON?",answer:"Because `bool` is a subclass of `int` (`isinstance(True, int) == True`)!"}],predictBeforeRun:{prompt:'What does `isinstance(True, int) and Decimal("0.1") + Decimal("0.2") == Decimal("0.3")` evaluate to?',brokenCode:`from decimal import Decimal
+print(isinstance(True, int), Decimal("0.1") + Decimal("0.2") == Decimal("0.3"))`,fixedCode:"bool subclasses int, and Decimal exact base-10 strings add cleanly.",options:["False True","True False","True True","False False"],correctIndex:2,explanation:'`bool` inherits from `int` (`isinstance(True, int)` is `True`), AND `Decimal("0.1") + Decimal("0.2")` equals exact `Decimal("0.3")`, printing `True True`!'},visualizerSteps:[{step:1,line:3,caption:'IEEE-754 float `0.1 + 0.2` rounds in binary to `0.30000000000000004`, failing `== 0.3`, while `Decimal("0.1")` stores exact digits `(1, -1)`.',codeExcerpt:'exact = Decimal("0.1") + Decimal("0.2")',cells:[{id:"flt",name:"0.1 + 0.2 (float)",type:"float",value:"0.30000000000000004",address:"0xB100",region:"heap",note:"Binary rounding tail"},{id:"dec",name:"Decimal total",type:"Decimal",value:"Decimal('0.3')",address:"0xB140",region:"heap",note:"Exact base-10 precision"}]},{step:2,line:5,caption:"Schema guard inspects each JSON dict: non-bool int `qty >= 1` and valid non-negative decimal string `price`.",codeExcerpt:"not isinstance(q, bool) and isinstance(q, int)",cells:[{id:"sch",name:"schema_valid",type:"bool",value:"True",address:"0xB180",region:"stack",note:"Safe boundary validated"}]}],parsons:{prompt:"Order the lines to parse untrusted JSON safely and add exact Decimal prices:",lines:["import json","from decimal import Decimal","items = json.loads(raw_text)",'total = sum(Decimal(str(it["price"])) * it["qty"] for it in items)','print(f"{total:.2f}")'],correctOrder:[0,1,2,3,4],hint:"Imports -> parse JSON -> sum Decimal totals -> formatted print."},challenge:{title:"Engineering Lab: Safe JSON Schema Validator & Exact Decimal Checkout",prompt:'Read Line 1 (`raw_json`) and Line 2 (`expected_str`).\nValidate & compute strictly in this order:\n1. Parse `raw_json` with `json.loads()`. If `json.JSONDecodeError`, print `INVALID_JSON` and exit.\n2. Verify payload is a `list` of `dict`s where every dict has:\n   - `"price"`: string/int/float (NOT bool) convertible to non-negative `Decimal(str(...))`\n   - `"qty"`: strict `int` (`isinstance(q, int) and not isinstance(q, bool)`) with `q >= 1`\n   If any check fails, print `SCHEMA_ERROR` and exit.\n3. Compute `exact = sum(Decimal(str(x["price"])) * x["qty"] ...)` and float sum `flt = sum(float(x["price"]) * x["qty"] ...)`, then print:\n`total={exact:.2f} exact_match={exact == Decimal(expected_str)} close_float={math.isclose(flt, float(expected_str))}`',starterFiles:{"main.py":`import json
+import math
+from decimal import Decimal, InvalidOperation
+
+raw_json = input()
+expected_str = input().strip()
+
+# TODO: parse JSON -> INVALID_JSON on JSONDecodeError
+# TODO: validate list of dicts with valid non-bool price >= 0 and non-bool int qty >= 1 -> SCHEMA_ERROR
+# TODO: compute Decimal total & float total and print formatted line
+`},solutionCode:`import json
+import math
+from decimal import Decimal, InvalidOperation
+
+raw_json = input()
+expected_str = input().strip()
+
+try:
+    data = json.loads(raw_json)
+except json.JSONDecodeError:
+    print("INVALID_JSON")
+    raise SystemExit(0)
+
+if not isinstance(data, list):
+    print("SCHEMA_ERROR")
+    raise SystemExit(0)
+
+exact = Decimal("0")
+flt = 0.0
+for item in data:
+    if not isinstance(item, dict) or "price" not in item or "qty" not in item:
+        print("SCHEMA_ERROR")
+        raise SystemExit(0)
+    q = item["qty"]
+    p_raw = item["price"]
+    if isinstance(q, bool) or not isinstance(q, int) or q < 1 or isinstance(p_raw, bool):
+        print("SCHEMA_ERROR")
+        raise SystemExit(0)
+    try:
+        p_dec = Decimal(str(p_raw))
+    except (InvalidOperation, ValueError):
+        print("SCHEMA_ERROR")
+        raise SystemExit(0)
+    if p_dec < 0:
+        print("SCHEMA_ERROR")
+        raise SystemExit(0)
+    exact += p_dec * q
+    flt += float(p_raw) * q
+
+exp_dec = Decimal(expected_str)
+print(f"total={exact:.2f} exact_match={exact == exp_dec} close_float={math.isclose(flt, float(expected_str))}")
+`,testCases:[{id:"tc-42-1",tier:"basic",label:"Classic IEEE-754 0.10 + 0.20 == 0.30 exact Decimal check",stdin:`[{"price": "0.10", "qty": 1}, {"price": "0.20", "qty": 1}]
+0.30
+`,expectedStdout:"total=0.30 exact_match=True close_float=True"},{id:"tc-42-2",tier:"edge",label:"Malformed JSON caught cleanly",stdin:`{broken_json
+0.00
+`,expectedStdout:"INVALID_JSON"},{id:"tc-42-3",tier:"stress",label:"Schema validation rejects bool qty or qty < 1",stdin:`[{"price": "19.99", "qty": 0}]
+0.00
+`,expectedStdout:"SCHEMA_ERROR",isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot unittest & Floating-Point Money Bugs",context:"Select ALL buggy lines below.",lines:["import unittest","from decimal import Decimal","class CalcTests(unittest.TestCase):","    def check_tax(self):","        self.assertEqual(Decimal(0.1) + Decimal(0.2), Decimal(0.3))","        assert (0.1 + 0.2) == 0.3"],acceptedLines:[3,4,5],explanation:'Line 4 does NOT start with `test_`, so `unittest` silently skips it! Line 5 passes binary floats `0.1` instead of strings `"0.1"` into `Decimal()`; Line 6 uses raw `==` on IEEE-754 floats (`0.1 + 0.2 != 0.3`).',fixSnippet:`    def test_tax(self):
+        self.assertEqual(Decimal("0.1") + Decimal("0.2"), Decimal("0.3"))
+        self.assertTrue(math.isclose(0.1 + 0.2, 0.3))`,bugTag:"python-logic"},feynman:{question:'Explain `pdb` navigation (`n` vs `s` vs `w`), why `unittest` requires `test_*` methods, and why financial code MUST use `Decimal("...")` instead of binary `float`.',rubricKeywords:["pdb","step","unittest","ieee","decimal","schema"],sampleChecklist:["n steps over calls, s steps into calls, w shows the stack traceback.","unittest discovers methods prefixed with test_ and runs setUp before each.",'Binary IEEE-754 floats cannot represent 0.1 exactly; Decimal("0.1") avoids rounding error.']},drawers:{oaPatterns:["In interviews, if asked how to test code throwing an exception, cite `with self.assertRaises(ValueError): ...` — NEVER write bare `try/except` inside tests where forgetting `self.fail()` hides missing errors!"],underTheHood:['Python runs `bool` as `class bool(int)` (`True == 1`, `False == 0`) — which is why `isinstance(True, int)` is `True` and JSON `{"qty": true}` sneaks past naive `isinstance(q, int)` checks!']}},{id:"ch-43",chapterNumber:15,trackId:11,language:"python",title:"Pandas GroupBy, Feature Encoding, Big Data Patterns & EDA Plots",subtitle:"split-apply-combine, Nominal vs Ordinal/One-Hot Encoding, Dask/Sparse/MapReduce & Matplotlib EDA",mentalModel:"Think of `groupby` as **Split -> Apply -> Combine**: slice a table into mini-tables per category, summarize each mini-table (`mean`, `count`), and glue the summaries back together. And think of **One-Hot Encoding** as turning text categories into binary indicator columns — dropping 1 redundant column to avoid the Dummy Variable Trap!",keyTakeaways:['`df.groupby("col").agg(["count", "mean"])` implements **Split-Apply-Combine**, transforming group columns into the result index (call `.reset_index()` if you need flat columns).',"Encode categorical features carefully: **Ordinal** (`Low < Med < High`) maps to ordered numbers `[0, 1, 2]`, while **Nominal** (`Chennai`, `Delhi`, `Mumbai`) MUST use **One-Hot Encoding** (`pd.get_dummies(col, drop_first=True)`) so ML models don't invent fake ordering or suffer multicollinearity (**Dummy Variable Trap**).","When data exceeds RAM, use **chunking / out-of-core tools (`Dask`, `bcolz`)**, **online mini-batch algorithms**, **MapReduce**, or **sparse matrices** (storing only non-zero entries).","EDA classifies plots into **Univariate** (1 variable: `hist`, `box`), **Bivariate** (2 variables: `scatter`, grouped `bar`), and **Multivariate** (3+ variables: `subplot` grids, pairplots, colored scatter)."],conceptSteps:[{title:"1. Pandas GroupBy (Split-Apply-Combine) & Handling Missing Values",analogy:"Sorting exam papers into separate piles by Department (`Split`), averaging each pile (`Apply`), and writing a summary report table (`Combine`).",explanation:'Before aggregating, fix missing `NaN` values cleanly: use `pd.to_numeric(s, errors="coerce")` to turn bad strings like `"NA"` into `NaN`, then impute with `df["col"].fillna(df["col"].mean())` or drop broken rows with `df.dropna()`. Then call `df.groupby("dept")["salary"].agg(["count", "mean"])`.',snippet:`import pandas as pd
+
+df = pd.DataFrame({
+    "dept": ["Eng", "Eng", "Sales"],
+    "sal": [120.0, 200.0, None]
+})
+df["sal"] = df["sal"].fillna(df["sal"].mean())
+summary = df.groupby("dept")["sal"].agg(["count", "mean"])
+print(summary)`,symbolBreakdown:[{symbol:"pd.to_numeric(..., coerce)",meaning:"Converts bad text strings cleanly to NaN instead of crashing"},{symbol:"fillna(val)",meaning:"Replaces NaN entries with mean, median, or domain default"},{symbol:"groupby(k).agg([...])",meaning:"Runs multiple aggregates per group cleanly in one pass"}],rememberHook:"Split by key -> Apply aggregate (`count`, `mean`, `sum`) -> Combine sorted groups!"},{title:"2. Nominal vs Ordinal Encoding & The Dummy Variable Trap",analogy:"Encoding `{Red=1, Green=2, Blue=3}` tricks a model into thinking `Blue > Red` and `Average(Red, Blue) == Green` — nonsense! One-Hot gives each Nominal color its own 0/1 switch.",explanation:"**Ordinal** categories have true rank (`Small < Medium < Large` -> `0, 1, 2`). **Nominal** categories have NO order (`Chennai`, `Delhi`, `Mumbai`). Use `pd.get_dummies(series, drop_first=True)` for One-Hot Encoding: with $K$ unique cities, keeping $K-1$ columns prevents exact collinearity (**Dummy Variable Trap** where $c_1 + c_2 + c_3 = 1$ always!).",snippet:`import pandas as pd
+
+cities = pd.Series(["Chennai", "Delhi", "Mumbai", "Chennai"])
+# 3 cities -> drop_first=True emits 2 columns (Delhi, Mumbai)
+# When both are 0, model knows city == Chennai!
+ohe = pd.get_dummies(cities, drop_first=True, dtype=int)
+print(list(ohe.columns), ohe.shape)`,symbolBreakdown:[{symbol:"Ordinal",meaning:"Ordered categories (map cleanly to 0, 1, 2...)"},{symbol:"Nominal",meaning:"Unordered labels -> require One-Hot binary columns"},{symbol:"drop_first=True",meaning:"Drops 1 of K columns to avoid Dummy Variable Trap collinearity"}],rememberHook:"K distinct Nominal categories -> `K` full dummy columns OR `K - 1` with `drop_first=True`!"},{title:"3. Scaling Beyond RAM: Out-of-Core, Sparse, Dask & MapReduce",analogy:"You don't try to swallow a whole buffet in one bite — read huge CSVs in streaming **chunks** or store mostly-zero matrices as coordinate pairs (**Sparse**)!",explanation:"Standard Pandas loads the entire dataset into RAM. For gigabyte+ datasets: (1) **Chunking & Mini-Batch Online Learning** (`pd.read_csv(..., chunksize=10000)` or `partial_fit`), (2) **Compressed columnar / parallel frameworks** (`bcolz`, `Dask` lazy task graphs), (3) **MapReduce** (parallel `Map` emission per shard + shuffle + `Reduce` merge), and (4) **Sparse Matrices** (CSR/COO storing only `(row, col, non_zero_val)`).",snippet:`# Concept: Sparse representation vs Dense storage
+dense = [0, 0, 0, 9, 0, 0, 0, 4, 0, 0]
+sparse_pairs = [(i, v) for i, v in enumerate(dense) if v != 0]
+print("Stored pairs only:", sparse_pairs) # [(3, 9), (7, 4)]`,symbolBreakdown:[{symbol:"Dask / bcolz",meaning:"Chunked/compressed out-of-core arrays exceeding physical RAM"},{symbol:"MapReduce",meaning:"Distributed Map -> Shuffle-by-Key -> Reduce aggregation"},{symbol:"Sparse Matrix",meaning:"Skips zeros to cut RAM 10x–1000x on NLP / recommendation data"}],rememberHook:"Out-of-memory fix toolkit: Chunking + Online Learning, Dask/bcolz, Sparse matrices, MapReduce."},{title:"4. Matplotlib & DataFrame EDA (Univariate, Bivariate, Multivariate)",analogy:"Always visualize distributions before computing summary metrics — two completely different datasets (**Anscombe's Quartet**) can share identical mean and variance!",explanation:'In `matplotlib.pyplot as plt`, create figures with `plt.plot(x, y, marker="o", linestyle="--")`, label axes via `plt.xlabel()`/`plt.ylabel()`/`plt.title()`, enable `plt.grid(True)`, and arrange multi-panel views with `plt.subplot(rows, cols, idx)`. Pandas DataFrames wrap plots cleanly (`df.plot(kind=...)`): **Univariate** (`hist`, `box` for median/IQR/outliers), **Bivariate** (`scatter`, `bar`/`barh`, `line`, `area`, `pie`), and **Multivariate** (hue-colored scatter, correlation heatmaps).',snippet:`# Standard EDA plot taxonomy in Pandas + Matplotlib:
+# plt.subplot(1, 2, 1); df["salary"].plot(kind="hist", title="Univariate")
+# plt.subplot(1, 2, 2); df.plot(kind="scatter", x="exp", y="salary")
+eda_kinds = {"univariate": ["hist", "box"], "bivariate": ["scatter", "bar", "line"]}
+print(eda_kinds["univariate"])`,symbolBreakdown:[{symbol:"plt.subplot(r, c, i)",meaning:"Places chart #i inside an r-by-c multi-plot grid"},{symbol:"Univariate (hist/box)",meaning:"Inspects single-column spread, skewness, and outliers"},{symbol:"Bivariate (scatter/bar)",meaning:"Inspects correlation or group differences across 2 columns"}],rememberHook:"`hist`/`box` = 1 variable (Univariate); `scatter`/`bar` = 2 variables (Bivariate)!"}],memoryHooks:[{question:"Why pass `drop_first=True` in `pd.get_dummies()`?",answer:"To drop 1 redundant dummy column out of K categories and prevent the Dummy Variable Trap (perfect multicollinearity)."},{question:"Name 3 techniques for datasets larger than RAM.",answer:"Chunking/online mini-batch learning, Dask/bcolz out-of-core storage, sparse matrices, and MapReduce."},{question:"Which plots diagnose Univariate outliers vs Bivariate correlation?",answer:"`boxplot` / `hist` for Univariate distributions; `scatter` plot for Bivariate correlation."}],predictBeforeRun:{prompt:'If a column `city` has 4 unique values (`["BLR", "CHN", "DEL", "MUM"]`), how many columns does `pd.get_dummies(city, drop_first=True)` return?',brokenCode:`import pandas as pd
+s = pd.Series(["BLR", "CHN", "DEL", "MUM"])
+print(pd.get_dummies(s, drop_first=True).shape[1])`,fixedCode:"K - 1 columns (4 - 1 = 3).",options:["4","3","2","1"],correctIndex:1,explanation:"With `K = 4` unique nominal values, `drop_first=True` removes the first sorted level (`BLR`) and keeps `K - 1 = 3` dummy columns."},visualizerSteps:[{step:1,line:4,caption:'`fillna(mean)` imputes missing `NaN` values (`140.0`) before `groupby("dept")` splits rows cleanly.',codeExcerpt:'df["salary"] = df["salary"].fillna(mean_sal)',cells:[{id:"imp",name:"Imputed Mean",type:"float",value:"140.0",address:"0xC100",region:"heap",note:"Replaces NA safely"}]},{step:2,line:8,caption:"`pd.get_dummies(..., drop_first=True)` expands 3 cities into 2 non-redundant binary indicator columns.",codeExcerpt:'ohe = pd.get_dummies(df["city"], drop_first=True)',cells:[{id:"ohe",name:"ohe.shape[1]",type:"int",value:"2",address:"0xC140",region:"stack",note:"K - 1 avoids Dummy Trap"}]}],parsons:{prompt:"Order the lines to parse missing numbers cleanly, impute the column mean, and run groupby:",lines:["import pandas as pd",'df["salary"] = pd.to_numeric(df["salary"], errors="coerce")','mean_val = df["salary"].mean()','df["salary"] = df["salary"].fillna(0.0 if pd.isna(mean_val) else mean_val)','res = df.groupby("dept")["salary"].agg(["count", "mean"])'],correctOrder:[0,1,2,3,4],hint:"Import -> coerce numeric -> compute mean -> fillna -> groupby + agg."},challenge:{title:"DS Lab 2: Pandas Missing Imputation, GroupBy & One-Hot Pipeline",prompt:'Read integer `n`, then `n` CSV lines `dept,city,salary` (note `salary` may be `NA`).\n1. Parse into a Pandas DataFrame, converting `salary` via `pd.to_numeric(..., errors="coerce")`.\n2. Replace `NaN` salaries with the overall column mean (`0.0` if all entries are `NaN`).\n3. Run `df.groupby("dept")["salary"].agg(["count", "mean"])` sorted alphabetically by `dept`, printing one line per department:\n   `<dept>:count=<int>,mean=<float:.1f>`\n4. Run `pd.get_dummies(df["city"], drop_first=True)` and print final line:\n   `ohe_cols=<int>`',starterFiles:{"main.py":`import pandas as pd
+
+n = int(input())
+rows = [input().strip().split(",") for _ in range(n)]
+df = pd.DataFrame(rows, columns=["dept", "city", "salary"])
+
+# TODO: convert salary numeric (coerce), fillna with mean (0.0 if all NaN)
+# TODO: groupby("dept")["salary"].agg(["count", "mean"]) sorted by dept and print
+# TODO: print ohe_cols=<int> using pd.get_dummies(df["city"], drop_first=True)
+`},solutionCode:`import pandas as pd
+
+n = int(input())
+rows = [input().strip().split(",") for _ in range(n)]
+df = pd.DataFrame(rows, columns=["dept", "city", "salary"])
+
+df["salary"] = pd.to_numeric(df["salary"], errors="coerce")
+mean_sal = df["salary"].mean()
+df["salary"] = df["salary"].fillna(0.0 if pd.isna(mean_sal) else mean_sal)
+
+summary = df.groupby("dept")["salary"].agg(["count", "mean"]).sort_index()
+for dept, row in summary.iterrows():
+    print(f"{dept}:count={int(row['count'])},mean={float(row['mean']):.1f}")
+
+ohe = pd.get_dummies(df["city"], drop_first=True)
+print(f"ohe_cols={ohe.shape[1]}")
+`,testCases:[{id:"tc-43-1",tier:"basic",label:"Impute single NA, aggregate 2 depts & 3 cities -> 2 OHE cols",stdin:`4
+Eng,Chennai,120
+Eng,Delhi,200
+Sales,Chennai,NA
+Sales,Mumbai,100
+`,expectedStdout:`Eng:count=2,mean=160.0
+Sales:count=2,mean=120.0
+ohe_cols=2`},{id:"tc-43-2",tier:"edge",label:"Single unique city -> ohe_cols=0",stdin:`2
+HR,Pune,80
+HR,Pune,120
+`,expectedStdout:`HR:count=2,mean=100.0
+ohe_cols=0`},{id:"tc-43-3",tier:"stress",label:"All NA salaries gracefully default mean to 0.0",stdin:`2
+Ops,BLR,NA
+Ops,HYD,NA
+`,expectedStdout:`Ops:count=2,mean=0.0
+ohe_cols=1`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Data Leakage, Dummy Trap & Encoding Bugs",context:"Select ALL buggy lines below.",lines:["import pandas as pd",'df["color_id"] = df["color"].map({"Red": 1, "Blue": 2, "Green": 3})','X = pd.get_dummies(df["city"], drop_first=False)','df["sal"] = pd.to_numeric(df["sal"], errors="coerce")','df["sal"] = df["sal"].fillna(df["sal"].mean())'],acceptedLines:[1,2],explanation:"Line 2 forces artificial integer ordering (`Green > Red`) onto a **Nominal** color column (`One-Hot` needed!). Line 3 keeps all `K` dummy columns (`drop_first=False`), creating exact linear dependence (**Dummy Variable Trap**) for linear models!",fixSnippet:'ohe = pd.get_dummies(df[["color", "city"]], drop_first=True)',bugTag:"python-logic"},feynman:{question:"Explain Split-Apply-Combine in `groupby()`, why Nominal columns need One-Hot Encoding with `drop_first=True`, and how `Dask`/Sparse matrices solve datasets larger than RAM.",rubricKeywords:["split","nominal","ordinal","dummy","sparse","univariate"],sampleChecklist:["groupby splits into groups, applies agg functions, and combines results.","Nominal features lack order; drop_first=True removes 1 column to avoid multicollinearity.","Sparse matrices skip zeros, while Dask/chunking process data larger than memory."]},drawers:{oaPatterns:['Notice `groupby("k", as_index=False)` keeps the grouping column as a normal DataFrame column right away instead of pushing it into the row index!'],underTheHood:["Anscombe's Quartet famously has 4 tables with identical mean, variance, and correlation — reminding every engineer to run visual EDA plots alongside numbers."]}},{id:"ch-44",chapterNumber:16,trackId:11,language:"python",title:"Web Backends with Django: MVT, URL Routing, ORM, Forms & CSRF",subtitle:"virtualenv, startproject vs startapp, urls/views, Templates, Middleware, Migrations & CSRF security",mentalModel:"Think of Django **MVT** like a clean restaurant: **`urls.py`** is the host reading the URL and escorting the request to a table; the **View** (Python) fetches ingredients from the **Model** (SQL database via ORM), validates incoming order **Forms** (checking **CSRF** security stamps), and renders the **Template** HTML plate back to the browser!",keyTakeaways:['Django uses **MVT** (**Model-View-Template**): `Model` manages SQL tables via ORM, `View` handles Python business logic (`HttpRequest -> HttpResponse`), and `Template` handles HTML presentation (Django itself plays the "Controller" via URL routing).',"Project setup runs `django-admin startproject mysite` (global settings + root `urls.py`) and `python manage.py startapp blog` (modular feature app registered in `INSTALLED_APPS`).",'Templates use `{{ variable }}` for output (HTML-auto-escaped against XSS!) and `{% if %}...{% endif %}` / `{% for %}...{% endfor %}` tags; every `<form method="post">` MUST embed `{% csrf_token %}` so Middleware blocks forged cross-site POST attacks (**403 Forbidden**).',"Schema updates use two commands: `python manage.py makemigrations` (creates migration diff files from `models.py`) followed by `python manage.py migrate` (executes SQL on the DB); custom field validators raise `ValidationError`."],conceptSteps:[{title:"1. MVT Architecture, startproject vs startapp & Request Lifecycle",analogy:"A **Project** is the whole shopping mall (`settings.py`, root `urls.py`); each **App** (`blog`, `users`) is an individual store plugged into `INSTALLED_APPS`.",explanation:'When an HTTP request arrives: (1) WSGI/ASGI hands it to **Middleware** hooks (sessions, auth, CSRF checks), (2) **`urls.py`** regex/path matcher finds the matching **View** function, (3) the **View** queries **Models** (`Article.objects.filter(...)`), (4) renders a **Template** (`render(request, "list.html", context)`), and returns an `HttpResponse`.',snippet:`# Classic Django project setup & MVT flow:
+# $ python -m venv .venv && django-admin startproject shop
+# $ python manage.py startapp catalog   (add 'catalog' to INSTALLED_APPS)
+
+# In catalog/urls.py:
+# path("items/<int:item_id>/", views.item_detail, name="detail")
+mvt = {"Model": "DB ORM", "View": "Request Logic", "Template": "HTML UI"}
+print("MVT Core:", mvt["View"])`,symbolBreakdown:[{symbol:"startproject vs startapp",meaning:"Creates site container vs modular reusable feature app"},{symbol:"Middleware",meaning:"Request/response hooks wrapping views (Auth, Security, CSRF)"},{symbol:"render(req, tmpl, ctx)",meaning:"Binds context dict into HTML template and returns HttpResponse"}],rememberHook:"MVC Controller == Django URL Dispatcher + Framework; Django View == MVC Controller logic!"},{title:"2. Templates, Auto-Escaping & CSRF Security (403 Protection)",analogy:"`{% csrf_token %}` acts like an unforgeable cinema ticket stub tied to the user's session — an attacker website cannot guess that secret token when tricking a user's browser into posting!",explanation:"Inside Django HTML templates, `{{ post.title }}` prints escaped variables (neutralizing `<script>` XSS injections!), while `{% for p in posts %} ... {% endfor %}` controls loops. On every POST/PUT/DELETE form, Django's `CsrfViewMiddleware` requires `{% csrf_token %}` — missing tokens immediately reject with HTTP **`403 Forbidden`**.",snippet:`# Example Django template snippet:
+html_template = """
+<form method="post" action="/create">
+  {% csrf_token %}
+  {% for field in form %}
+    <label>{{ field.label }}</label> {{ field }}
+  {% endfor %}
+</form>
+"""
+print("CSRF protected:", "csrf_token" in html_template)`,symbolBreakdown:[{symbol:"{{ expr }}",meaning:"Template variable interpolation (auto-HTML-escaped!)"},{symbol:"{% tag %}",meaning:"Template logic tag (`for`, `if`, `csrf_token`, `extends`)"},{symbol:"{% csrf_token %}",meaning:"Hidden cryptographic token preventing Cross-Site Request Forgery"}],rememberHook:"Double braces `{{ }}` = print variable; brace-percent `{% %}` = logic tag; missing CSRF -> 403!"},{title:"3. Models, ORM Queries & Two-Step Migrations",analogy:"`makemigrations` writes the architectural blueprint (`0001_initial.py`); `migrate` actually pours the concrete SQL tables into SQLite/PostgreSQL!",explanation:"Define tables as Python subclasses of `models.Model` (`CharField`, `IntegerField`, `ForeignKey`, `DateTimeField`). Register models in `admin.py` via `admin.site.register(Article)` to get an instant admin dashboard. After ANY change to `models.py`, run `makemigrations` then `migrate` — skipping `makemigrations` means Django never sees your field edits!",snippet:`# Concept: models.py -> makemigrations -> migrate
+class ArticleSchema:
+    fields = {"title": "CharField(max_length=120)", "views": "IntegerField(default=0)"}
+
+# Query equivalents in Django ORM:
+# Article.objects.filter(views__gte=100).order_by("-views")
+print("Fields:", list(ArticleSchema.fields.keys()))`,symbolBreakdown:[{symbol:"models.Model",meaning:"ORM base class mapping Python classes to relational DB tables"},{symbol:"makemigrations",meaning:"Diffs models.py changes into versioned Python migration files"},{symbol:"migrate",meaning:"Executes pending migrations as real SQL DDL on database"}],rememberHook:"Edit `models.py` -> `makemigrations` (record diff) -> `migrate` (apply SQL)!"},{title:"4. Forms & Custom clean() Validators (ValidationError)",analogy:"Never trust HTML `minlength` in the browser (anybody can edit DevTools!) — Forms re-run `is_valid()` and custom `clean_<field>()` on the server before touching the DB.",explanation:'Django `forms.Form` / `ModelForm` validates POST payloads via `form.is_valid()`. Writing a method `def clean_title(self):` inspects `self.cleaned_data["title"]` and throws `forms.ValidationError("...")` if rules fail (e.g., banned words or title too short). Only when `is_valid()` passes does the View save and return HTTP **`201 Created`** / `302 Redirect`.',snippet:`class ValidationError(Exception):
+    pass
+
+def validate_article_title(title):
+    cleaned = title.strip()
+    if len(cleaned) < 3:
+        raise ValidationError("Title must be at least 3 chars")
+    return cleaned
+
+print("Clean:", validate_article_title("  Django Guide  "))`,symbolBreakdown:[{symbol:"form.is_valid()",meaning:"Runs built-in types + custom clean_* checks -> True/False"},{symbol:"cleaned_data",meaning:"Normalized safe dictionary populated ONLY after validation succeeds"},{symbol:"ValidationError",meaning:"Standard Django exception attaching field-level error messages"}],rememberHook:"CSRF runs FIRST (403 if bad); then Form validation (`400` on `ValidationError`); then Save (`201`)!"}],memoryHooks:[{question:"What is the difference between `makemigrations` and `migrate`?",answer:"`makemigrations` generates Python schema migration files; `migrate` runs their SQL against the DB."},{question:"What HTTP error does Django return on a POST request missing a valid CSRF token?",answer:"`403 Forbidden` (blocked by `CsrfViewMiddleware` before the view even executes!)."},{question:"Contrast `{{ x }}` vs `{% if x %}` in Django Templates.",answer:"`{{ x }}` renders and auto-escapes a variable; `{% ... %}` executes control-flow/template tags."}],predictBeforeRun:{prompt:"Which two commands apply a newly added `published` column in `models.py` to your database?",brokenCode:`# Changed Article(models.Model) by adding: published = models.BooleanField(default=False)
+# Now run in terminal:`,fixedCode:"python manage.py makemigrations && python manage.py migrate",options:["python manage.py runserver only","python manage.py migrate only","python manage.py makemigrations then python manage.py migrate","django-admin startapp models"],correctIndex:2,explanation:"Running `migrate` alone finds nothing new unless `makemigrations` first packages the `models.py` diff into a migration file!"},visualizerSteps:[{step:1,line:4,caption:"Request Middleware Pipeline: `POST /articles/create` hits `CsrfViewMiddleware` BEFORE reaching URL dispatcher/view -> `403` if token invalid.",codeExcerpt:'if method == "POST" and csrf != "1": return "403 CSRF_FAILED"',cells:[{id:"mw",name:"CsrfMiddleware",type:"hook",value:"PASS (token==1)",address:"0xD100",region:"stack",note:"Runs before view"}]},{step:2,line:8,caption:"URL Router maps `/articles/<slug>` dynamically and View runs Form validator (`ValidationError` -> `400`, success -> `201`).",codeExcerpt:'if path.startswith("/articles/"): slug = ...',cells:[{id:"rt",name:"Matched View",type:"str",value:"detail(slug)",address:"0xD140",region:"heap",note:"MVT dispatch"}]}],parsons:{prompt:"Order the Django POST handler lifecycle lines in exact execution sequence:",lines:['if csrf_token != "1": return "403 CSRF_FAILED"',"cleaned = title.strip()",'if len(cleaned) < 3: return "400 VALIDATION_ERROR"',"save_to_model(user, cleaned)",'return f"201 CREATED:{cleaned} by {user}"'],correctOrder:[0,1,2,3,4],hint:"Security Middleware (CSRF) -> Clean input -> Validate length -> Save ORM model -> 201 Response."},challenge:{title:"Web Backend Lab: MVT Router, CSRF Middleware & Form Validator",prompt:'Simulate a mini Django request dispatcher (`urls.py` + `CsrfMiddleware` + `View` + `Form` validator).\nRead integer `n`, then `n` lines formatted as `METHOD|PATH|CSRF_VALID|USER|TITLE`:\n- `GET /articles` -> `200 VIEW:articles`\n- `GET /articles/<slug>` (where `<slug>` is a non-empty single path segment containing no `/`) -> `200 VIEW:detail(<slug>)`\n- `POST /articles/create`:\n  1. If `CSRF_VALID != "1"` -> `403 CSRF_FAILED`\n  2. Else if `len(TITLE.strip()) < 3` -> `400 VALIDATION_ERROR`\n  3. Else -> `201 CREATED:<TITLE.strip()> by <USER>`\n- Everything else -> `404 NOT_FOUND`',starterFiles:{"main.py":`n = int(input())
+
+def dispatch(method, path, csrf_valid, user, title):
+    # TODO: handle GET /articles, GET /articles/<slug>, POST /articles/create (CSRF -> validate -> 201), else 404
+    pass
+
+for _ in range(n):
+    m, p, c, u, t = input().split("|")
+    print(dispatch(m, p, c, u, t))
+`},solutionCode:`n = int(input())
+
+def dispatch(method, path, csrf_valid, user, title):
+    if method == "GET" and path == "/articles":
+        return "200 VIEW:articles"
+    if method == "GET" and path.startswith("/articles/"):
+        slug = path[len("/articles/"):]
+        if slug and "/" not in slug:
+            return f"200 VIEW:detail({slug})"
+        return "404 NOT_FOUND"
+    if method == "POST" and path == "/articles/create":
+        if csrf_valid != "1":
+            return "403 CSRF_FAILED"
+        cleaned = title.strip()
+        if len(cleaned) < 3:
+            return "400 VALIDATION_ERROR"
+        return f"201 CREATED:{cleaned} by {user}"
+    return "404 NOT_FOUND"
+
+for _ in range(n):
+    m, p, c, u, t = input().split("|")
+    print(dispatch(m, p, c, u, t))
+`,testCases:[{id:"tc-44-1",tier:"basic",label:"Route dispatch, dynamic slug & valid CSRF POST creation",stdin:`4
+GET|/articles|0|anon|
+GET|/articles/numpy-101|0|anon|
+POST|/articles/create|0|raj|My Guide
+POST|/articles/create|1|raj|  Django MVT  
+`,expectedStdout:`200 VIEW:articles
+200 VIEW:detail(numpy-101)
+403 CSRF_FAILED
+201 CREATED:Django MVT by raj`},{id:"tc-44-2",tier:"edge",label:"Whitespace-only title fails server ValidationError",stdin:`2
+POST|/articles/create|1|ana|  hi 
+GET|/articles/a/b|1|ana|
+`,expectedStdout:`400 VALIDATION_ERROR
+404 NOT_FOUND`},{id:"tc-44-3",tier:"stress",label:"Wrong HTTP method on /articles/create + empty trailing slash",stdin:`2
+GET|/articles/|1|dev|
+PUT|/articles/create|1|dev|Valid Title
+`,expectedStdout:`404 NOT_FOUND
+404 NOT_FOUND`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Django MVT & Form Security Bugs",context:"Select ALL buggy patterns in this conceptual Django view/template snippet.",lines:['# POST form HTML: <form method="post" action="/pay/">','#     <input name="amount">',"# </form>","def pay_view(request):",'    amt = int(request.POST["amount"])  # accepts negative values & skips Form','    return HttpResponse(f"Paid {amt}")'],acceptedLines:[0,4],explanation:'Line 1 omits `{% csrf_token %}` inside a POST form (fails CSRF protection / causes `403`); Line 5 trusts raw `request.POST["amount"]` without `Form.is_valid()` / non-negative validation (`ValueError` or negative transfer bug!).',fixSnippet:'<form method="post">{% csrf_token %}{{ form.as_p }}</form>',bugTag:"python-logic"},feynman:{question:"Trace a Django POST request from browser URL through Middleware (`csrf_token`), View, Form `ValidationError`, and ORM Models (`makemigrations` vs `migrate`).",rubricKeywords:["mvt","urls","middleware","csrf","makemigrations","migrate"],sampleChecklist:["urls.py maps paths to Views; Models manage SQL via ORM; Templates render auto-escaped HTML.","CsrfViewMiddleware rejects forged POSTs missing csrf_token with 403.","makemigrations creates schema diff files; migrate executes SQL on the database."]},drawers:{oaPatterns:["Classic Backend Interview Q: Why return `redirect()` (`302`) instead of directly rendering HTML after a successful `POST`? To follow the **PRG (Post/Redirect/Get)** pattern so hitting Refresh doesn't charge a user twice!"],underTheHood:["Django's ORM evaluates QuerySets lazily: `qs = Article.objects.filter(...)` triggers ZERO SQL queries until you iterate, slice, or call `len(qs)` / `list(qs)`!"]}}],l=[{id:"ch-45",chapterNumber:17,trackId:12,language:"python",title:"DBMS Architecture, ER Modeling & Relational Keys",subtitle:"ANSI/SPARC 3-schema, Data Independence, ER/EER cardinality/ISA & Referential Integrity",mentalModel:"Think of an **ER Diagram** as the architectural blueprint of a building (Entities = rooms, Attributes = measurements, Relationships = hallways), and the **Relational Model** as pouring those rooms into rigid spreadsheet **Tables** connected by unbreakable **Primary Key -> Foreign Key** locks!",keyTakeaways:["DBMS fixes flat-file drawbacks (redundancy, isolation, concurrent update anomalies, crash corruption) via centralized schema, Query Processor, Storage Manager, and **ANSI/SPARC 3-Schema Architecture** (External Views, Conceptual Schema, Internal Physical layout).","**Logical Data Independence** protects user views when conceptual tables change; **Physical Data Independence** protects conceptual schemas when disk storage/indexes change (far easier to achieve!).","Key hierarchy: **Superkey** (uniquely identifies rows, may hold extras) -> **Candidate Key** (minimal Superkey!) -> **Primary Key** (`NOT NULL` + unique, chosen by DBA) + **Alternate Keys** + **Foreign Key** (enforces Referential Integrity).","**Extended ER (EER)** adds `ISA` **Specialization/Generalization** (attribute inheritance, disjoint vs overlapping, total vs partial completeness) and **Aggregation** (treating a relationship set as a higher-level entity)."],conceptSteps:[{title:"1. File Systems vs DBMS & ANSI/SPARC 3-Schema Architecture",analogy:"Storing college records in scattered CSV files causes duplication and contradictions when a student changes address in one file but not another — DBMS acts as one guarded vault!",explanation:"A **DBMS** separates *data* from *programs* via three layers: (1) **External Level** (custom Views per user/role), (2) **Conceptual/Logical Level** (all tables, types, constraints), and (3) **Physical/Internal Level** (B+ tree files, pages, disk blocks). Inside the engine, the **Query Processor** (DDL interpreter, DML compiler, evaluation engine) translates SQL, while the **Storage Manager** (Buffer Manager, File Manager, Transaction/Authorization Manager) safely reads/writes disk.",snippet:`layers = [
+    "External Level (Views / Role Filters)",
+    "Conceptual Level (Tables, Keys, Constraints)",
+    "Internal Level (Heap Files, B+ Trees, Disk Pages)",
+]
+print("Insulates physical tuning:", layers[1])`,symbolBreakdown:[{symbol:"Physical Independence",meaning:"Change indexes/disk layout without rewriting table schemas or queries"},{symbol:"Logical Independence",meaning:"Add/split tables without breaking External Views"},{symbol:"Storage Manager",meaning:"Coordinates Buffer Pool, File allocation, Auth & Transactions"}],rememberHook:"External (Views) -> Conceptual (Logical Tables) -> Internal (Physical Disk Blocks)."},{title:"2. ER Modeling & Extended ER (Cardinalities, Weak Entities, ISA)",analogy:"A **Weak Entity** (like `OrderItem` or `Dependent`) has no standalone ID badge — it borrows identity from its **Identifying Owner** via a **double-diamond** identifying relationship!",explanation:"Attributes classify as Simple vs Composite (`Name -> First, Last`), Single-valued vs Multivalued (`{Phone}`, double oval), Stored vs Derived (`Age` from `DOB`, dashed oval). Relationships carry **Cardinality** (`1:1`, `1:M`, `M:1`, `M:M`) and **Participation** (Partial = single line vs Total = double line: every `Employee` must belong to a `Department`). **EER** adds `ISA` Inheritance (Top-down **Specialization** vs Bottom-up **Generalization**) and **Aggregation**.",snippet:`# ER-to-Relational Mapping Golden Rules:
+# 1. Regular Entity      -> Table with its PK
+# 2. Weak Entity         -> Table with Owner PK + Partial Key as composite PK
+# 3. 1:M Relationship    -> Put "1"-side PK as Foreign Key inside the "Many"-side table!
+# 4. M:M Relationship    -> Create a brand-new Junction Table(PK_A, PK_B)
+print("1:M rule -> Foreign key goes on the MANY side!")`,symbolBreakdown:[{symbol:"1:M Mapping",meaning:"Add PK of 1-side as Foreign Key in Many-side table"},{symbol:"M:M Mapping",meaning:"Cannot embed cleanly -> create dedicated junction table"},{symbol:"Weak Entity",meaning:"Total participation + partial key + owner PK = full PK"}],rememberHook:"In `1:M`, the Foreign Key ALWAYS moves to the **Many (`M`)** side; `M:M` ALWAYS spawns a **junction table**!"},{title:"3. Keys Hierarchy & Integrity Constraints",analogy:"Every `(ID, Email)` pair is a **Superkey** (too bulky); minimal `{ID}` and `{Email}` alone are **Candidate Keys**; pick `{ID}` as **Primary Key** and `{Email}` becomes an **Alternate Key**.",explanation:"Four fundamental constraints keep relational data trustworthy: (1) **Domain Constraint** (`age INT` rejects text), (2) **Entity Integrity** (Primary Key columns can NEVER be `NULL`), (3) **Key Uniqueness** (no two rows share the same PK or `UNIQUE` key), and (4) **Referential Integrity** (a **Foreign Key** value MUST exist in the referenced parent Primary Key or be `NULL`).",snippet:`import sqlite3
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")  # CRITICAL in SQLite!
+conn.execute("CREATE TABLE dept(id INT PRIMARY KEY, name TEXT)")
+conn.execute("CREATE TABLE emp(id INT PRIMARY KEY, dept_id INT REFERENCES dept(id))")
+conn.execute("INSERT INTO dept VALUES (1, 'CSE')")
+conn.execute("INSERT INTO emp VALUES (101, 1)")
+print(conn.execute("SELECT name FROM dept").fetchall())`,symbolBreakdown:[{symbol:"Superkey vs Candidate Key",meaning:"Candidate Key is a MINIMAL Superkey (no removable column)"},{symbol:"Entity Integrity",meaning:"Primary Key attributes cannot contain NULL"},{symbol:"Referential Integrity",meaning:"Foreign Key must match an existing parent PK (or be NULL)"}],rememberHook:"Every Candidate Key is a Superkey, NOT vice versa! And SQLite disables FKs until `PRAGMA foreign_keys = ON`!"},{title:"4. Cascading Referential Actions (ON DELETE CASCADE / SET NULL)",analogy:"If a parent `Department` closes, should the DB **block** deletion (`RESTRICT`), **auto-delete** child records (`CASCADE`), or **clear** their FK (`SET NULL`)?",explanation:"When declaring `FOREIGN KEY (dept_id) REFERENCES dept(id)`, choose a clean deletion policy: `ON DELETE RESTRICT` (default error if children exist), `ON DELETE CASCADE` (deleting a `dept` deletes every linked `emp` row automatically), or `ON DELETE SET NULL` (keeps employee rows with `dept_id = NULL`).",snippet:`import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE dept(id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE emp(id INTEGER PRIMARY KEY, dept_id INTEGER REFERENCES dept(id) ON DELETE CASCADE);
+INSERT INTO dept VALUES (10, 'AI');
+INSERT INTO emp VALUES (1, 10), (2, 10);
+DELETE FROM dept WHERE id = 10;
+""")
+print("Remaining emps:", db.execute("SELECT * FROM emp").fetchall())  # []`,symbolBreakdown:[{symbol:"PRAGMA foreign_keys = ON",meaning:"Activates real FK & cascade enforcement in SQLite"},{symbol:"ON DELETE CASCADE",meaning:"Deleting parent automatically deletes referencing child rows"},{symbol:"ON DELETE SET NULL",meaning:"Unlinks child FK cleanly without deleting child row"}],rememberHook:"In SQLite/Pyodide, ALWAYS execute `PRAGMA foreign_keys = ON` first or `REFERENCES` is ignored!"}],memoryHooks:[{question:"Differentiate Superkey vs Candidate Key.",answer:"A Superkey uniquely identifies tuples (may have redundant attributes); a Candidate Key is a minimal Superkey."},{question:"Where does the Foreign Key go when mapping a `1:M` ER relationship?",answer:"Always on the `M` (Many) side table, referencing the `1`-side Primary Key."},{question:"Why might SQLite allow inserting a bogus Foreign Key without error?",answer:"Because `PRAGMA foreign_keys = ON` is OFF by default per connection in SQLite!"}],predictBeforeRun:{prompt:"If `dept(id=1)` has 2 employees via `ON DELETE CASCADE`, what happens after `DELETE FROM dept WHERE id = 1` with `PRAGMA foreign_keys = ON`?",brokenCode:`# dept(1, 'CS'), emp(101, dept_id=1), emp(102, dept_id=1)
+# DELETE FROM dept WHERE id = 1;`,fixedCode:"Both child employee rows are automatically deleted.",options:["Foreign key constraint error blocks DELETE","Employees stay with dept_id = 1","Both employees (101, 102) are automatically deleted too","Employees stay with dept_id = NULL"],correctIndex:2,explanation:"`ON DELETE CASCADE` propagates the parent deletion down to all referencing child rows cleanly."},visualizerSteps:[{step:1,line:3,caption:"`PRAGMA foreign_keys = ON` activates Referential Integrity: inserting `emp(dept_id=99)` when `dept 99` does not exist throws `IntegrityError`.",codeExcerpt:'INSERT INTO emp VALUES (5, "Bob", 99) -> FK_REJECT',cells:[{id:"fk",name:"FK Check (dept=99)",type:"Constraint",value:"REJECT (No parent!)",address:"0xE010",region:"stack",note:"Parent PK missing"}]},{step:2,line:7,caption:"`DELETE FROM dept WHERE id = 1` triggers `ON DELETE CASCADE`, removing linked child rows inside `emp`.",codeExcerpt:"DELETE FROM dept -> cascades to emp",cells:[{id:"cas",name:"Cascade Sweep",type:"Trigger",value:"Child rows deleted",address:"0xE050",region:"heap",note:"No orphan FKs left"}]}],parsons:{prompt:"Order the SQLite Python statements to enforce foreign keys and cascade deletes:",lines:["import sqlite3",'conn = sqlite3.connect(":memory:")','conn.execute("PRAGMA foreign_keys = ON")','conn.execute("CREATE TABLE dept(id INT PRIMARY KEY, name TEXT)")','conn.execute("CREATE TABLE emp(id INT PRIMARY KEY, dept_id INT REFERENCES dept(id) ON DELETE CASCADE)")'],correctOrder:[0,1,2,3,4],hint:"Import -> connect -> turn ON foreign_keys PRAGMA -> create parent table -> create child table referencing parent."},challenge:{title:"DBMS Lab 1: Relational Referential Integrity & ON DELETE CASCADE",prompt:"Using `sqlite3` in memory with **`PRAGMA foreign_keys = ON`**, create:\n- `dept(id INTEGER PRIMARY KEY, name TEXT NOT NULL)`\n- `emp(id INTEGER PRIMARY KEY, name TEXT NOT NULL, dept_id INTEGER NOT NULL REFERENCES dept(id) ON DELETE CASCADE)`\nRead integer `n`, then `n` commands:\n- `DEPT|<id>|<name>`: insert into `dept`\n- `EMP|<id>|<name>|<dept_id>`: try inserting into `emp`; if `sqlite3.IntegrityError` occurs, print `FK_REJECT:<id>`\n- `DEL_DEPT|<id>`: delete from `dept` where `id = <id>`\nFinally, query remaining employees joined with `dept` ordered by `emp.id ASC` and print `<emp_id>:<emp_name>:<dept_name>` (or `EMPTY` if none remain).",starterFiles:{"main.py":`import sqlite3
+
+conn = sqlite3.connect(":memory:")
+# TODO: enable PRAGMA foreign_keys = ON and create dept & emp tables
+
+n = int(input())
+for _ in range(n):
+    parts = input().strip().split("|")
+    cmd = parts[0]
+    # TODO: handle DEPT, EMP (catch sqlite3.IntegrityError -> print FK_REJECT:<id>), DEL_DEPT
+
+# TODO: SELECT emp.id, emp.name, dept.name FROM emp JOIN dept ON emp.dept_id = dept.id ORDER BY emp.id ASC
+`},solutionCode:`import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")
+conn.executescript("""
+CREATE TABLE dept(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL
+);
+CREATE TABLE emp(
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    dept_id INTEGER NOT NULL REFERENCES dept(id) ON DELETE CASCADE
+);
+""")
+
+n = int(input())
+for _ in range(n):
+    parts = input().strip().split("|")
+    cmd = parts[0]
+    if cmd == "DEPT":
+        conn.execute("INSERT INTO dept(id, name) VALUES (?, ?)", (int(parts[1]), parts[2]))
+    elif cmd == "EMP":
+        eid, ename, did = int(parts[1]), parts[2], int(parts[3])
+        try:
+            conn.execute("INSERT INTO emp(id, name, dept_id) VALUES (?, ?, ?)", (eid, ename, did))
+        except sqlite3.IntegrityError:
+            print(f"FK_REJECT:{eid}")
+    elif cmd == "DEL_DEPT":
+        conn.execute("DELETE FROM dept WHERE id = ?", (int(parts[1]),))
+
+rows = conn.execute(
+    "SELECT emp.id, emp.name, dept.name FROM emp JOIN dept ON emp.dept_id = dept.id ORDER BY emp.id ASC"
+).fetchall()
+if not rows:
+    print("EMPTY")
+else:
+    for eid, ename, dname in rows:
+        print(f"{eid}:{ename}:{dname}")
+`,testCases:[{id:"tc-45-1",tier:"basic",label:"Valid FK insert, bad FK reject & cascade delete",stdin:`6
+DEPT|1|CSE
+DEPT|2|ECE
+EMP|10|Asha|1
+EMP|11|Vikram|99
+EMP|12|Neha|2
+DEL_DEPT|1
+`,expectedStdout:`FK_REJECT:11
+12:Neha:ECE`},{id:"tc-45-2",tier:"edge",label:"Deleting all parent departments leaves EMPTY table",stdin:`3
+DEPT|5|AI
+EMP|20|Rohan|5
+DEL_DEPT|5
+`,expectedStdout:"EMPTY"},{id:"tc-45-3",tier:"stress",label:"Duplicate Primary Key on EMP also raises IntegrityError cleanly",stdin:`4
+DEPT|1|IT
+EMP|1|Sam|1
+EMP|1|Dup|1
+EMP|2|Zoya|1
+`,expectedStdout:`FK_REJECT:1
+1:Sam:IT
+2:Zoya:IT`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot SQLite FK & Parameterized SQL Bugs",context:"Select ALL buggy lines below.",lines:["import sqlite3",'db = sqlite3.connect(":memory:")','db.execute("CREATE TABLE c(id INT PRIMARY KEY, pid INT REFERENCES p(id))")',`name = "O'Reilly"`,`db.execute(f"INSERT INTO users VALUES ('{name}')")`],acceptedLines:[1,4],explanation:'Line 2 never runs `db.execute("PRAGMA foreign_keys = ON")`, so SQLite silently ignores every Foreign Key constraint! Line 5 uses string interpolation `f"...{name}..."` — crashing on quotes AND opening SQL Injection (`VALUES (?)`, `(name,)` fixes it!).',fixSnippet:`db.execute("PRAGMA foreign_keys = ON")
+db.execute("INSERT INTO users VALUES (?)", (name,))`,bugTag:"python-logic"},feynman:{question:"Explain Physical vs Logical Data Independence, Candidate Key vs Superkey, and how 1:M vs M:M ER relationships convert into SQL tables.",rubricKeywords:["candidate","superkey","foreign","cascade","logical","physical"],sampleChecklist:["Physical independence changes disk/index layout without changing schema; logical protects views from schema edits.","Candidate key is a minimal superkey; Foreign Key enforces Referential Integrity.","1:M places PK on the Many side; M:M creates a separate junction table."]},drawers:{oaPatterns:["Always clarify: Entity Integrity = `PK != NULL`; Referential Integrity = `FK matches parent PK or is NULL`."],underTheHood:['Always pass parameters as tuples `execute("... WHERE id = ?", (x,))` — the SQL driver prepares and binds values outside SQL grammar, killing SQL Injection completely.']}},{id:"ch-46",chapterNumber:18,trackId:12,language:"python",title:"Relational Algebra, Calculus & SQL Query Translation",subtitle:"Select/Project/Rename, Set ops, Joins (Natural/Theta/Outer), Division (÷) & TRC/DRC",mentalModel:'SQL asks *what* you want; **Relational Algebra (RA)** is the assembly-language pipeline inside the DB query planner: filter rows horizontally (**Select `σ`**), slice columns vertically (**Project `π`**), glue matching tables (**Join `⋈`**), and check "every/all" requirements using **Division (`÷`)**!',keyTakeaways:["Core RA operators: **Selection $\\sigma_p(R)$** filters rows (`WHERE`), **Projection $\\pi_{cols}(R)$** selects & deduplicates columns (`SELECT DISTINCT`), **Rename $\\rho_x(R)$** aliases relations/columns (`AS`), plus **Cartesian Product $R \\times S$**, **Union $\\cup$**, and **Set Difference $-$** (requiring Union Compatibility: same arity & compatible column types).","Joins combine product + filter cleanly: **Theta Join $R \\bowtie_\\theta S$**, **Natural Join $R \\bowtie S$** (auto-matches shared column names and deduplicates them), and **Left / Right / Full Outer Joins** (preserving unmatched rows with `NULL` padding).",'**Relational Division ($R \\div S$)** answers "Find X associated with **EVERY** Y in $S$" (e.g., students enrolled in ALL required courses) — translated into SQL cleanly via **double `NOT EXISTS`** (or `GROUP BY ... HAVING COUNT(DISTINCT c) = (SELECT COUNT(*) FROM req)`).',"**Tuple Relational Calculus (TRC)** (`{t | P(t)}`) and **Domain Relational Calculus (DRC)** (`{<x, y> | P(x, y)}`) are **non-procedural** declarative counterparts to Relational Algebra; restrict formulas to **Safe Expressions** (finite answers only!)."],conceptSteps:[{title:"1. Unary & Binary Relational Algebra (σ, π, ρ, ∪, −, ×)",analogy:"`σ` is a horizontal row-scissors (`WHERE`); `π` is a vertical column-scissors (`SELECT DISTINCT`); `R × S` pairs EVERY row of `R` with EVERY row of `S`!",explanation:"Unlike SQL (which keeps duplicate rows unless `DISTINCT` is specified), pure **Relational Algebra operates on mathematical Sets**, so Projection `π_city(Student)` automatically eliminates duplicates! Binary Set ops (`∪`, `∩`, `−`) require **Union Compatibility**: identical column count and matching column domains.",snippet:`# SQL equivalents of Relational Algebra core ops:
+# sigma_{age > 20}(Students)    -> SELECT * FROM Students WHERE age > 20;
+# pi_{dept}(Students)           -> SELECT DISTINCT dept FROM Students;
+# R - S (Set Difference)        -> SELECT id FROM R EXCEPT SELECT id FROM S;
+r = {("A",), ("B",)}
+s = {("B",)}
+print("R - S =", r - s, "R x S size =", len(r) * len(s))`,symbolBreakdown:[{symbol:"σ_cond(R)",meaning:"Selection: filters rows matching condition (SQL WHERE)"},{symbol:"π_cols(R)",meaning:"Projection: keeps columns & removes duplicate tuples (SELECT DISTINCT)"},{symbol:"R ∪ S / R − S",meaning:"Set Union & Set Difference (must share same column schema)"}],rememberHook:"`σ` = Rows (horizontal); `π` = Columns (vertical, auto-DISTINCT in pure RA)!"},{title:"2. Joins: Theta Join, Natural Join & Left/Right/Full Outer Joins",analogy:"Inner/Natural Joins drop orphan rows with no match; **Left Outer Join** keeps every row from the left table and fills unmatched right columns with `NULL`!",explanation:"`R ⋈ S` (**Natural Join**) equates columns having identical names across `R` and `S` and outputs one copy of each shared column. Watch out: if `R` and `S` share NO column names, Natural Join degrades into full Cartesian Product `R × S`! **Outer Joins** (`⟕` Left, `⟖` Right, `⟗` Full) preserve non-matching rows instead of discarding them.",snippet:`import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE stu(id INT, name TEXT);
+CREATE TABLE grade(id INT, marks INT);
+INSERT INTO stu VALUES (1,'Asha'), (2,'Ben');
+INSERT INTO grade VALUES (1, 95);
+""")
+print(db.execute("SELECT stu.name, grade.marks FROM stu LEFT JOIN grade USING(id)").fetchall())`,symbolBreakdown:[{symbol:"R ⋈ S (Natural Join)",meaning:"Matches on all shared column names automatically"},{symbol:"LEFT JOIN",meaning:"Keeps ALL left rows; puts NULL on missing right matches"},{symbol:"⋈_θ (Theta Join)",meaning:"Cartesian product filtered by arbitrary condition θ"}],rememberHook:"No shared column names -> Natural Join silently becomes `R × S` (`|R| * |S|` rows)!"},{title:"3. Relational Division (÷) & Double NOT EXISTS in SQL",analogy:'"Students who took **ALL** required courses" = "Students for whom **there does NOT exist** any required course they **did NOT** take!"',explanation:"Relational Division `R(X, Y) ÷ S(Y)` is one of the top viva & OA topics missing from basic SQL tutorials. Because SQL has no `DIVIDE` keyword, translate $R \\div S$ via double `NOT EXISTS`: find every student `s` such that NO required course `r` lacks a matching `(s, r)` enrollment row (AND guard empty `req` separately if needed!).",snippet:`-- Find students enrolled in EVERY course listed in req(course):
+SELECT DISTINCT e1.student
+FROM enroll e1
+WHERE NOT EXISTS (
+    SELECT 1 FROM req r
+    WHERE NOT EXISTS (
+        SELECT 1 FROM enroll e2
+        WHERE e2.student = e1.student AND e2.course = r.course
+    )
+);`,symbolBreakdown:[{symbol:"R(X, Y) ÷ S(Y)",meaning:"Returns X values paired with EVERY Y value present in S"},{symbol:"Double NOT EXISTS",meaning:'Standard relational calculus "for all (∀)" SQL pattern'}],rememberHook:'`"For ALL"` in Relational Calculus/SQL = double negation (`NOT EXISTS ... NOT EXISTS`)!'},{title:"4. Tuple (TRC) & Domain Relational Calculus (DRC) + Safe Queries",analogy:"Relational Algebra tells the engine *steps to execute* (procedural); **Relational Calculus** writes mathematical set notation describing the desired *properties* (declarative)!",explanation:"In **TRC**, variables range over entire tuples: `{t | t ∈ Student ∧ t.gpa > 8.5}` using `∃` (EXISTS) and `∀` (FOR ALL). In **DRC**, variables range over single column values: `{<n> | ∃id, g (<id, n, g> ∈ Student ∧ g > 8.5)}`. An **unsafe query** like `{t | ¬(t ∈ Student)}` returns infinite tuples outside the database; restrict queries so every variable is bounded by positive domain predicates (**Safety**).",snippet:`# Equivalence across RA, TRC, and SQL:
+# RA : pi_{name}(sigma_{gpa > 8.5}(Student))
+# TRC: {t.name | Student(t) AND t.gpa > 8.5}
+# SQL: SELECT name FROM Student WHERE gpa > 8.5;
+print("RA, Safe TRC, and Safe DRC have IDENTICAL expressive power (Codd Theorem)!")`,symbolBreakdown:[{symbol:"TRC {t | P(t)}",meaning:"Tuple Relational Calculus — variables bind to full rows"},{symbol:"DRC {<x,y> | P}",meaning:"Domain Relational Calculus — variables bind to individual column domains"},{symbol:"Unsafe Query",meaning:"E.g. NOT(R(t)) — produces infinite outside values (forbidden!)"}],rememberHook:"Codd's Theorem: Relational Algebra ≡ Safe TRC ≡ Safe DRC in expressive power!"}],memoryHooks:[{question:"Does pure Relational Algebra Projection `π` keep or drop duplicate rows?",answer:"Pure RA uses mathematical Sets, so `π` automatically eliminates duplicates (like `SELECT DISTINCT`)."},{question:"How do you write Relational Division ($R \\div S$) in SQL?",answer:'Double `NOT EXISTS`: "select X where NOT EXISTS required Y such that NOT EXISTS matching (X, Y) row" (or `GROUP BY ... HAVING COUNT = ...`).'},{question:"What is Codd's Completeness Theorem?",answer:"Relational Algebra, Safe Tuple Calculus (TRC), and Safe Domain Calculus (DRC) all share exact equal expressive power."}],predictBeforeRun:{prompt:"What happens if table `A` has `(3 rows)` and table `B` has `(4 rows)` with ZERO shared column names, and you run `SELECT * FROM A NATURAL JOIN B`?",brokenCode:`-- A(a_id, val) has 3 rows; B(b_id, tag) has 4 rows
+SELECT COUNT(*) FROM A NATURAL JOIN B;`,fixedCode:"12 rows (Cartesian product A × B).",options:["Syntax Error","0 rows","7 rows","12 rows (full Cartesian product A x B)"],correctIndex:3,explanation:"When two tables share ZERO matching column names, `NATURAL JOIN` falls back cleanly to a full Cross Product (`3 * 4 = 12` rows)!"},visualizerSteps:[{step:1,line:4,caption:"Natural Join / Semijoin (`ANY`): `enroll JOIN req` matches any student taking `C1` OR `C2` (`Alice, Bob, Cara`).",codeExcerpt:"SELECT DISTINCT student FROM enroll JOIN req USING(course)",cells:[{id:"any",name:"Join Match",type:"Set",value:"{Alice, Bob, Cara}",address:"0xF010",region:"heap",note:"At least 1 required course"}]},{step:2,line:8,caption:"Relational Division (`ALL` = `enroll ÷ req`): Double `NOT EXISTS` checks every required course — only `Alice` took both `C1` and `C2`!",codeExcerpt:"WHERE NOT EXISTS (req WHERE NOT EXISTS (enroll))",cells:[{id:"all",name:"Division Result",type:"Set",value:"{Alice}",address:"0xF050",region:"heap",note:"Enrolled in EVERY req course"}]}],parsons:{prompt:"Arrange the SQL Relational Division query finding students taking ALL required courses:",lines:["SELECT DISTINCT s.student FROM enroll s","WHERE NOT EXISTS (","  SELECT 1 FROM req r WHERE NOT EXISTS (","    SELECT 1 FROM enroll e WHERE e.student = s.student AND e.course = r.course","  ));"],correctOrder:[0,1,2,3,4],hint:"Outer distinct student -> outer NOT EXISTS -> scan req r + inner NOT EXISTS -> match e.student and e.course."},challenge:{title:'DBMS Lab 2: SQL Join vs Relational Division ("At Least One" vs "ALL")',prompt:"Using `sqlite3` in memory, create:\n- `req(course TEXT PRIMARY KEY)`\n- `enroll(student TEXT, course TEXT, PRIMARY KEY(student, course))`\nRead:\n- Line 1: space-separated required course IDs (inserted into `req`)\n- Line 2: integer `m`, followed by `m` lines of `student,course` (insert with `INSERT OR IGNORE` into `enroll`)\nRun two SQL queries sorted alphabetically by `student` and print:\n1. `ANY:<comma-separated students or NONE>` — students taking AT LEAST ONE course in `req` (`INNER JOIN`)\n2. `ALL:<comma-separated students or NONE>` — students taking **EVERY** course in `req` (**Relational Division** `enroll ÷ req`! Hint: if `req` is non-empty, use double `NOT EXISTS` across `DISTINCT student FROM enroll`).",starterFiles:{"main.py":`import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE req(course TEXT PRIMARY KEY);
+CREATE TABLE enroll(student TEXT, course TEXT, PRIMARY KEY(student, course));
+""")
+
+req_courses = input().strip().split()
+for c in req_courses:
+    db.execute("INSERT OR IGNORE INTO req(course) VALUES (?)", (c,))
+
+m = int(input())
+for _ in range(m):
+    stu, crs = input().strip().split(",")
+    db.execute("INSERT OR IGNORE INTO enroll(student, course) VALUES (?, ?)", (stu, crs))
+
+# TODO: Query 1 -> ANY (students taking >= 1 course in req, sorted ASC)
+# TODO: Query 2 -> ALL (Relational Division: students taking EVERY course in req, sorted ASC)
+`},solutionCode:`import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE req(course TEXT PRIMARY KEY);
+CREATE TABLE enroll(student TEXT, course TEXT, PRIMARY KEY(student, course));
+""")
+
+req_courses = input().strip().split()
+for c in req_courses:
+    db.execute("INSERT OR IGNORE INTO req(course) VALUES (?)", (c,))
+
+m = int(input())
+for _ in range(m):
+    stu, crs = input().strip().split(",")
+    db.execute("INSERT OR IGNORE INTO enroll(student, course) VALUES (?, ?)", (stu, crs))
+
+any_rows = [r[0] for r in db.execute(
+    "SELECT DISTINCT e.student FROM enroll e JOIN req r ON e.course = r.course ORDER BY e.student ASC"
+).fetchall()]
+
+all_rows = [r[0] for r in db.execute("""
+SELECT DISTINCT s.student
+FROM enroll s
+WHERE NOT EXISTS (
+    SELECT 1 FROM req r
+    WHERE NOT EXISTS (
+        SELECT 1 FROM enroll e
+        WHERE e.student = s.student AND e.course = r.course
+    )
+)
+ORDER BY s.student ASC
+""").fetchall()]
+
+print("ANY:" + (",".join(any_rows) if any_rows else "NONE"))
+print("ALL:" + (",".join(all_rows) if all_rows else "NONE"))
+`,testCases:[{id:"tc-46-1",tier:"basic",label:"Natural Join vs Relational Division across 3 students",stdin:`C1 C2
+5
+Bob,C1
+Alice,C1
+Alice,C2
+Cara,C2
+Dave,C9
+`,expectedStdout:`ANY:Alice,Bob,Cara
+ALL:Alice`},{id:"tc-46-2",tier:"edge",label:"No student took every required course",stdin:`DB OS
+3
+Anu,DB
+Raj,OS
+Zed,ML
+`,expectedStdout:`ANY:Anu,Raj
+ALL:NONE`},{id:"tc-46-3",tier:"stress",label:"Extra electives do not break Relational Division match",stdin:`A B C
+7
+Meera,A
+Meera,B
+Meera,C
+Meera,Z
+Kabir,A
+Kabir,B
+Meera,C
+`,expectedStdout:`ANY:Kabir,Meera
+ALL:Meera`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Relational Algebra & Division Bugs",context:"Select ALL flawed SQL/RA queries below.",lines:["-- Goal: students enrolled in ALL required courses","SELECT student FROM enroll WHERE course IN (SELECT course FROM req);","-- Goal: safe TRC query","-- {t | NOT(t IN Student)}","SELECT DISTINCT student FROM enroll;"],acceptedLines:[1,3],explanation:"Line 2 uses `IN` which checks **ANY** (at least one) required course — NOT **ALL** required courses! Line 4 is an **Unsafe TRC expression** producing infinite tuples outside the `Student` relation.",fixSnippet:`SELECT DISTINCT s.student FROM enroll s WHERE NOT EXISTS (
+  SELECT 1 FROM req r WHERE NOT EXISTS (
+    SELECT 1 FROM enroll e WHERE e.student = s.student AND e.course = r.course));`,bugTag:"python-logic"},feynman:{question:"Explain how `σ`, `π`, `⋈`, and `÷` (Relational Division) work, why pure RA differs from SQL on duplicates, and what makes a TRC/DRC expression Unsafe.",rubricKeywords:["select","project","join","division","not exists","unsafe"],sampleChecklist:["Selection filters rows, Projection selects distinct columns, Natural Join matches shared columns.","Relational Division finds entities linked to EVERY target row via double NOT EXISTS.","Unsafe calculus expressions like NOT(R(t)) yield infinite results outside database domains."]},drawers:{oaPatterns:["Alternative SQL pattern for Division when `(student, course)` is unique: `SELECT e.student FROM enroll e JOIN req r USING(course) GROUP BY e.student HAVING COUNT(*) = (SELECT COUNT(*) FROM req)`."],underTheHood:["Relational Algebra Equivalence Rules let query optimizers push `σ` (selections) **below Joins** (`σ(R ⋈ S) ≡ σ(R) ⋈ S`), slashing intermediate row counts before expensive joins run!"]}},{id:"ch-47",chapterNumber:19,trackId:12,language:"python",title:"SQL Mastery: Constraints, Subqueries, Views, Triggers & PL/SQL",subtitle:"DDL/DML/TCL, WHERE vs HAVING, COUNT(*)/NULLs, Correlated EXISTS, Views, Triggers & Parse Lifecycle",mentalModel:"Think of a SQL query as an assembly line running **in reverse** of how you write it: `FROM/JOIN` builds rows -> `WHERE` filters individual rows -> `GROUP BY` buckets them -> `HAVING` filters whole buckets -> `SELECT` picks columns -> `ORDER BY` sorts! Meanwhile, **Triggers** attach automatic reaction scripts (`BEFORE`/`AFTER`) right onto table writes.",keyTakeaways:["SQL Sub-languages: **DDL** (`CREATE`, `ALTER`, `DROP`, `TRUNCATE` — structural), **DML** (`SELECT`, `INSERT`, `UPDATE`, `DELETE`), **DCL** (`GRANT`, `REVOKE`), and **TCL** (`COMMIT`, `ROLLBACK`, `SAVEPOINT`). Remember `DELETE` is row-logged & rollbackable; `TRUNCATE` resets pages quickly!","`COUNT(*)` counts ALL rows including `NULL`s; `COUNT(col)` skips `NULL`s; `COUNT(DISTINCT col)` counts unique non-null values! Filter single rows BEFORE grouping with **`WHERE`**, and aggregate buckets AFTER grouping with **`HAVING`**.","Set ops (`UNION` dedupes vs `UNION ALL` fast keep-all, `INTERSECT`, `MINUS`/`EXCEPT`); Correlated Subqueries re-run inner checks per outer row (`EXISTS` / `NOT EXISTS`, `IN`, `ANY`, `ALL`). **Views** restrict access (`WITH CHECK OPTION`, not always updatable if using joins/aggregates).","**PL/SQL** wraps procedural logic (`DECLARE`/`BEGIN`/`EXCEPTION`/`END`, `%TYPE`, cursors `%FOUND`/`%ROWCOUNT`, procedures `IN`/`OUT`, triggers `:OLD`/`:NEW`); SQL optimizers skip expensive **Hard Parsing** via Shared Pool **Soft Parses**."],conceptSteps:[{title:"1. Execution Order, WHERE vs HAVING & NULL Aggregate Traps",analogy:"You cannot filter `WHERE SUM(amt) > 500` because `WHERE` runs **BEFORE** `GROUP BY` even forms buckets — `HAVING` runs **AFTER**!",explanation:"SQL evaluation order: `FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT`. Note two classic OA traps: (1) aliases declared in `SELECT` cannot be used inside `WHERE`, and (2) `NULL` is ignored by `SUM`, `AVG`, `MIN`, `MAX`, and `COUNT(col)`, whereas `COUNT(*)` counts every row regardless of `NULL`!",snippet:`import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE emp(dept TEXT, bonus INT);
+INSERT INTO emp VALUES ('AI', 100), ('AI', NULL), ('SE', 200);
+""")
+print(db.execute("SELECT COUNT(*), COUNT(bonus), AVG(bonus) FROM emp").fetchone())
+# (3, 2, 150.0) -- AVG ignores NULL!`,symbolBreakdown:[{symbol:"COUNT(*) vs COUNT(col)",meaning:"COUNT(*) includes NULL rows; COUNT(col) skips NULLs"},{symbol:"WHERE vs HAVING",meaning:"WHERE filters raw rows pre-group; HAVING filters aggregated groups"},{symbol:"AVG(col)",meaning:"Divides sum by NON-NULL count (NOT COUNT(*))!"}],rememberHook:"`WHERE` filters rows BEFORE `GROUP BY`; `HAVING` filters buckets AFTER `GROUP BY`!"},{title:"2. Subqueries (Correlated EXISTS), Set Ops & Updatable Views",analogy:"`UNION ALL` simply glues two lists together fast (`O(n)`); `UNION` forces an extra sort/hash pass to remove duplicates.",explanation:"A **Non-correlated Subquery** (`WHERE sal > (SELECT AVG(sal) FROM emp)`) executes once. A **Correlated Subquery** (`WHERE EXISTS (SELECT 1 FROM orders o WHERE o.cid = c.id)`) references the outer row (`c.id`) and **short-circuits** cleanly on the first match (`EXISTS` handles `NULL` safely unlike `NOT IN`!). **Views** encapsulate complex SELECTs — a View with `GROUP BY`, `DISTINCT`, or multi-table joins is **read-only** (not directly `INSERT`/`UPDATE`able without an `INSTEAD OF` trigger).",snippet:`-- Trap: NOT IN returns ZERO rows if inner subquery contains even ONE NULL!
+-- Safe replacement:
+-- SELECT name FROM users u WHERE NOT EXISTS (SELECT 1 FROM banned b WHERE b.uid = u.id);
+print("Prefer NOT EXISTS over NOT IN whenever nullable columns exist!")`,symbolBreakdown:[{symbol:"UNION vs UNION ALL",meaning:"UNION removes duplicates; UNION ALL keeps all rows faster"},{symbol:"NOT EXISTS vs NOT IN",meaning:"NOT EXISTS stays safe when subquery column can hold NULL"},{symbol:"Non-Updatable View",meaning:"Views with DISTINCT, GROUP BY, or Joins block direct DML writes"}],rememberHook:"`x NOT IN (1, NULL)` evaluates to UNKNOWN -> **0 rows**! Use `NOT EXISTS` instead!"},{title:"3. PL/SQL Blocks, Cursors, Procedures & Triggers (BEFORE/AFTER)",analogy:"A **Trigger** is a security camera wired directly to a table — even if an engineer runs an ad-hoc `INSERT` outside the app, `AFTER INSERT` automatically writes an audit log row!",explanation:"Oracle/PostgreSQL procedural SQL (**PL/SQL**) uses `DECLARE` (vars anchored via `emp.sal%TYPE`), `BEGIN ... EXCEPTION ... END`, Explicit **Cursors** (`OPEN`, `FETCH`, `CLOSE` + `%FOUND`, `%NOTFOUND`, `%ISOPEN`, `%ROWCOUNT`), and Stored Procedures (`IN`, `OUT`, `IN OUT`). **Triggers** fire `BEFORE` or `AFTER` (`INSERT`/`UPDATE`/`DELETE`) with `:OLD` and `:NEW` row references (SQLite also supports `CREATE TRIGGER ... AFTER INSERT ... BEGIN ... END;` natively using `NEW.<col>`!).",snippet:`import sqlite3
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE acct(id INT, bal INT);
+CREATE TABLE log(msg TEXT);
+CREATE TRIGGER trg_log AFTER INSERT ON acct
+BEGIN
+  INSERT INTO log VALUES ('OPEN:' || NEW.id || ':' || NEW.bal);
+END;
+INSERT INTO acct VALUES (7, 500);
+""")
+print(db.execute("SELECT * FROM log").fetchall())`,symbolBreakdown:[{symbol:"NEW / OLD (:NEW / :OLD)",meaning:"Access post-change / pre-change column values inside Triggers"},{symbol:"%TYPE / %ROWCOUNT",meaning:"PL/SQL column-type anchor & cursor row counter"},{symbol:"CHECK Constraint",meaning:"Rejects any INSERT/UPDATE violating domain predicate"}],rememberHook:"Triggers fire automatically inside the DB engine (`AFTER INSERT` sees `NEW.col`) — zero app bypass possible!"},{title:"4. Query Processing Lifecycle & Hard vs Soft Parse",analogy:"Reusing parameterized `WHERE id = ?` plans from the **Shared Pool** is like reading a cached GPS route (**Soft Parse**); building string-concatenated SQL forces full CPU re-routing (**Hard Parse**)!",explanation:"Every SQL statement travels through: (1) **Syntax Check** -> (2) **Semantic Check** (tables/columns/permissions exist) -> (3) **Shared Pool Lookup** (match hash? **Soft Parse**! Cache miss -> **Hard Parse**) -> (4) **Optimizer** (picks cheapest index/join plan using table statistics) -> (5) **Row Source Generation** -> (6) **Execution Engine**.",snippet:`# Parameterized queries maximize Soft Parses AND block SQL Injection:
+sql_template = "SELECT * FROM orders WHERE cust = ?"
+print("Cached plan key:", sql_template)`,symbolBreakdown:[{symbol:"Soft Parse",meaning:"Query text + binds hit cached execution plan in Shared Pool"},{symbol:"Hard Parse",meaning:"Miss triggers full Optimizer cost search + plan generation"},{symbol:"Optimizer",meaning:"Chooses index scan vs full table scan & join order"}],rememberHook:"Syntax -> Semantic -> Shared Pool (Soft vs Hard Parse) -> Optimizer -> Row Source Gen -> Execute."}],memoryHooks:[{question:"Why does `SELECT * FROM emp WHERE x NOT IN (SELECT y FROM t)` fail silently if `t.y` contains `NULL`?",answer:"SQL three-valued logic evaluates `x != NULL` as `UNKNOWN`, causing `NOT IN` to reject every row!"},{question:"Compare `DELETE` vs `TRUNCATE` vs `DROP`.",answer:"`DELETE` (DML) removes rows one-by-one and can `ROLLBACK`; `TRUNCATE` (DDL) deallocates all table pages fast; `DROP` deletes the entire schema + data."},{question:"Contrast a **Soft Parse** vs **Hard Parse**.",answer:"Soft Parse reuses an existing execution plan cached in the Shared Pool; Hard Parse must re-optimize join order & access paths from scratch."}],predictBeforeRun:{prompt:"Table `scores` has 4 rows: `(10), (NULL), (20), (30)`. What does `SELECT COUNT(*), COUNT(val), AVG(val) FROM scores` return?",brokenCode:`-- scores(val): 10, NULL, 20, 30
+SELECT COUNT(*), COUNT(val), AVG(val) FROM scores;`,fixedCode:"(4, 3, 20.0)",options:["(4, 4, 15.0)","(4, 3, 20.0)","(3, 3, 20.0)","NULL"],correctIndex:1,explanation:"`COUNT(*)` counts all 4 rows (`4`), `COUNT(val)` skips `NULL` (`3`), and `AVG(val)` averages the 3 non-null numbers `(10+20+30)/3 = 20.0`!"},visualizerSteps:[{step:1,line:4,caption:"`CHECK(amount > 0)` rejects invalid negative/zero inserts BEFORE the row or trigger runs (`CHECK_REJECT`).",codeExcerpt:"amount INTEGER CHECK(amount > 0)",cells:[{id:"chk",name:"CHECK Guard",type:"Constraint",value:"amount > 0 verified",address:"0xE210",region:"stack",note:"Rejects <= 0"}]},{step:2,line:8,caption:"`AFTER INSERT ON orders` Trigger fires automatically per valid insert, writing `(NEW.cust, NEW.amount)` into `audit_log`.",codeExcerpt:"INSERT INTO audit_log VALUES (NEW.cust, NEW.amount)",cells:[{id:"trg",name:"Trigger audit_log",type:"AFTER INSERT",value:"Auto-logged row",address:"0xE250",region:"heap",note:"Runs inside DB engine"}]}],parsons:{prompt:"Order the SQL clauses matching logical execution and valid syntax:",lines:["SELECT cust, COUNT(*), SUM(amount) AS total","FROM orders","WHERE amount > 0","GROUP BY cust","HAVING SUM(amount) >= 100 ORDER BY total DESC;"],correctOrder:[0,1,2,3,4],hint:"SELECT -> FROM -> WHERE (row filter) -> GROUP BY -> HAVING + ORDER BY."},challenge:{title:"SQL Lab 3: CHECK Constraints, GROUP BY/HAVING & AFTER INSERT Trigger",prompt:"Using `sqlite3` in memory, set up:\n1. `orders(id INTEGER PRIMARY KEY AUTOINCREMENT, cust TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount > 0))`\n2. `audit_log(cust TEXT, amount INTEGER)`\n3. Trigger `trg_order_audit AFTER INSERT ON orders` that inserts `(NEW.cust, NEW.amount)` into `audit_log` automatically!\nRead Line 1: integer `min_total` (`HAVING` threshold), Line 2: integer `m`, then `m` lines of `BUY|<cust>|<amount>`:\n- Insert into `orders`; if `sqlite3.IntegrityError` (`CHECK` fails), print `CHECK_REJECT:<amount>`\nAfter processing all rows:\n- Print groups from `orders` matching `HAVING SUM(amount) >= min_total` ordered by `SUM(amount) DESC, cust ASC` as `<cust>:<count>:<sum>` (or `NO_VIP` if zero groups qualify).\n- Finally query `SELECT COUNT(*), COUNT(DISTINCT cust) FROM audit_log` and print `AUDIT:events=<count>,unique=<uniq>`.",starterFiles:{"main.py":`import sqlite3
+
+db = sqlite3.connect(":memory:")
+# TODO: create orders (with CHECK amount > 0), audit_log, and AFTER INSERT trigger trg_order_audit
+
+min_total = int(input())
+m = int(input())
+for _ in range(m):
+    _, cust, amt = input().strip().split("|")
+    # TODO: INSERT INTO orders(cust, amount); on IntegrityError print f"CHECK_REJECT:{amt}"
+
+# TODO: query orders GROUP BY cust HAVING SUM(amount) >= min_total ORDER BY SUM(amount) DESC, cust ASC
+# TODO: query audit_log COUNT(*), COUNT(DISTINCT cust) and print AUDIT:events=...,unique=...
+`},solutionCode:`import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE orders(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cust TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount > 0)
+);
+CREATE TABLE audit_log(
+    cust TEXT,
+    amount INTEGER
+);
+CREATE TRIGGER trg_order_audit AFTER INSERT ON orders
+BEGIN
+    INSERT INTO audit_log(cust, amount) VALUES (NEW.cust, NEW.amount);
+END;
+""")
+
+min_total = int(input())
+m = int(input())
+for _ in range(m):
+    _, cust, amt = input().strip().split("|")
+    try:
+        db.execute("INSERT INTO orders(cust, amount) VALUES (?, ?)", (cust, int(amt)))
+    except sqlite3.IntegrityError:
+        print(f"CHECK_REJECT:{amt}")
+
+groups = db.execute(
+    """
+    SELECT cust, COUNT(*), SUM(amount) AS total
+    FROM orders
+    GROUP BY cust
+    HAVING SUM(amount) >= ?
+    ORDER BY total DESC, cust ASC
+    """,
+    (min_total,),
+).fetchall()
+
+if not groups:
+    print("NO_VIP")
+else:
+    for c, cnt, tot in groups:
+        print(f"{c}:{cnt}:{tot}")
+
+ev, uniq = db.execute("SELECT COUNT(*), COUNT(DISTINCT cust) FROM audit_log").fetchone()
+print(f"AUDIT:events={ev},unique={uniq}")
+`,testCases:[{id:"tc-47-1",tier:"basic",label:"CHECK rejection, HAVING ranking & Trigger verification",stdin:`150
+5
+BUY|Riya|100
+BUY|Aman|200
+BUY|Riya|-20
+BUY|Riya|80
+BUY|Dev|50
+`,expectedStdout:`CHECK_REJECT:-20
+Aman:1:200
+Riya:2:180
+AUDIT:events=4,unique=3`},{id:"tc-47-2",tier:"edge",label:"Zero groups satisfy HAVING threshold -> NO_VIP",stdin:`500
+2
+BUY|Asha|100
+BUY|Asha|0
+`,expectedStdout:`CHECK_REJECT:0
+NO_VIP
+AUDIT:events=1,unique=1`},{id:"tc-47-3",tier:"stress",label:"Tie-break equal totals alphabetically by cust ASC",stdin:`100
+3
+BUY|Zed|100
+BUY|Amy|60
+BUY|Amy|40
+`,expectedStdout:`Amy:2:100
+Zed:1:100
+AUDIT:events=3,unique=2`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot WHERE vs HAVING & Nullable NOT IN Traps",context:"Select ALL buggy SQL queries below.",lines:["SELECT dept, COUNT(*) FROM emp WHERE SUM(sal) > 5000 GROUP BY dept;","SELECT dept, AVG(sal) FROM emp GROUP BY dept HAVING COUNT(*) >= 2;","SELECT name FROM stu WHERE id NOT IN (SELECT mentor_id FROM team); -- mentor_id can be NULL","SELECT name FROM stu UNION ALL SELECT name FROM alumni;"],acceptedLines:[0,2],explanation:"Line 1 puts aggregate `SUM(sal)` inside `WHERE` (invalid! Use `HAVING SUM(sal) > 5000` after `GROUP BY`). Line 3 uses `NOT IN` over nullable `mentor_id`, returning 0 rows whenever any `NULL` exists (`NOT EXISTS` is safe!).",fixSnippet:`SELECT dept, COUNT(*) FROM emp GROUP BY dept HAVING SUM(sal) > 5000;
+SELECT name FROM stu s WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.mentor_id = s.id);`,bugTag:"python-logic"},feynman:{question:"Explain SQL logical execution order (`WHERE` vs `GROUP BY` vs `HAVING`), `COUNT(*)` vs `COUNT(col)`, Triggers (`BEFORE`/`AFTER`), and Hard vs Soft Parsing.",rubricKeywords:["having","where","count","trigger","not exists","soft parse"],sampleChecklist:["WHERE runs before GROUP BY on individual rows; HAVING filters aggregated groups afterward.","COUNT(*) counts NULLs; COUNT(col) excludes NULLs.","Triggers execute inside the DB automatically on writes; Soft Parse reuses cached plans from Shared Pool."]},drawers:{oaPatterns:['Top Interview Query ("2nd Highest Salary"): `SELECT MAX(sal) FROM emp WHERE sal < (SELECT MAX(sal) FROM emp)` handles duplicates + empty cleanly (`NULL` instead of crash)!'],underTheHood:["A View containing `WITH CHECK OPTION` validates inserts/updates through the View so no row is written that immediately disappears from the View's own `WHERE` filter!"]}},{id:"ch-48",chapterNumber:20,trackId:12,language:"python",title:"Normalization (1NF–BCNF/4NF), Attribute Closure & B+ Tree Indexing",subtitle:"Armstrong Axioms, X+ Candidate Keys, Lossless/Dependency Preservation & B-Tree vs B+ Tree",mentalModel:'Think of **Normalization** as eliminating copy-paste clutter from tables: every column should depend on **"The Key (`1NF`), The Whole Key (`2NF`), and Nothing But The Key (`3NF`/`BCNF`) — so help me Codd!"** Meanwhile, think of a **B+ Tree Index** as a book\'s multi-level table of contents whose bottom leaf pages are linked left-to-right for lightning-fast range scans.',keyTakeaways:["Unnormalized tables suffer **Insertion**, **Update**, and **Deletion Anomalies**. **Functional Dependency $X \\to Y$** means $X$ uniquely determines $Y$, governed by **Armstrong's Axioms** (Reflexivity, Augmentation, Transitivity).","Compute **Attribute Closure $X^+$** by starting with `res = set(X)` and repeatedly adding `RHS` whenever `LHS <= res`. If $X^+ = R$, $X$ is a **Superkey**; if minimal, $X$ is a **Candidate Key** (its attributes are **Prime**).","Normal Forms strictly tighten: **1NF** (atomic cells, no repeating groups) -> **2NF** (no Partial Dependency: proper subset of a Candidate Key -> non-prime attr) -> **3NF** (no Transitive Dependency: non-superkey -> non-prime attr) -> **BCNF** (for EVERY non-trivial FD $X \\to Y$, **$X$ MUST be a Superkey**!). **4NF** eliminates Multivalued Dependencies ($X \\twoheadrightarrow Y$).","**B-Tree vs B+ Tree**: B-Trees store row pointers inside internal nodes too; **B+ Trees** store pointers ONLY in **linked leaf nodes**, giving higher fanout (shallower tree!) and `O(log_B N + K)` sequential range scans (`BETWEEN a AND b`)."],conceptSteps:[{title:"1. Anomalies, Functional Dependencies & Attribute Closure (X+)",analogy:"If a single table mixes `(StudentID, Name, DeptID, DeptHead)`, changing one `DeptHead` forces updating 500 student rows (**Update Anomaly**), and deleting the last student erases the department (**Deletion Anomaly**)!",explanation:"Functional Dependency `DeptID -> DeptHead` says equal `DeptID` rows always share equal `DeptHead`. Using **Attribute Closure (`X+`)**, you start with `closure = set(X)` and loop over FDs `L -> R`: whenever `L.issubset(closure)`, add `R` into `closure` until nothing changes! `X` is a **Superkey** iff `closure == all_attributes`.",snippet:`def attr_closure(X, fds):
+    res = set(X)
+    changed = True
+    while changed:
+        changed = False
+        for lhs, rhs in fds:
+            if lhs.issubset(res) and not rhs.issubset(res):
+                res |= rhs
+                changed = True
+    return res
+
+print(sorted(attr_closure("AB", [(set("AB"), set("C")), (set("C"), set("D"))])))`,symbolBreakdown:[{symbol:"X -> Y",meaning:"Two rows sharing X values MUST share Y values"},{symbol:"X+ == R",meaning:"Proves attribute set X is a Superkey of relation R"},{symbol:"Armstrong Axioms",meaning:"Reflexivity, Augmentation, Transitivity (+ Union/Decomposition)"}],rememberHook:"To test whether $X$ is a Superkey, NEVER guess — compute $X^+$ and check `X+ == R`!"},{title:"2. The Normal Form Ladder: 1NF -> 2NF -> 3NF -> BCNF -> 4NF",analogy:'Memory rhyme taught worldwide: **"The Key (1NF), The Whole Key (2NF), And Nothing But The Key (3NF/BCNF)!"**',explanation:"**1NF**: every cell holds one atomic value. **2NF**: no *Partial* FD (`CandidateKey_part -> non_prime`). **3NF**: for every non-trivial FD `X -> A`, EITHER `X` is a Superkey OR `A` is a Prime attribute (part of some Candidate Key). **BCNF** removes the loophole: for EVERY non-trivial FD `X -> Y`, `X` MUST be a Superkey! (3NF is ALWAYS achievable preserving all FDs + Lossless Join; BCNF guarantees Lossless Join, though occasionally sacrifices preserving one FD.)",snippet:`# Check BCNF for every non-trivial FD (L -> R):
+# Violation iff (not R <= L) AND (closure(L) != All_Attrs)!
+# Check 3NF allows exception if every attribute in (R - L) is Prime!
+print("Every BCNF relation is automatically in 3NF -> 2NF -> 1NF!")`,symbolBreakdown:[{symbol:"2NF Ban",meaning:"No Proper-Subset-of-Candidate-Key -> Non-Prime Attribute"},{symbol:"3NF Rule",meaning:"L is Superkey OR (R - L) contains only Prime attributes"},{symbol:"BCNF Rule",meaning:"STRICT: L MUST be a Superkey for EVERY non-trivial L -> R"}],rememberHook:"BCNF check is 1 rule: for any `L -> R` (where `R ⊈ L`), is `L+ == R_all`? If NOT -> BCNF violation!"},{title:"3. Lossless Join & Dependency Preservation",analogy:"Chopping a table in half must guarantee you can glue the halves back with a **Natural Join** without inventing bogus phantom rows (**Lossless Join**)!",explanation:"When decomposing `R` into `R1` and `R2`: the split is **Lossless** iff their intersection `R1 ∩ R2` is a **Superkey** of EITHER `R1` or `R2` (`(R1 ∩ R2 -> R1)` or `(R1 ∩ R2 -> R2)`). A decomposition is **Dependency-Preserving** if every original FD can be checked inside a single decomposed table without expensive cross-table joins!",snippet:`def is_lossless(r1, r2, fds):
+    inter = set(r1) & set(r2)
+    if not inter:
+        return False
+    cl = attr_closure(inter, fds)
+    return set(r1).issubset(cl) or set(r2).issubset(cl)
+print("Shared key -> Lossless!", is_lossless("ABC", "CD", [(set("C"), set("D"))]))`,symbolBreakdown:[{symbol:"Lossless Join Test",meaning:"`(R1 ∩ R2)+` must cover `R1` OR `R2`!"},{symbol:"3NF Synthesis",meaning:"Always achieves BOTH Lossless Join + Dependency Preservation"},{symbol:"BCNF Decomposition",meaning:"Always Lossless, removes ALL FD redundancy, may drop 1 FD"}],rememberHook:"Splitting `R` into `R1, R2` without sharing a key creates spurious rows (**Lossy Join**) on `R1 ⋈ R2`!"},{title:"4. Physical Indexes: Primary/Secondary, B+ Trees & Extendible Hashing",analogy:"Without an index, `WHERE id = 999` scans 10 million disk blocks (`O(N)`); a **B+ Tree** finds the block in 3–4 disk reads (`O(log_B N)`)!",explanation:"**Primary Index** indexes the sorted key file (sparse — 1 entry per data block); **Secondary Index** indexes an unsorted column (MUST be dense — 1 entry per row!). **B+ Trees** dominate databases over classic B-Trees because internal nodes hold ONLY routing keys (no payload pointers -> huge fanout -> depth 3–4 holds hundreds of millions of rows!), and leaf nodes form a **linked list** for rapid `>=` / `BETWEEN` range scans. **Extendible Hashing** grows hash directories dynamically via prefix bits (`global_depth`).",snippet:`# Why B+ Trees beat Hash Indexes for range queries:
+# Hash Index: O(1) for WHERE id = 50, FAILS on WHERE age BETWEEN 20 AND 30!
+# B+ Tree   : O(log_B N) seek to leaf 20, then walk linked leaf pointers to 30!
+print("Range query -> B+ Tree; Exact equality only -> Hash Index")`,symbolBreakdown:[{symbol:"Sparse vs Dense Index",meaning:"Sparse = 1 entry/block (sorted file only); Dense = 1 entry/record"},{symbol:"B+ Tree Leaves",meaning:"Store ALL keys + record pointers, linked sequentially for range scans"},{symbol:"Hash Index",meaning:"O(1) equality lookup; useless for BETWEEN / LIKE prefix% ranges"}],rememberHook:"B+ Tree stores ALL data pointers in linked leaves (ideal for `BETWEEN`); Hash indexes only accelerate `=`!"}],memoryHooks:[{question:"What exact condition defines **BCNF**?",answer:"For EVERY non-trivial Functional Dependency $X \\to Y$, $X$ must be a **Superkey** of the relation."},{question:"When is decomposing $R$ into $R_1$ and $R_2$ guaranteed **Lossless**?",answer:"When $(R_1 \\cap R_2)$ is a **Superkey** for either $R_1$ or $R_2$."},{question:"Why do PostgreSQL / MySQL InnoDB use **B+ Trees** instead of B-Trees or Hash Indexes as default?",answer:"Higher internal node fanout (shallower disk hops) AND linked leaf nodes enabling fast ordered range scans."}],predictBeforeRun:{prompt:"Relation `R(A, B, C, D)` has FDs `AB -> C` and `C -> D`. Is `C -> D` a BCNF violation?",brokenCode:`# R = {A, B, C, D}; FDs = { AB -> C, C -> D }
+# Candidate Key = {A, B}`,fixedCode:"YES — C is not a Superkey (C+ = {C, D} != ABCD), so C -> D violates BCNF (and 3NF!).",options:["No — both C and D are prime","No — C is on the LHS so it is a key","Yes — C+ = {C, D}, so C is NOT a Superkey -> BCNF & 3NF violation","Only violates 2NF, not BCNF"],correctIndex:2,explanation:"Compute `C+ = {C, D}` — missing `A` and `B`! Since `C` is NOT a Superkey and `D` is non-prime (`AB` is the only Candidate Key), `C -> D` violates **3NF AND BCNF**!"},visualizerSteps:[{step:1,line:5,caption:"Attribute Closure fixed-point loop expands `AB+`: starts `{A, B}` -> triggers `AB->C` -> `{A, B, C}` -> triggers `C->D` -> `{A, B, C, D}` (Superkey!).",codeExcerpt:"AB -> {A,B,C} -> {A,B,C,D} == R",cells:[{id:"cl",name:"Closure(AB)",type:"Set",value:"{'A','B','C','D'}",address:"0xF100",region:"heap",note:"Superkey! (covers all R)"}]},{step:2,line:9,caption:"BCNF Violation Detector tests `C+ = {C, D} != {A,B,C,D}` -> flags `C->D` as a non-superkey determinant!",codeExcerpt:"if not rhs <= lhs and closure(lhs) != R: violate!",cells:[{id:"viol",name:"BCNF Violations",type:"list",value:"['C->D']",address:"0xF140",region:"heap",note:"Decompose R into CD, ABC"}]}],parsons:{prompt:"Order the Attribute Closure `X+` fixed-point loop in Python:",lines:["def closure(attrs, fds):","    res = set(attrs)","    while True:","        added = [rhs for lhs, rhs in fds if lhs <= res and not rhs <= res]","        if not added: return res","        for rhs in added: res |= rhs"],correctOrder:[0,1,2,3,4,5],hint:"Init res = set(attrs) -> fixed-point while loop -> find applicable FDs adding new attrs -> stop when empty -> union added."},challenge:{title:"DBMS Lab 4: Attribute Closure (X+) & BCNF Violation Detector",prompt:"Read:\n- Line 1: space-separated attributes of relation `R` (e.g. `A B C D`)\n- Line 2: integer `k`, followed by `k` FD lines formatted `LHS->RHS` (e.g. `AB->C`)\n- Last line: query attribute string `X` (e.g. `AB`)\nCompute & print exactly 3 lines:\n1. `closure=<sorted_letters>` (e.g. `closure=ABCD`)\n2. `superkey=<True/False>` (`closure == set(R)`)\n3. `bcnf_violations=<comma-separated sorted FD strings or NONE>` — every FD `LHS->RHS` that is non-trivial (`not set(RHS) <= set(LHS)`) AND where `closure(LHS) != set(R)`!",starterFiles:{"main.py":`R = set(input().strip().split())
+k = int(input())
+fds = []
+for _ in range(k):
+    raw = input().strip()
+    lhs, rhs = raw.split("->")
+    fds.append((raw, set(lhs), set(rhs)))
+query_x = input().strip()
+
+def compute_closure(start_set):
+    # TODO: fixed-point expand start_set using fds
+    pass
+
+# TODO: print closure=..., superkey=..., and bcnf_violations=...
+`},solutionCode:`R = set(input().strip().split())
+k = int(input())
+fds = []
+for _ in range(k):
+    raw = input().strip()
+    lhs, rhs = raw.split("->")
+    fds.append((raw, set(lhs), set(rhs)))
+query_x = input().strip()
+
+def compute_closure(start_set):
+    res = set(start_set)
+    changed = True
+    while changed:
+        changed = False
+        for _, lhs, rhs in fds:
+            if lhs.issubset(res) and not rhs.issubset(res):
+                res |= rhs
+                changed = True
+    return res
+
+cl = compute_closure(set(query_x))
+print("closure=" + "".join(sorted(cl)))
+print(f"superkey={cl == R}")
+
+violations = sorted(
+    raw for raw, lhs, rhs in fds
+    if not rhs.issubset(lhs) and compute_closure(lhs) != R
+)
+print("bcnf_violations=" + (",".join(violations) if violations else "NONE"))
+`,testCases:[{id:"tc-48-1",tier:"basic",label:"Transitive FD C->D flagged as BCNF violation; AB is Superkey",stdin:`A B C D
+2
+AB->C
+C->D
+AB
+`,expectedStdout:`closure=ABCD
+superkey=True
+bcnf_violations=C->D`},{id:"tc-48-2",tier:"edge",label:"All LHS attributes are Superkeys -> BCNF clean (NONE)",stdin:`A B C
+2
+A->BC
+B->A
+B
+`,expectedStdout:`closure=ABC
+superkey=True
+bcnf_violations=NONE`},{id:"tc-48-3",tier:"stress",label:"Trivial FD A->A ignored, partial query X not superkey",stdin:`A B C
+3
+A->A
+AB->C
+C->B
+AC
+`,expectedStdout:`closure=ABC
+superkey=True
+bcnf_violations=C->B`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Normalization & Indexing Conceptual Bugs",context:"Select ALL false/buggy statements or code lines below.",lines:["# Claim A: Every BCNF schema preserves 100% of original Functional Dependencies.","# Claim B: A Secondary Index on an unsorted column can be Sparse (1 entry/block).","# Claim C: Every Binary Lossless decomposition requires (R1 & R2)+ to cover R1 or R2.","# Claim D: B+ Trees link leaf pages sequentially for fast BETWEEN range queries."],acceptedLines:[0,1],explanation:"Line 1 (Claim A) is **FALSE**: BCNF guarantees Lossless Join, NOT always Dependency Preservation (**3NF** guarantees both!). Line 2 (Claim B) is **FALSE**: Sparse indexes ONLY work when the underlying data file is physically sorted on that search key — unsorted Secondary Indexes MUST be Dense!",fixSnippet:"# 3NF always preserves all FDs + Lossless Join; Secondary Indexes must ALWAYS be Dense!",bugTag:"python-logic"},feynman:{question:"Explain how Attribute Closure ($X^+$) finds Superkeys, contrast `2NF` vs `3NF` vs `BCNF`, and explain why DBs prefer `B+ Trees` over Hash or B-Tree indexes.",rubricKeywords:["closure","superkey","2nf","3nf","bcnf","leaf"],sampleChecklist:["Compute X+ iteratively via FDs; X+ == R proves Superkey.","2NF bans partial FDs, 3NF bans non-prime transitive FDs, BCNF requires every determinant to be a Superkey.","B+ Trees put pointers only in linked leaves, maximizing fanout and speeding range scans."]},drawers:{oaPatterns:["Classic Exam Shortcut: Check Candidate Keys by putting **attributes that NEVER appear on any FD RHS** into EVERY Candidate Key first — they can never be inferred from anything else!"],underTheHood:["MySQL InnoDB's **Clustered Index** literally stores the full row payload inside the B+ Tree leaf pages of the Primary Key (`PRIMARY KEY` lookups take 1 tree traversal, zero extra heap hops!)."]}},{id:"ch-49",chapterNumber:21,trackId:12,language:"python",title:"Transactions (ACID), Concurrency Control, ARIES Recovery & NoSQL",subtitle:"RAID/Slotted Pages, Conflict Serializability, 2PL/Deadlocks/MVCC, WAL/ARIES & NoSQL Stores",mentalModel:"Think of **ACID Transactions** as an all-or-nothing bank wire (`Atomicity`), where concurrent tellers lock rows cleanly (**Strict 2PL / Snapshot MVCC**) without crossing edges into a cycle (**Conflict Serializability**), and every edit is written to the **WAL Log BEFORE touching disk pages** so **ARIES** can replay/undo crashes seamlessly!",keyTakeaways:["Storage & RAID: **RAID 0** stripes for speed (0 redundancy), **RAID 1** mirrors disks, **RAID 5** distributes single parity across disks, **RAID 6** handles dual-disk failure. Variable-length records live cleanly inside **Slotted Pages** (header slot offsets + end-grown records).","**ACID**: **A**tomicity (all/nothing, Undo/Redo recovery), **C**onsistency (valid invariants), **I**solation (Concurrency Control prevents **Dirty Read**, **Lost Update**, **Non-Repeatable Read**, **Phantom Read**), **D**urability (WAL survives crash).","**Conflict Serializability**: Two ops `O_i, O_j` from different transactions on the same item conflict iff **at least one is a Write (`W`)**. Draw directed edge `Ti -> Tj`; schedule is Conflict-Serializable iff the **Precedence Graph is ACYCLIC**. Prevent schedules with deadlocks via **Strict 2PL**, **Wait-Die / Wound-Wait**, **Timestamp Ordering**, or **Snapshot Isolation / MVCC**.","**ARIES 3-Pass Crash Recovery** runs `(1) Analysis` (rebuilds Transaction Table + Dirty Page Table from last Checkpoint), `(2) Redo` (repeats history from `min(RecLSN)` checking `PageLSN`), and `(3) Undo` (rolls back active crash losers backwards logging **CLRs**). For horizontal web scale, **NoSQL** offers **Key-Value** (`Redis`), **Columnar** (`Cassandra`), **Document** (`MongoDB`), and **Graph** (`Neo4j`)."],conceptSteps:[{title:"1. Storage Hierarchy, RAID 0–6 & Slotted Page Layout",analogy:"Think of a **Slotted Page** like a two-way bus: Slot metadata headers grow **forward** from the top while variable-length records grow **backward** from the bottom — letting records move internally without breaking external `RID` `(page_id, slot_num)` pointers!",explanation:"Disk redundancy uses **RAID**: **0** (striping, zero fault tolerance), **1** (100% mirror, fastest read safety), **5** (block striping + distributed parity, tolerates 1 failed drive), **6** (P+Q dual parity, tolerates 2 simultaneous drive failures). Inside 4KB/8KB disk blocks, Buffer Manager tracks Dirty Pages & Pin Counts (`pin_count > 0` blocks eviction!).",snippet:`raid = {
+    "RAID 0": "Fast striping, 0 fault tolerance",
+    "RAID 1": "Mirroring (50% capacity, 1+ disk safe)",
+    "RAID 5": "Striped + 1 distributed parity (1 disk fail safe)",
+    "RAID 6": "Striped + dual parity (2 simultaneous disk fails safe)",
+}
+print(raid["RAID 6"])`,symbolBreakdown:[{symbol:"Slotted Page",meaning:"Offsets grow down, variable tuples grow up (stable Row IDs!)"},{symbol:"RAID 1 vs 5 vs 6",meaning:"Mirror (50%) vs 1-parity (N-1)/N vs 2-parity (N-2)/N"},{symbol:"Buffer Manager",meaning:"Caches disk pages in RAM frames via pin/dirty flags"}],rememberHook:"RAID 0 = 0 redundancy; RAID 1 = Mirror; RAID 5 = 1 failure; RAID 6 = 2 simultaneous failures!"},{title:"2. ACID, Anomalies & Precedence Graph (Conflict Serializability)",analogy:"If Transaction `T1` writes `X` before `T2` reads `X` (`T1 -> T2`), AND `T2` writes `Y` before `T1` reads `Y` (`T2 -> T1`), they form an impossible time-loop cycle (`T1 <-> T2`) — NOT Conflict Serializable!",explanation:"Transaction states flow: `Active -> Partially Committed -> Committed` (or `Failed -> Aborted`). Uncontrolled interleaving causes **Dirty Read** (`W1(X)` before `T1` aborts, read by `T2`), **Lost Update**, **Unrepeatable Read**, and **Phantom Read**. To verify **Conflict Serializability**, scan pairs `(op_i, op_j)` with `i < j`: if `tx_i != tx_j`, same item `X`, and `W` in `{op_i, op_j}`, add edge `tx_i -> tx_j`. **Acyclic Precedence Graph <=> Conflict Serializable!**",snippet:`# Conflict Matrix between T_i (earlier) and T_j (later) on SAME item X:
+# R_i(X), R_j(X) -> NO conflict (reads commute!)
+# R_i(X), W_j(X) -> Conflict (T_i -> T_j)
+# W_i(X), R_j(X) -> Conflict (T_i -> T_j)
+# W_i(X), W_j(X) -> Conflict (T_i -> T_j)
+print("Only Read-Read never conflicts!")`,symbolBreakdown:[{symbol:"Dirty Read",meaning:"Reading uncommitted data written by a transaction that later rolls back"},{symbol:"Precedence Graph",meaning:"Directed graph of conflicting order edges Ti -> Tj"},{symbol:"Acyclic <=> Serializable",meaning:"Topological sort exists giving an equivalent serial run order"}],rememberHook:"Two ops on same item by different TX conflict iff **at least one is `W`**; **cycle = NOT Conflict Serializable**!"},{title:"3. Locking (Strict 2PL), Deadlock Prevention & MVCC",analogy:"Strict **2PL** never drops ANY write lock until `COMMIT` — stopping dirty reads cold! And **Wait-Die** makes young transactions abort (`Die`) rather than block older ones, guaranteeing zero deadlocks!",explanation:"**Two-Phase Locking (2PL)** separates *Growing* (acquire only) and *Shrinking* (release only) phases; **Strict 2PL** holds all exclusive (`X`) locks until commit (ensuring **Cascadeless** schedules). Deadlocks use **Wait-Die** (older waits, younger dies/restarts), **Wound-Wait** (older preempts/wounds younger, younger waits), or **Wait-For Graph** cycle detection. Modern DBs (PostgreSQL/InnoDB) also pair **MVCC / Snapshot Isolation**: readers read a consistent snapshot timestamp WITHOUT blocking writers!",snippet:`# Wait-Die vs Wound-Wait (let T_old have smaller Timestamp, e.g. TS(1) < TS(5)):
+#Wait-Die (Non-preemptive):
+#   Old requests lock held by Young -> Old WAITS
+#   Young requests lock held by Old -> Young DIES (aborts + keeps same TS!)
+#Wound-Wait (Preemptive):
+#   Old requests lock held by Young -> Young is WOUNDED (aborted!)
+print("Both guarantee zero Deadlock cycles via Timestamp ordering!")`,symbolBreakdown:[{symbol:"Strict 2PL",meaning:"Holds Exclusive locks until Commit/Abort -> prevents cascading aborts"},{symbol:"Multiple Granularity",meaning:"Intention locks (IS, IX, SIX) lock hierarchy top-down cleanly"},{symbol:"MVCC / Snapshot",meaning:"Writers keep version chains so readers never block writers"}],rememberHook:"Strict 2PL holds X-locks to Commit; **Wait-Die**: Old waits, Young dies; **MVCC**: Readers don't block writers!"},{title:"4. WAL, ARIES 3-Pass Recovery & NoSQL Families",analogy:"**Write-Ahead Logging (WAL)** writes edits into a sequential crash-proof diary **BEFORE** overwriting actual DB pages on disk — so even if power dies mid-update, **ARIES** knows exactly what to **Redo** and what to **Undo**!",explanation:"In **Steal / No-Force** buffer policy (fast! Dirty pages can flush before commit, and committed pages need not flush immediately), **ARIES** runs 3 phases after crash: (1) **Analysis** scans forward from last **Checkpoint** to rebuild active TXs & Dirty Page Table (`RecLSN`); (2) **Redo** repeats history forward from earliest `RecLSN` unless `PageLSN >= log.LSN`; (3) **Undo** rolls back uncommitted losers backwards logging **CLRs** (Compensation Log Records). Beyond relational DBs, **NoSQL** splits into 4 families: **Key-Value** (Redis, DynamoDB), **Column-Family** (Cassandra, HBase), **Document** (MongoDB), and **Graph** (Neo4j).",snippet:`aries_phases = ["1. Analysis (find losers + DPT)", "2. Redo (repeat history via PageLSN)", "3. Undo (rollback losers + log CLRs)"]
+nosql_map = {"Key-Value": "Redis", "Column": "Cassandra", "Document": "MongoDB", "Graph": "Neo4j"}
+print(aries_phases[0], "| Graph DB:", nosql_map["Graph"])`,symbolBreakdown:[{symbol:"WAL (Write-Ahead Log)",meaning:"Must flush undo/redo log records to disk BEFORE dirty data page writes"},{symbol:"ARIES Analysis/Redo/Undo",meaning:"Reconstructs state -> replays history idempotently -> rolls back uncommitted"},{symbol:"4 NoSQL Models",meaning:"Key-Value (Redis), Column (Cassandra), Document (MongoDB), Graph (Neo4j)"}],rememberHook:"WAL = Log to disk BEFORE Data page! ARIES = **Analysis -> Redo -> Undo** (exact order!)."}],memoryHooks:[{question:"Which 4 concurrency anomalies violate weak isolation?",answer:"Dirty Read, Lost Update, Unrepeatable Read, and Phantom Read."},{question:"How does **Wound-Wait** prevent Deadlocks cleanly?",answer:"When an Older transaction needs a lock held by a Younger one, it preempts (**wounds**) the younger transaction instead of waiting."},{question:"Name the 3 phases of **ARIES Crash Recovery** in order.",answer:"Analysis -> Redo (repeat history using LSN/PageLSN) -> Undo (rollback active uncommitted transactions with CLRs)."}],predictBeforeRun:{prompt:"Schedule `S = W1(X) R2(X) W2(Y) R1(Y)`. Is `S` Conflict Serializable?",brokenCode:`# Ops: W1(X)  R2(X)  W2(Y)  R1(Y)
+# Edges on X: T1 -> T2
+# Edges on Y: T2 -> T1`,fixedCode:"NO — Cycle T1 -> T2 -> T1 makes Conflict Serializability False.",options:["Yes — T1 always finishes first","Yes — R and W on Y do not conflict","No — W1(X)->R2(X) adds T1->T2 and W2(Y)->R1(Y) adds T2->T1 (Cycle!)","Only fails if both touch X"],correctIndex:2,explanation:"`W1(X)` before `R2(X)` creates `T1->T2`, and `W2(Y)` before `R1(Y)` creates `T2->T1`. A 2-cycle means `S` is **NOT Conflict Serializable**!"},visualizerSteps:[{step:1,line:5,caption:"Conflict Scanner pairs `(W1(X), R2(X))` and `(W2(Y), R1(Y))` because different transactions touch the same item with at least one Write.",codeExcerpt:'if tx_i != tx_j and item_i == item_j and ("W" in (op_i, op_j)): add_edge',cells:[{id:"edg",name:"Directed Edges",type:"Graph",value:"T1->T2, T2->T1",address:"0xG100",region:"heap",note:"Same item + >=1 W"}]},{step:2,line:9,caption:"Kahn / DFS Cycle Check finds remaining in-degree > 0 (`T1` & `T2` mutually blocked) -> `SERIALIZABLE=False`.",codeExcerpt:"serializable = (visited_count == len(txs))",cells:[{id:"ser",name:"SERIALIZABLE",type:"bool",value:"False (Cycle!)",address:"0xG140",region:"stack",note:"Unsafe concurrent schedule"}]}],parsons:{prompt:"Order the lines to build the Conflict Precedence Graph edges cleanly:",lines:["edges = set()","for i in range(len(ops)):","    op1, tx1, item1 = ops[i]","    for j in range(i + 1, len(ops)):","        op2, tx2, item2 = ops[j]",'        if tx1 != tx2 and item1 == item2 and ("W" in (op1, op2)): edges.add((tx1, tx2))'],correctOrder:[0,1,2,3,4,5],hint:"Init empty edge set -> outer loop i -> unpack i -> inner loop j > i -> unpack j -> check different tx, same item, at least one W."},challenge:{title:"DBMS Lab 5: Precedence Graph Builder & Conflict Serializability Checker",prompt:"Read one line of space-separated schedule operations like `W1(X) R2(X) W2(Y) R1(Y)` (each token has format `<R|W><tx_num>(<item>)`, e.g. `R12(BAL)`).\nRules:\n- For every pair `i < j` with `tx_i != tx_j`, `item_i == item_j`, and at least one operation equal to `W`, add directed edge `tx_i -> tx_j`.\n- Collect all participating transactions (`T<tx_num>`) and check whether the directed Precedence Graph is acyclic.\nPrint exactly 2 lines:\n1. Unique sorted edges `T<from>->T<to>` comma-joined (sorted numerically by `(from_num, to_num)`), or `NO_EDGES` if none.\n2. `SERIALIZABLE=<True/False>` (`True` iff acyclic, `False` if any cycle exists).",starterFiles:{"main.py":`import re
+
+tokens = input().strip().split()
+ops = []
+for tok in tokens:
+    m = re.fullmatch(r"([RW])(\\d+)\\(([^)]+)\\)", tok)
+    op, tx, item = m.group(1), int(m.group(2)), m.group(3)
+    ops.append((op, tx, item))
+
+# TODO: build unique edges set((tx_i, tx_j)) for conflicts (tx_i != tx_j, same item, >= 1 'W')
+# TODO: run Kahn's topological sort or DFS cycle check across all distinct txs
+# TODO: print sorted edges (T1->T2,...) or NO_EDGES, then SERIALIZABLE=<True/False>
+`},solutionCode:`import re
+from collections import deque
+
+tokens = input().strip().split()
+ops = []
+txs = set()
+for tok in tokens:
+    m = re.fullmatch(r"([RW])(\\d+)\\(([^)]+)\\)", tok)
+    op, tx, item = m.group(1), int(m.group(2)), m.group(3)
+    ops.append((op, tx, item))
+    txs.add(tx)
+
+edges = set()
+for i in range(len(ops)):
+    op1, tx1, it1 = ops[i]
+    for j in range(i + 1, len(ops)):
+        op2, tx2, it2 = ops[j]
+        if tx1 != tx2 and it1 == it2 and ("W" in (op1, op2)):
+            edges.add((tx1, tx2))
+
+sorted_edges = sorted(edges)
+print(",".join(f"T{u}->T{v}" for u, v in sorted_edges) if sorted_edges else "NO_EDGES")
+
+adj = {t: [] for t in txs}
+indeg = {t: 0 for t in txs}
+for u, v in sorted_edges:
+    adj[u].append(v)
+    indeg[v] += 1
+
+q = deque([t for t in txs if indeg[t] == 0])
+visited = 0
+while q:
+    u = q.popleft()
+    visited += 1
+    for v in adj[u]:
+        indeg[v] -= 1
+        if indeg[v] == 0:
+            q.append(v)
+
+print(f"SERIALIZABLE={visited == len(txs)}")
+`,testCases:[{id:"tc-49-1",tier:"basic",label:"Cycle T1 <-> T2 fails Conflict Serializability",stdin:`W1(X) R2(X) W2(Y) R1(Y)
+`,expectedStdout:`T1->T2,T2->T1
+SERIALIZABLE=False`},{id:"tc-49-2",tier:"edge",label:"Read-Read operations never conflict -> NO_EDGES + Serializable",stdin:`R1(X) R2(X) R3(X)
+`,expectedStdout:`NO_EDGES
+SERIALIZABLE=True`},{id:"tc-49-3",tier:"stress",label:"Interleaved DAG T1->T2->T3 (acyclic) IS Conflict Serializable",stdin:`R1(A) W2(A) R2(B) W3(B) W1(C) R3(C)
+`,expectedStdout:`T1->T2,T1->T3,T2->T3
+SERIALIZABLE=True`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot ACID, Concurrency & ARIES Recovery Bugs",context:"Select ALL false claims below.",lines:["# Claim A: Two reads R1(X) and R2(X) create a conflict edge T1 -> T2.","# Claim B: Strict 2PL releases exclusive locks as soon as the final Write finishes, BEFORE COMMIT.","# Claim C: WAL requires flushing log records to disk BEFORE overwriting dirty database pages.","# Claim D: ARIES runs Analysis -> Redo -> Undo in that exact order."],acceptedLines:[0,1],explanation:"Line 1 (Claim A) is **FALSE**: Reads commute cleanly (`Read-Read` NEVER conflicts!). Line 2 (Claim B) is **FALSE**: Regular 2PL allows early release, whereas **Strict 2PL** MUST hold exclusive (`X`) locks until **COMMIT/ABORT** so no other TX can read uncommitted dirty writes!",fixSnippet:"# Only W-R, R-W, W-W conflict; Strict 2PL holds ALL X-locks until COMMIT/ABORT!",bugTag:"python-logic"},feynman:{question:"Explain how Precedence Graphs decide Conflict Serializability, contrast Strict 2PL vs Snapshot MVCC, and trace ARIES Analysis -> Redo -> Undo after a crash.",rubricKeywords:["precedence","cycle","strict 2pl","mvcc","wal","aries"],sampleChecklist:["Conflicting ops (same item, diff TX, >=1 Write) build edges; acyclic DAG means Conflict Serializable.","Strict 2PL holds exclusive locks until commit; MVCC serves readers snapshot versions without blocking writers.","WAL writes log before dirty page flush; ARIES runs Analysis -> Redo -> Undo using LSNs and CLRs."]},drawers:{oaPatterns:["Remember: Every **Conflict-Serializable** schedule is **View-Serializable**, NOT vice versa (**Blind Writes** like `W2(X)` can make a schedule View-Serializable even with a precedence cycle)!"],underTheHood:["Why does PostgreSQL run **MVCC** `VACUUM`? Because updating/deleting a row marks the old tuple dead rather than overwriting it in place, keeping snapshots fast until `VACUUM` reclaims dead tuple slots!"]}}],c=[{id:"ch-50",chapterNumber:22,trackId:13,language:"python",title:"Supervised Learning: Regression, Overfitting & Evaluation Metrics",subtitle:"Train/Test split, Data Leakage, Bias-Variance, Gradient Descent, Sigmoid & Precision/Recall/F1",mentalModel:"Think of **Underfitting (High Bias)** as studying zero notes before an exam, **Overfitting (High Variance)** as memorizing exact practice-test answers word-for-word (ace practice, bomb unseen questions!), and **Data Leakage** as accidentally peeking at test answers while scaling training features!",keyTakeaways:["Machine Learning splits into **Supervised** (labeled `X -> y`: Regression continuous, Classification discrete), **Unsupervised** (unlabeled structure: Clustering, PCA), and **Reinforcement Learning** (reward-driven sequential policies).","ALWAYS run `train_test_split` **BEFORE** fitting scalers (`StandardScaler`, `MinMaxScaler`) or imputers — fitting a scaler on the whole dataset leaks Test mean/std into Training (**Data Leakage**!).","**Linear Regression** optimizes weights via **Gradient Descent** (`w -= lr * grad`) minimizing MSE ($\\frac{1}{n}\\sum(y - \\hat{y})^2$); **Logistic Regression** maps scores via **Sigmoid** $\\sigma(z) = \\frac{1}{1+e^{-z}}$ minimizing Binary Cross-Entropy.",'NEVER trust raw **Accuracy** on imbalanced data (99% healthy, 1% fraud -> predicting "healthy" always scores 99%!). Use **Confusion Matrix** (`TP, FP, FN, TN`), **Precision** ($\\frac{TP}{TP+FP}$), **Recall** ($\\frac{TP}{TP+FN}$), and **$F_1$** ($\\frac{2PR}{P+R}$).'],conceptSteps:[{title:"1. Data Leakage, Feature Scaling & Bias-Variance Tradeoff",analogy:"Standardizing (`(x - mean) / std`) across ALL rows before splitting lets test-set extremes shift your training scale — always `.fit()` strictly on `X_train`, then only `.transform()` on `X_val` and `X_test`!",explanation:"High **Bias** means the model is too rigid (e.g., straight line on a parabola -> fails both Train and Test). High **Variance** means the model memorizes noise (e.g., depth-30 Decision Tree -> ~100% Train accuracy, poor Test accuracy). Cure Overfitting with **more training data, regularization (`L1`/`L2`), pruning/shallow trees, or cross-validation**.",snippet:`import numpy as np
+
+X_train = np.array([10.0, 20.0, 30.0])
+X_test = np.array([40.0])
+
+# SAFE: compute stats from X_train ONLY!
+mu, sigma = X_train.mean(), X_train.std()
+X_train_scaled = (X_train - mu) / sigma
+X_test_scaled = (X_test - mu) / sigma
+print("Scaled test safely:", round(float(X_test_scaled[0]), 2))`,symbolBreakdown:[{symbol:"Data Leakage",meaning:"Test distribution stats sneaking into preprocessing/training"},{symbol:"Underfitting (Bias)",meaning:"High Train error AND high Test error (model too simple)"},{symbol:"Overfitting (Variance)",meaning:"Tiny Train error, huge Test error (memorized noise)"}],rememberHook:"Split FIRST, `.fit()` on Train ONLY, `.transform()` on Train & Test!"},{title:"2. Linear Regression, Gradient Descent & Logistic Sigmoid",analogy:"**Gradient Descent** walks downhill blindfolded: feel the slope (**gradient** $\\nabla L$) and step in the opposite direction weighted by Learning Rate $\\eta$!",explanation:"Linear Regression predicts $\\hat{y} = w^T x + b$ evaluated by **MSE / RMSE** and **$R^2 = 1 - \\frac{\\sum(y - \\hat{y})^2}{\\sum(y - \\bar{y})^2}$** (`1.0` = perfect fit, `0.0` = no better than predicting mean $\\bar{y}$). For binary classification, **Logistic Regression** passes linear logit $z = w^T x + b$ into Sigmoid $\\sigma(z) = \\frac{1}{1 + e^{-z}} \\in (0, 1)$, predicting class `1` when probability $\\ge threshold$ (`0.5` default).",snippet:`import numpy as np
+
+def sigmoid(z):
+    return 1.0 / (1.0 + np.exp(-z))
+
+logits = np.array([-2.0, 0.0, 2.0])
+probs = sigmoid(logits)
+print("Probs:", np.round(probs, 3))  # [0.119, 0.5, 0.881]`,symbolBreakdown:[{symbol:"w = w - lr * grad",meaning:"Gradient Descent step downhill on loss surface"},{symbol:"R^2 Score",meaning:"Fraction of target variance explained by model (max 1.0)"},{symbol:"Sigmoid(z)",meaning:"Squashes (-inf, +inf) scores cleanly into (0, 1) probabilities"}],rememberHook:"Learning rate $\\eta$ too tiny -> slow convergence; $\\eta$ too large -> overshoots and diverges!"},{title:"3. Decision Trees (Gini / Entropy) & K-Nearest Neighbors (KNN)",analogy:"**KNN** needs ZERO training equation — it saves points and votes using the $K$ closest neighbors at prediction time (lazy learner, sensitive to feature scale!).",explanation:"Because **KNN** computes Euclidean distances (`sqrt(sum((a - b)^2))`), unscaled Salary (`100,000`) completely swamps Age (`25`) unless scaled first! Meanwhile **Decision Trees** work scale-free by recursively picking splits that maximize Information Gain (reducing **Gini Impurity** $1 - \\sum p_i^2$ or **Entropy** $-\\sum p_i \\log_2 p_i$) — watch depth so trees do not overfit!",snippet:`import numpy as np
+# Gini impurity of a 50/50 split vs pure 100/0 leaf:
+def gini(counts):
+    p = np.array(counts) / sum(counts)
+    return float(1.0 - np.sum(p ** 2))
+print("50/50 Gini:", gini([5, 5]), "| Pure Gini:", gini([10, 0]))`,symbolBreakdown:[{symbol:"KNN Scaling Rule",meaning:"MUST normalize features before Euclidean distance voting"},{symbol:"Gini = 0",meaning:"Pure leaf node where all samples share 1 class"},{symbol:"max_depth",meaning:"Key hyperparameter preventing Decision Tree overfitting"}],rememberHook:"Trees don't care about feature scaling; KNN, SVM, Linear/Logistic Regression & Neural Nets ALL DO!"},{title:"4. Confusion Matrix, Precision, Recall, F1 & Threshold Tuning",analogy:'**Precision** asks: "When the fire alarm rings, how often is there actually a fire?" **Recall** asks: "Out of all real fires, how many did our alarm catch?"',explanation:"When predicting fraud or cancer (`1` = positive), **Accuracy** misleads whenever classes are imbalanced. Build the **Confusion Matrix**: `TP` (true=`1`, pred=`1`), `FP` (false alarm: true=`0`, pred=`1`), `FN` (missed positive: true=`1`, pred=`0`), `TN` (true=`0`, pred=`0`). Lowering probability threshold raises **Recall** at the cost of lower **Precision**; **$F_1 = \\frac{2 \\cdot P \\cdot R}{P + R}$** computes their harmonic mean (punishes low values!).",snippet:`import numpy as np
+y_t = np.array([1, 0, 1, 1, 0])
+y_p = np.array([1, 1, 1, 0, 0])
+tp = int(np.sum((y_t == 1) & (y_p == 1)))
+fp = int(np.sum((y_t == 0) & (y_p == 1)))
+fn = int(np.sum((y_t == 1) & (y_p == 0)))
+prec = tp / (tp + fp)
+rec = tp / (tp + fn)
+print(f"P={prec:.2f} R={rec:.2f} F1={2*prec*rec/(prec+rec):.2f}")`,symbolBreakdown:[{symbol:"Precision = TP/(TP+FP)",meaning:"Minimizing False Positives (spam filter shouldn't block real mail)"},{symbol:"Recall = TP/(TP+FN)",meaning:"Minimizing False Negatives (cancer/fraud detection)"},{symbol:"F1 Score",meaning:"Harmonic mean balancing Precision & Recall cleanly"}],rememberHook:"Spam filter prioritizes **Precision** (no lost real emails); Disease detector prioritizes **Recall** (catch every sick patient)!"}],memoryHooks:[{question:"Why is Accuracy dangerous on a 99% negative dataset?",answer:"A dumb classifier always outputting `0` gets 99% Accuracy while having **0.0 Recall** on real positives!"},{question:"How do you prevent preprocessing **Data Leakage**?",answer:"Split Train/Test first, then fit scalers/imputers ONLY on `X_train` and apply `.transform()` to `X_test`."},{question:"What diagnoses Overfitting vs Underfitting?",answer:"Overfitting: very low Train error + high Test error; Underfitting: high Train AND high Test error."}],predictBeforeRun:{prompt:"A cancer detector predicts `[0, 0, 0, 0]` on ground truth `[0, 0, 0, 1]`. What are Accuracy and Recall?",brokenCode:"# y_true = [0, 0, 0, 1], y_pred = [0, 0, 0, 0]",fixedCode:"Accuracy = 0.75, Recall = 0.00.",options:["Accuracy = 1.00, Recall = 1.00","Accuracy = 0.75, Recall = 1.00","Accuracy = 0.75, Recall = 0.00","Accuracy = 0.25, Recall = 0.50"],correctIndex:2,explanation:"`3` of `4` negatives match (`TN = 3`), giving `Accuracy = 3/4 = 0.75`, while `TP = 0, FN = 1` gives `Recall = 0 / (0 + 1) = 0.00`!"},visualizerSteps:[{step:1,line:5,caption:"Thresholding `y_pred = (probs >= th)` converts continuous Sigmoid probabilities into binary `{0, 1}` predictions.",codeExcerpt:"y_pred = (probs >= th).astype(int)",cells:[{id:"prb",name:"y_prob",type:"ndarray",value:"[0.9, 0.4, 0.7, 0.2]",address:"0xH100",region:"heap",note:"Model confidences"},{id:"prd",name:"y_pred (th=0.5)",type:"ndarray",value:"[1, 0, 1, 0]",address:"0xH140",region:"heap",note:"Binary decisions"}]},{step:2,line:9,caption:"Confusion Matrix counts `(TP, FP, FN, TN)` vectorially via NumPy boolean masks to compute Precision, Recall & F1 safely.",codeExcerpt:"f1 = 2 * prec * rec / (prec + rec)",cells:[{id:"cm",name:"F1 Harmonic Mean",type:"float",value:"0.800",address:"0xH180",region:"stack",note:"Zero-div guarded"}]}],parsons:{prompt:"Order the safe ML preprocessing + metric computation steps without Data Leakage:",lines:["X_train, X_test, y_train, y_test = split(X, y)","mu, std = X_train.mean(axis=0), X_train.std(axis=0)","X_train_s, X_test_s = (X_train - mu) / std, (X_test - mu) / std","model.fit(X_train_s, y_train)","score = evaluate_f1(y_test, model.predict(X_test_s))"],correctOrder:[0,1,2,3,4],hint:"Split first -> compute stats ONLY from X_train -> transform both -> fit model -> evaluate on test."},challenge:{title:"ML Lab 1: Vectorized Confusion Matrix, Precision, Recall & F1 Scorer",prompt:"Read 3 lines:\n- Line 1: space-separated ground-truth binary labels `0`/`1` (`y_true`)\n- Line 2: space-separated predicted probabilities in `[0.0, 1.0]` (`y_prob`)\n- Line 3: classification threshold float `th`\nUsing NumPy:\n1. Set `y_pred = (y_prob >= th).astype(int)`.\n2. Compute `TP`, `FP`, `FN`, `TN`.\n3. Compute `acc = (TP + TN) / len(y_true)`, `prec = TP / (TP + FP)` (0.0 if denom==0), `rec = TP / (TP + FN)` (0.0 if denom==0), and `f1 = 2 * prec * rec / (prec + rec)` (0.0 if `prec + rec == 0`).\nPrint 2 lines:\n1. `TP=<int> FP=<int> FN=<int> TN=<int>`\n2. `acc=<float:.3f> prec=<float:.3f> rec=<float:.3f> f1=<float:.3f>`",starterFiles:{"main.py":`import numpy as np
+
+y_true = np.array(list(map(int, input().split())))
+y_prob = np.array(list(map(float, input().split())))
+th = float(input())
+
+# TODO: compute y_pred = (y_prob >= th).astype(int)
+# TODO: compute TP, FP, FN, TN and guarded acc, prec, rec, f1
+# TODO: print both formatted summary lines
+`},solutionCode:`import numpy as np
+
+y_true = np.array(list(map(int, input().split())))
+y_prob = np.array(list(map(float, input().split())))
+th = float(input())
+
+y_pred = (y_prob >= th).astype(int)
+tp = int(np.sum((y_true == 1) & (y_pred == 1)))
+fp = int(np.sum((y_true == 0) & (y_pred == 1)))
+fn = int(np.sum((y_true == 1) & (y_pred == 0)))
+tn = int(np.sum((y_true == 0) & (y_pred == 0)))
+
+acc = (tp + tn) / len(y_true)
+prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+f1 = (2 * prec * rec) / (prec + rec) if (prec + rec) > 0 else 0.0
+
+print(f"TP={tp} FP={fp} FN={fn} TN={tn}")
+print(f"acc={acc:.3f} prec={prec:.3f} rec={rec:.3f} f1={f1:.3f}")
+`,testCases:[{id:"tc-50-1",tier:"basic",label:"Balanced predictions with threshold=0.5",stdin:`1 0 1 1 0 0
+0.9 0.6 0.8 0.3 0.2 0.1
+0.5
+`,expectedStdout:`TP=2 FP=1 FN=1 TN=2
+acc=0.667 prec=0.667 rec=0.667 f1=0.667`},{id:"tc-50-2",tier:"edge",label:"Zero positive predictions safely guard Precision/Recall/F1 = 0.000",stdin:`0 0 0 1
+0.1 0.2 0.3 0.4
+0.9
+`,expectedStdout:`TP=0 FP=0 FN=1 TN=3
+acc=0.750 prec=0.000 rec=0.000 f1=0.000`},{id:"tc-50-3",tier:"stress",label:"Boundary probability == threshold counts as Positive (>= th)",stdin:`1 1 0 0
+0.50 0.49 0.50 0.10
+0.50
+`,expectedStdout:`TP=1 FP=1 FN=1 TN=1
+acc=0.500 prec=0.500 rec=0.500 f1=0.500`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Data Leakage & Zero-Division Bugs",context:"Select ALL buggy lines in this ML pipeline.",lines:["import numpy as np","scaler_mean, scaler_std = X_all.mean(), X_all.std()","X_train_s = (X_train - scaler_mean) / scaler_std","prec = tp / (tp + fp)  # assume tp == 0 and fp == 0 possible","y_pred = (probs >= 0.5).astype(int)"],acceptedLines:[1,3],explanation:"Line 2 leaks Test set mean/std into training (`scaler_mean` MUST be computed on `X_train` ONLY!). Line 4 throws `ZeroDivisionError` when a strict threshold makes zero positive predictions (`tp + fp == 0`).",fixSnippet:`mu, sd = X_train.mean(), X_train.std()
+prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0`,bugTag:"python-logic"},feynman:{question:"Explain Preprocessing Data Leakage, Bias-Variance tradeoff, and why imbalanced classification needs Precision/Recall/F1 over raw Accuracy.",rubricKeywords:["leakage","bias","variance","precision","recall","f1"],sampleChecklist:["Fit scalers strictly on X_train before transforming X_test.","High Bias = underfitting; High Variance = overfitting.","Imbalanced data inflates Accuracy; Precision tracks false alarms, Recall tracks missed positives, F1 balances both."]},drawers:{oaPatterns:["Remember: Regularization (`L1`/`L2`) shrinks weights on noisy features; dropping threshold increases Recall while decreasing Precision!"],underTheHood:["Logistic Regression uses the convex log-loss (Binary Cross-Entropy) instead of MSE because MSE combined with Sigmoid produces a non-convex surface with flat local plateaus."]}},{id:"ch-51",chapterNumber:23,trackId:13,language:"python",title:"Unsupervised Learning, Regularization, Cross-Validation & Ensembles",subtitle:"k-Fold CV, L1/L2 Regularization, K-Means Clustering (Inertia), PCA & Random Forest vs Boosting",mentalModel:`Think of **K-Means** as dropping $K$ magnets onto a scatter plot and repeating "claim nearest points -> jump magnet to center of your points" until settled; think of **Bagging (Random Forest)** as polling 100 independent doctors in parallel, while **Boosting (XGBoost)** passes each previous doctor's mistakes to the next specialist sequentially!`,keyTakeaways:["**$k$-Fold Cross-Validation** splits training data into $k$ slices, training/validating $k$ times so no lucky single split biases hyperparameter selection (keep Test set completely untouched for final reporting!).","**Regularization** prevents huge overfitted weights: **L1 (Lasso)** adds $\\lambda \\sum |w_i|$ pushing noisy weights to **exact zero** (built-in feature selection!); **L2 (Ridge)** adds $\\lambda \\sum w_i^2$ shrinking weights smoothly toward zero.","**K-Means Clustering** alternates (1) **Assignment** (`argmin_j ||x_i - c_j||^2`) and (2) **Centroid Update** (`mean` of assigned points), minimizing within-cluster sum of squares (**WCSS / Inertia**). Pick $K$ with the **Elbow Method**.","**PCA** projects correlated features onto orthogonal eigenvectors of maximum variance; **Bagging / Random Forests** average parallel bootstrapped trees (cuts **Variance**), while **Gradient Boosting** trains sequential trees on residual errors (cuts **Bias**)."],conceptSteps:[{title:"1. k-Fold Cross-Validation & L1 (Lasso) vs L2 (Ridge) Regularization",analogy:"**L1 Lasso** acts like a ruthless minimalist shrinking clutter weights all the way to **`0.0`**, deleting useless columns automatically; **L2 Ridge** trims every weight gently without dropping correlated features.",explanation:"Never tune hyperparameters (`max_depth`, `alpha`) directly on your single Test set — use **k-Fold CV** (usually `k=5` or `10`) across the Training set! Remember L1 penalty $\\lambda \\|w\\|_1$ has sharp diamond corners hitting coordinate axes (producing **sparse models**), whereas L2 penalty $\\lambda \\|w\\|_2^2$ has a smooth circular contour shrinking all correlated features together.",snippet:`w = [2.0, -3.0, 0.5]
+lam = 0.1
+l1_pen = lam * sum(abs(x) for x in w)
+l2_pen = lam * sum(x * x for x in w)
+print(f"L1={l1_pen:.2f}, L2={l2_pen:.2f}")`,symbolBreakdown:[{symbol:"k-Fold CV",meaning:"Rotates validation slice k times across Training set before Test eval"},{symbol:"L1 (Lasso)",meaning:"Penalizes |w| -> forces irrelevant weights to exact 0"},{symbol:"L2 (Ridge)",meaning:"Penalizes w^2 -> smooth shrinkage against multicollinearity"}],rememberHook:"L1 = diamond sparse (`w -> 0` feature selection); L2 = circle smooth shrinkage!"},{title:"2. K-Means Clustering, Centroids & WCSS Inertia",analogy:"Imagine placing $K$ pizza delivery hubs: every house orders from the closest hub (Assignment), then each hub relocates to the average `(mean_x, mean_y)` of its customers (Update)!",explanation:"Given $n$ points and $K$ centroids `C`: Step 1 assigns each point `i` to the closest centroid `j = argmin ||P[i] - C[j]||^2`. Step 2 updates each `C[j]` to the mean of points assigned to `j`. Quality is measured by **Inertia (WCSS)** = $\\sum_i \\|P_i - C_{\\text{label}(i)}\\|^2$. Beware: Inertia drops monotonically as $K$ grows ($K=n$ gives 0!), so use the **Elbow Method** — AND always scale features first!",snippet:`import numpy as np
+P = np.array([[0.0, 0.0], [2.0, 0.0], [10.0, 10.0]])
+C = np.array([[0.0, 0.0], [9.0, 9.0]])
+d2 = ((P[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)
+labels = np.argmin(d2, axis=1)
+print("Cluster assignments:", labels.tolist())  # [0, 0, 1]`,symbolBreakdown:[{symbol:"P[:, None] - C[None, :]",meaning:"NumPy broadcasting computing all (N x K) pairwise differences cleanly"},{symbol:"WCSS / Inertia",meaning:"Sum of squared distances from every point to its assigned centroid"},{symbol:"Elbow Method",meaning:"Plot Inertia vs K and pick the bend where gains flatten sharply"}],rememberHook:"K-Means assumes roughly spherical clusters and breaks if features have wildly different scales!"},{title:"3. PCA (Principal Component Analysis) & Dimensionality Reduction",analogy:"Photographing a 3D fish from its broadest side keeps maximum shape information in 2D — **PCA** rotates axes to find the directions with largest variance!",explanation:"To compress $d$ correlated columns into $k$ uncorrelated **Principal Components**: (1) Center data (`X - X.mean(axis=0)`), (2) Compute Covariance Matrix $\\Sigma = \\frac{1}{n} X^T X$ (or SVD!), (3) Extract **Eigenvectors** sorted by largest **Eigenvalue** (`np.linalg.eig`!), and project onto the top $k$ eigenvectors. Ratio $\\frac{\\lambda_i}{\\sum \\lambda}$ tells % of Variance Explained.",snippet:`import numpy as np
+X = np.array([[1.0, 2.0], [2.0, 4.0], [3.0, 6.0]])
+Xc = X - X.mean(axis=0)
+cov = np.cov(Xc, rowvar=False)
+evals, _ = np.linalg.eigh(cov)
+evals = np.sort(evals)[::-1]
+print("Top PC variance share:", round(float(evals[0] / evals.sum()), 3))  # 1.0!`,symbolBreakdown:[{symbol:"Centering (X - mean)",meaning:"Mandatory Step 1 before computing Covariance / PCA"},{symbol:"Eigenvalues",meaning:"Variance captured along each orthogonal Principal Component"}],rememberHook:"ALWAYS center/scale features before PCA so large-unit features do not hijack PC1!"},{title:"4. Ensemble Learning: Bagging (Random Forest) vs Boosting (XGBoost)",analogy:"**Random Forest** builds 100 deep independent trees on random subsamples + feature subsets and averages votes (**Variance killer**); **Gradient Boosting** trains tiny shallow trees sequentially where each tree fixes prior errors (**Bias killer**)!",explanation:"Single Decision Trees suffer high Variance (tiny data change flips the entire tree). **Bagging (Bootstrap Aggregating)** + Random Feature Subsets (**Random Forest**) train trees **in parallel** — drastically stabilizing noisy predictions. **Boosting (AdaBoost / Gradient Boosting / XGBoost / LightGBM)** trains trees **sequentially**, fitting each new tree to the previous ensemble's residual gradients.",snippet:`ensembles = {
+    "Bagging / RandomForest": "Parallel trees on bootstrap samples + random feature subset -> reduces VARIANCE",
+    "Boosting / XGBoost": "Sequential trees fitting prior residual errors -> reduces BIAS",
+}
+print(ensembles["Bagging / RandomForest"])`,symbolBreakdown:[{symbol:"Bootstrap Sample",meaning:"Sampling N rows WITH replacement (~63.2% unique rows per tree)"},{symbol:"Random Forest",meaning:"Bagging + random subset of features at every split"},{symbol:"Gradient Boosting",meaning:"Sequential additive trees minimizing residual loss gradients"}],rememberHook:"Bagging/RF = **Parallel**, cuts **Variance**; Boosting/XGBoost = **Sequential**, cuts **Bias**!"}],memoryHooks:[{question:"How do **L1 (Lasso)** and **L2 (Ridge)** behave differently on redundant weights?",answer:"L1 drives weak weights to exact `0.0` (sparse feature selection); L2 shrinks weights smoothly toward zero without eliminating them."},{question:"Contrast **Random Forest** vs **Gradient Boosting**.",answer:"Random Forest builds independent bootstrapped trees in **parallel** to reduce **Variance**; Boosting builds **sequential** trees correcting prior residuals to reduce **Bias**."},{question:"Why does naive K-Means Inertia NOT pick the optimal K directly by minimizing WCSS?",answer:"Inertia strictly decreases as K increases (reaching `0` when `K == N`), so we inspect the Elbow curve instead."}],predictBeforeRun:{prompt:"For 2D points `(0,0)` and `(4,0)` assigned to Cluster 0 alongside current centroid `(10,10)`, what is the updated centroid `new_C[0]`?",brokenCode:"# Assigned points in cluster 0: [(0, 0), (4, 0)], previous centroid = (10, 10)",fixedCode:"(2.0, 0.0) — the mean of assigned points only!",options:["(4.67, 3.33)","(2.0, 0.0)","(10.0, 10.0)","(4.0, 0.0)"],correctIndex:1,explanation:"During the **Update** step, the old centroid position is discarded (unless a cluster receives ZERO points) and `new_C[0]` moves directly to the mean of its assigned points: `((0+4)/2, (0+0)/2) = (2.0, 0.0)`."},visualizerSteps:[{step:1,line:5,caption:"E-Step (Assign): Compute `(N x K)` squared Euclidean distances via broadcasting and assign each point via `np.argmin(..., axis=1)`.",codeExcerpt:"labels = np.argmin(dists_sq, axis=1)",cells:[{id:"lbl",name:"labels",type:"ndarray",value:"[0, 0, 1, 1]",address:"0xH200",region:"heap",note:"Nearest cluster index"}]},{step:2,line:9,caption:"M-Step (Update & Inertia): Mean of each cluster shifts centroids cleanly; WCSS sums squared distances to new centroids.",codeExcerpt:"inertia = sum(||P[i] - new_C[labels[i]]||^2)",cells:[{id:"inrt",name:"WCSS Inertia",type:"float",value:"2.00",address:"0xH240",region:"stack",note:"Tight cluster dispersion"}]}],parsons:{prompt:"Order the NumPy K-Means single update step lines cleanly:",lines:["dists_sq = ((P[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)","labels = np.argmin(dists_sq, axis=1)","new_C = np.array([P[labels == j].mean(axis=0) if np.any(labels == j) else C[j] for j in range(k)])","inertia = float(np.sum((P - new_C[labels]) ** 2))"],correctOrder:[0,1,2,3],hint:"Pairwise squared distances -> argmin labels -> mean update per cluster (guarding empty clusters) -> WCSS inertia."},challenge:{title:"ML Lab 2: Vectorized K-Means Assignment, Update & WCSS Inertia",prompt:"Implement one complete K-Means Assignment + Centroid Update + Inertia evaluation in NumPy:\n- Line 1: integers `n k`\n- Next `n` lines: `x y` float coordinates of points `P`\n- Next `k` lines: `cx cy` float coordinates of initial centroids `C`\nSteps:\n1. Compute squared Euclidean distance from each point `P[i]` to each centroid `C[j]` and assign `labels = np.argmin(dists_sq, axis=1)`.\n2. Update each centroid `j` (`0..k-1`): mean of points assigned to `j` (if a cluster receives 0 points, keep `C[j]` unchanged!).\n3. Compute updated WCSS inertia `sum(||P[i] - new_C[labels[i]]||^2)`.\nPrint:\n- Line 1: `labels=` + space-separated integer labels (e.g. `labels=0 0 1 1`)\n- Next `k` lines: `c<j>=<x:.2f>,<y:.2f>`\n- Final line: `inertia=<float:.2f>`",starterFiles:{"main.py":`import numpy as np
+
+n, k = map(int, input().split())
+P = np.array([list(map(float, input().split())) for _ in range(n)])
+C = np.array([list(map(float, input().split())) for _ in range(k)])
+
+# TODO: compute pairwise squared distances -> labels = np.argmin(..., axis=1)
+# TODO: update new_C per cluster (guarding empty clusters!), then compute inertia
+# TODO: print labels=..., c<j>=..., inertia=...
+`},solutionCode:`import numpy as np
+
+n, k = map(int, input().split())
+P = np.array([list(map(float, input().split())) for _ in range(n)])
+C = np.array([list(map(float, input().split())) for _ in range(k)])
+
+dists_sq = ((P[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)
+labels = np.argmin(dists_sq, axis=1)
+
+new_C = np.array([
+    P[labels == j].mean(axis=0) if np.any(labels == j) else C[j]
+    for j in range(k)
+])
+inertia = float(np.sum((P - new_C[labels]) ** 2))
+
+print("labels=" + " ".join(str(int(x)) for x in labels))
+for j in range(k):
+    print(f"c{j}={new_C[j, 0]:.2f},{new_C[j, 1]:.2f}")
+print(f"inertia={inertia:.2f}")
+`,testCases:[{id:"tc-51-1",tier:"basic",label:"Two separated 2D point clusters converge cleanly",stdin:`4 2
+0 0
+2 0
+10 10
+12 10
+1 1
+11 11
+`,expectedStdout:`labels=0 0 1 1
+c0=1.00,0.00
+c1=11.00,10.00
+inertia=4.00`},{id:"tc-51-2",tier:"edge",label:"Empty cluster gracefully keeps original centroid instead of NaN",stdin:`2 2
+0 0
+0 2
+0 1
+100 100
+`,expectedStdout:`labels=0 0
+c0=0.00,1.00
+c1=100.00,100.00
+inertia=2.00`},{id:"tc-51-3",tier:"stress",label:"Three clusters with fractional mean coordinates",stdin:`4 3
+0 0
+3 0
+0 3
+10 10
+0 0
+10 10
+50 50
+`,expectedStdout:`labels=0 0 0 1
+c0=1.00,1.00
+c1=10.00,10.00
+c2=50.00,50.00
+inertia=12.00`,isHidden:!0}],localSanitizerCommand:"python3 main.py",bugTag:"python-logic"},auditAi:{title:"Spot Clustering, Regularization & CV Traps",context:"Select ALL buggy lines/claims below.",lines:["# A: Tune k-Fold CV alpha using y_test so we pick the highest test accuracy before final report.","means = np.array([P[labels == j].mean(axis=0) for j in range(k)])  # what if 0 points in j?","# C: L1 Lasso drives noisy coefficients toward exact 0, performing automatic feature selection.","# D: Random Forest trains trees sequentially to minimize residual errors like XGBoost."],acceptedLines:[0,1,3],explanation:"Line 1 leaks `y_test` during hyperparameter tuning (CV MUST run inside Training data only!). Line 2 produces `NaN` warnings/values whenever a K-Means cluster gets zero points (`if np.any(labels == j)` guard needed!). Line 4 swaps Bagging vs Boosting: Random Forest runs **parallel** bootstrapped trees to cut Variance, whereas Gradient Boosting/XGBoost runs sequentially!",fixSnippet:"# Guard empty clusters & keep X_test/y_test locked until final evaluation!",bugTag:"python-logic"},feynman:{question:"Explain $k$-Fold Cross-Validation, L1 vs L2 regularization, the 2-step K-Means loop (plus Inertia/Elbow), and Random Forest vs Gradient Boosting.",rubricKeywords:["fold","l1","l2","centroid","inertia","variance"],sampleChecklist:["k-Fold rotates validation splits inside training data without touching the test set.","L1 drives weights to 0 for feature selection; L2 shrinks all weights smoothly.","K-Means alternates assignment & centroid mean update minimizing WCSS inertia.","Random Forest bags parallel trees (cuts variance); Boosting stacks sequential residual learners (cuts bias)."]},drawers:{oaPatterns:['Interview Classic: "What happens if K-Means features are unscaled (Age 20..60 vs Income 20k..200k)?" Euclidean distance ignores Age completely — ALWAYS standardize features before K-Means or PCA!'],underTheHood:["**K-Means++** improves vanilla random initialization by picking subsequent centroids with probability proportional to $D(x)^2$ (squared distance to nearest existing centroid), avoiding bad local minima."]}}];export{s as D,c as M,n as O,e as T,t as a,i as b,a as c,r as d,o as e,l as f};
