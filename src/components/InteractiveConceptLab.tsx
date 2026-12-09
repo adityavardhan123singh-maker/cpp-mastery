@@ -16,19 +16,23 @@ type ToyKind =
   | 'banker-need'
   | 'rr-sched'
   | 'page-belady'
-  | 'disk-scan';
+  | 'disk-scan'
+  | 'dbms-isolation'
+  | 'ml-threshold';
 
 function resolveToy(chapterId: string): ToyKind {
   if (['ch-00', 'ch-01', 'ch-02', 'ch-03', 'ch-04'].includes(chapterId)) return 'binary';
   if (['ch-05', 'ch-06', 'ch-07', 'ch-08', 'ch-09', 'ch-10', 'ch-11', 'ch-12', 'ch-13', 'ch-14', 'ch-15'].includes(chapterId)) return 'pointer';
   if (['ch-16', 'ch-17', 'ch-18', 'ch-19', 'ch-20', 'ch-21', 'ch-22', 'ch-23'].includes(chapterId)) return 'big-o';
-  if (chapterId === 'ch-24') return 'python-basics';
-  if (['ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35'].includes(chapterId)) return 'python-slice';
+  if (chapterId === 'ch-24' || chapterId === 'ch-42') return 'python-basics';
+  if (['ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35', 'ch-41', 'ch-43', 'ch-44'].includes(chapterId)) return 'python-slice';
   if (chapterId === 'ch-36') return 'fork-tree';
   if (chapterId === 'ch-37') return 'banker-need';
   if (chapterId === 'ch-38') return 'rr-sched';
   if (chapterId === 'ch-39') return 'page-belady';
-  return 'disk-scan';
+  if (chapterId === 'ch-40') return 'disk-scan';
+  if (['ch-45', 'ch-46', 'ch-47', 'ch-48', 'ch-49'].includes(chapterId)) return 'dbms-isolation';
+  return 'ml-threshold';
 }
 
 const BELADY_REF = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
@@ -105,7 +109,11 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
                     ? 4
                     : kind === 'page-belady'
                       ? 3
-                      : 53
+                      : kind === 'dbms-isolation'
+                        ? 2
+                        : kind === 'ml-threshold'
+                          ? 50
+                          : 53
   );
 
   const beladyStats = useMemo(() => {
@@ -389,6 +397,76 @@ export function InteractiveConceptLab({ chapterId, isDark }: InteractiveConceptL
           </p>
         </div>
       )}
+
+      {kind === 'dbms-isolation' && (() => {
+        const levels = [
+          { name: 'Read Uncommitted', dirty: 'Possible', nonRep: 'Possible', phantom: 'Possible' },
+          { name: 'Read Committed', dirty: 'Blocked', nonRep: 'Possible', phantom: 'Possible' },
+          { name: 'Repeatable Read', dirty: 'Blocked', nonRep: 'Blocked', phantom: 'Possible*' },
+          { name: 'Serializable', dirty: 'Blocked', nonRep: 'Blocked', phantom: 'Blocked' },
+        ];
+        const idx = Math.max(0, Math.min(3, val));
+        const cur = levels[idx];
+        return (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+              <span>SQL Isolation: <strong className="text-[#00A3B8]">{cur.name}</strong></span>
+              <span>Dirty: <strong>{cur.dirty}</strong></span>
+              <span>Non-Rep: <strong>{cur.nonRep}</strong></span>
+              <span>Phantom: <strong>{cur.phantom}</strong></span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={3}
+              value={idx}
+              onChange={(e) => setVal(Number(e.target.value))}
+              className="w-full accent-[#00A3B8]"
+            />
+            <p className="text-[11px] opacity-75">
+              Slide from 0 (Read Uncommitted) to 3 (Serializable) to see which concurrency anomalies SQL isolation levels block!
+            </p>
+          </div>
+        );
+      })()}
+
+      {kind === 'ml-threshold' && (() => {
+        const clamped = Math.max(15, Math.min(95, val));
+        const th = clamped / 100;
+        const probs = [0.92, 0.78, 0.61, 0.52, 0.44, 0.25];
+        const truths = [1, 1, 0, 1, 0, 0];
+        let tp = 0, fp = 0, fn = 0;
+        probs.forEach((p, i) => {
+          const pred = p >= th ? 1 : 0;
+          if (truths[i] === 1 && pred === 1) tp++;
+          if (truths[i] === 0 && pred === 1) fp++;
+          if (truths[i] === 1 && pred === 0) fn++;
+        });
+        const prec = tp + fp > 0 ? tp / (tp + fp) : 0;
+        const rec = tp + fn > 0 ? tp / (tp + fn) : 0;
+        const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+        return (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+              <span>Threshold = <strong>{th.toFixed(2)}</strong></span>
+              <span className="text-[#00A3B8]">Precision: <strong>{prec.toFixed(2)}</strong></span>
+              <span className="text-[#F46B45]">Recall: <strong>{rec.toFixed(2)}</strong></span>
+              <span>F1: <strong>{f1.toFixed(2)}</strong></span>
+            </div>
+            <input
+              type="range"
+              min={15}
+              max={95}
+              value={clamped}
+              onChange={(e) => setVal(Number(e.target.value))}
+              className="w-full accent-[#F46B45]"
+            />
+            <p className="text-[11px] opacity-75">
+              Raising classifier threshold raises <strong>Precision</strong> (fewer false alarms) while lowering <strong>Recall</strong>!
+            </p>
+          </div>
+        );
+      })()}
     </div>
   );
 }

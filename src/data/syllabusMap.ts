@@ -61,6 +61,24 @@ export const SYLLABUS_TRACKS: SyllabusTrack[] = [
     subtitle: 'Functions/*args/LEGB/Generators, Python OOP & Dunders, File I/O/Exceptions/Regex & collections/heapq',
     miniProject: 'Log Sanitizer, OOP Hierarchy & Interview DSA Toolkit',
   },
+  {
+    id: 11,
+    title: 'Track 11 · Data Science Engineering, Testing & Web Backends',
+    subtitle: 'DS Lifecycle, NumPy linalg/random, pdb/unittest/JSON/Decimal, Pandas GroupBy/OHE/EDA & Django MVT',
+    miniProject: 'Matrix Solver, Exact JSON Checkout, Feature Pipeline & MVT Router',
+  },
+  {
+    id: 12,
+    title: 'Track 12 · Databases, SQL & DBMS Internals',
+    subtitle: 'ER & Relational Model, Relational Algebra/Calculus, SQL/Triggers, 1NF–BCNF/B+ Trees, ACID/MVCC & ARIES Recovery',
+    miniProject: 'SQLite Cascade Vault, Relational Division, Triggers, BCNF Checker & Conflict Graph',
+  },
+  {
+    id: 13,
+    title: 'Track 13 · Applied Machine Learning Foundations',
+    subtitle: 'Data Leakage, Linear/Logistic Regression, Confusion Matrix/F1, L1/L2 Regularization, K-Means, PCA & Ensembles',
+    miniProject: 'Precision/Recall/F1 Scorer & Vectorized K-Means Engine',
+  },
 ];
 
 export const SYLLABUS_CHAPTERS: SyllabusChapterNode[] = [
@@ -114,4 +132,18 @@ export const SYLLABUS_CHAPTERS: SyllabusChapterNode[] = [
   { id: 'ch-38', chapterNumber: 26, trackId: 10, title: 'CPU Scheduling: FCFS, SJF, Priority & Round Robin', summary: 'Ex. 9–10: Turnaround/Waiting times, Convoy Effect, Aging & Round Robin circular time-slice simulation', availableInMvp: true, prerequisites: ['ch-37'] },
   { id: 'ch-39', chapterNumber: 27, trackId: 10, title: 'Page Replacement (FIFO, LRU, LFU) & Memory Fit (First/Best/Worst)', summary: 'Ex. 11–12: Page faults, Belady anomaly, LFU FIFO tie-breaker & fixed-partition contiguous fit', availableInMvp: true, prerequisites: ['ch-38'] },
   { id: 'ch-40', chapterNumber: 28, trackId: 10, title: 'Disk Scheduling (FCFS/SCAN/C-SCAN), File Allocation & Directories', summary: 'Ex. 13–15: Head seek calculations, Sequential vs Indexed blocks & Single vs Two-Level (MFD/UFD) dirs', availableInMvp: true, prerequisites: ['ch-39'] },
+
+  { id: 'ch-41', chapterNumber: 13, trackId: 11, language: 'python', title: 'Data Science Lifecycle, NumPy Linear Algebra & Random Sampling', summary: '6-step DS process, 4 Vs of Big Data, strides/stack/split/where & np.linalg / np.random', availableInMvp: true, prerequisites: ['ch-26'] },
+  { id: 'ch-42', chapterNumber: 14, trackId: 11, language: 'python', title: 'Debugging (pdb), Testing (unittest), JSON Schemas & IEEE-754 Floats', summary: 'pdb commands, unittest.TestCase & fixtures, python -m venv, JSON validation & Decimal math', availableInMvp: true, prerequisites: ['ch-34'] },
+  { id: 'ch-43', chapterNumber: 15, trackId: 11, language: 'python', title: 'Pandas GroupBy, Feature Encoding, Big Data Patterns & EDA Plots', summary: 'split-apply-combine, Nominal vs Ordinal/One-Hot Encoding, Dask/Sparse/MapReduce & Matplotlib EDA', availableInMvp: true, prerequisites: ['ch-27', 'ch-41'] },
+  { id: 'ch-44', chapterNumber: 16, trackId: 11, language: 'python', title: 'Web Backends with Django: MVT, URL Routing, ORM, Forms & CSRF', summary: 'virtualenv, startproject vs startapp, urls/views, Templates, Middleware, Migrations & CSRF security', availableInMvp: true, prerequisites: ['ch-33', 'ch-42'] },
+
+  { id: 'ch-45', chapterNumber: 17, trackId: 12, language: 'python', title: 'DBMS Architecture, ER Modeling & Relational Keys', summary: 'ANSI/SPARC 3-schema, Data Independence, ER/EER cardinality/ISA & Referential Integrity', availableInMvp: true, prerequisites: ['ch-34'] },
+  { id: 'ch-46', chapterNumber: 18, trackId: 12, language: 'python', title: 'Relational Algebra, Calculus & SQL Query Translation', summary: 'Select/Project/Rename, Set ops, Joins (Natural/Theta/Outer), Division (÷) & TRC/DRC', availableInMvp: true, prerequisites: ['ch-45'] },
+  { id: 'ch-47', chapterNumber: 19, trackId: 12, language: 'python', title: 'SQL Mastery: Constraints, Subqueries, Views, Triggers & PL/SQL', summary: 'DDL/DML/TCL, WHERE vs HAVING, COUNT(*)/NULLs, Correlated EXISTS, Views, Triggers & Parse Lifecycle', availableInMvp: true, prerequisites: ['ch-46'] },
+  { id: 'ch-48', chapterNumber: 20, trackId: 12, language: 'python', title: 'Normalization (1NF–BCNF/4NF), Attribute Closure & B+ Tree Indexing', summary: 'Armstrong Axioms, X+ Candidate Keys, Lossless/Dependency Preservation & B-Tree vs B+ Tree', availableInMvp: true, prerequisites: ['ch-47'] },
+  { id: 'ch-49', chapterNumber: 21, trackId: 12, language: 'python', title: 'Transactions (ACID), Concurrency Control, ARIES Recovery & NoSQL', summary: 'RAID/Slotted Pages, Conflict Serializability, 2PL/Deadlocks/MVCC, WAL/ARIES & NoSQL Stores', availableInMvp: true, prerequisites: ['ch-48'] },
+
+  { id: 'ch-50', chapterNumber: 22, trackId: 13, language: 'python', title: 'Supervised Learning: Regression, Overfitting & Evaluation Metrics', summary: 'Train/Test split, Data Leakage, Bias-Variance, Gradient Descent, Sigmoid & Precision/Recall/F1', availableInMvp: true, prerequisites: ['ch-41', 'ch-43'] },
+  { id: 'ch-51', chapterNumber: 23, trackId: 13, language: 'python', title: 'Unsupervised Learning, Regularization, Cross-Validation & Ensembles', summary: 'k-Fold CV, L1/L2 Regularization, K-Means Clustering (Inertia), PCA & Random Forest vs Boosting', availableInMvp: true, prerequisites: ['ch-50'] },
 ];

@@ -38,6 +38,15 @@ export const GLOSSARY_TERMS: GlossaryEntry[] = [
   { term: 'Memoization', short: 'Caching answers to subproblems so recursive Dynamic Programming never recomputes the same work.' },
   { term: 'Generator', short: 'A Python function using yield that produces one value at a time lazily instead of storing everything in RAM.' },
   { term: 'Closure', short: 'An inner function that remembers variables from its outer enclosing function even after the outer call returns.' },
+  { term: 'Normalization', short: 'Organizing relational tables (1NF -> BCNF) via Functional Dependencies to eliminate redundancy and anomalies.' },
+  { term: 'BCNF', short: 'Boyce-Codd Normal Form: every non-trivial Functional Dependency X -> Y has a Superkey on the left side X.' },
+  { term: 'ACID', short: 'Atomicity, Consistency, Isolation, Durability — the 4 guarantees protecting database transactions.' },
+  { term: 'Serializability', short: 'When concurrent interleaved transactions produce the exact same final DB state as some sequential serial order.' },
+  { term: 'WAL', short: 'Write-Ahead Logging: flushing undo/redo log records to disk BEFORE overwriting dirty database pages.' },
+  { term: 'Overfitting', short: 'When an ML model memorizes training noise, scoring near 100% on Train but failing unseen Test data.' },
+  { term: 'Gradient Descent', short: 'Iterative optimization nudging weights downhill opposite the loss gradient (w -= lr * grad).' },
+  { term: 'Precision', short: 'Out of every positive alert raised by a classifier, the fraction that are truly positive: TP / (TP + FP).' },
+  { term: 'Recall', short: 'Out of all actual positive cases in data, the fraction caught by the model: TP / (TP + FN).' },
 ];
 
 const GLOSSARY_LOOKUP = new Map<string, GlossaryEntry>(

@@ -21,7 +21,9 @@ type DiagramKind =
   | 'dfa-sympy'
   | 'tkinter-events'
   | 'os-sync-banker'
-  | 'os-sched-disk';
+  | 'os-sched-disk'
+  | 'dbms-acid'
+  | 'ds-ml';
 
 function resolveDiagram(chapterId: string, conceptIndex: number): DiagramKind {
   if (chapterId === 'ch-00') return conceptIndex === 3 ? 'branch-loop' : conceptIndex === 1 ? 'flowchart' : 'arch-ram';
@@ -43,6 +45,8 @@ function resolveDiagram(chapterId: string, conceptIndex: number): DiagramKind {
   if (chapterId === 'ch-33') return 'oop-diamond';
   if (chapterId === 'ch-36' || chapterId === 'ch-37') return 'os-sync-banker';
   if (chapterId === 'ch-38' || chapterId === 'ch-39' || chapterId === 'ch-40') return 'os-sched-disk';
+  if (['ch-41', 'ch-42', 'ch-43', 'ch-44', 'ch-50', 'ch-51'].includes(chapterId)) return 'ds-ml';
+  if (['ch-45', 'ch-46', 'ch-47', 'ch-48', 'ch-49'].includes(chapterId)) return 'dbms-acid';
   return 'stl-pillars';
 }
 
@@ -425,6 +429,58 @@ export function ConceptDiagram({
             <circle cx="355" cy="68" r="5" fill={coral} />
             <circle cx="404" cy="68" r="5" fill={teal} />
             <text x="338" y="94" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">0 ... head ... diskSize-1</text>
+          </g>
+        )}
+
+        {kind === 'dbms-acid' && (
+          <g fontFamily="sans-serif" fontSize="10" fontWeight="700">
+            <rect x="16" y="20" width="132" height="92" rx="10" fill={peach} stroke={ink} strokeWidth="2" />
+            <text x="82" y="40" textAnchor="middle" fill={coral}>Relational Schema</text>
+            <text x="82" y="60" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">PK -&gt; FK Cascade</text>
+            <text x="82" y="78" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">1NF-&gt;2NF-&gt;3NF-&gt;BCNF</text>
+            <text x="82" y="96" textAnchor="middle" fill={ink} fontSize="8">X+ == R Superkey</text>
+
+            <line x1="152" y1="66" x2="180" y2="66" stroke={teal} strokeWidth="2.2" markerEnd="url(#arrow-teal)" />
+
+            <rect x="184" y="20" width="128" height="92" rx="10" fill={tealBg} stroke={ink} strokeWidth="2" />
+            <text x="248" y="40" textAnchor="middle" fill={teal}>SQL + Algebra</text>
+            <text x="248" y="60" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">WHERE -&gt; GROUP BY</text>
+            <text x="248" y="78" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">HAVING -&gt; SELECT</text>
+            <text x="248" y="96" textAnchor="middle" fill={ink} fontSize="8">B+ Tree Leaf Links</text>
+
+            <line x1="316" y1="66" x2="342" y2="66" stroke={teal} strokeWidth="2.2" markerEnd="url(#arrow-teal)" />
+
+            <rect x="346" y="20" width="98" height="92" rx="10" fill={cardBg} stroke={ink} strokeWidth="2" />
+            <text x="395" y="40" textAnchor="middle" fill={coral}>ACID / WAL</text>
+            <text x="395" y="62" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">Strict 2PL</text>
+            <text x="395" y="80" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">ARIES Redo</text>
+            <text x="395" y="98" textAnchor="middle" fill={ink} fontSize="8">No Cycle = DAG</text>
+          </g>
+        )}
+
+        {kind === 'ds-ml' && (
+          <g fontFamily="sans-serif" fontSize="10" fontWeight="700">
+            <rect x="16" y="22" width="130" height="88" rx="10" fill={tealBg} stroke={ink} strokeWidth="2" />
+            <text x="81" y="42" textAnchor="middle" fill={teal}>Prepare &amp; Split</text>
+            <text x="81" y="62" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">Train / Test FIRST</text>
+            <text x="81" y="80" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">OHE(drop_first=T)</text>
+            <text x="81" y="98" textAnchor="middle" fill={ink} fontSize="8">Zero Data Leakage</text>
+
+            <line x1="150" y1="66" x2="178" y2="66" stroke={teal} strokeWidth="2.2" markerEnd="url(#arrow-teal)" />
+
+            <rect x="182" y="22" width="128" height="88" rx="10" fill={cardBg} stroke={ink} strokeWidth="2" />
+            <text x="246" y="42" textAnchor="middle" fill={coral}>Fit &amp; Regularize</text>
+            <text x="246" y="62" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">L1 Sparse | L2 Ridge</text>
+            <text x="246" y="80" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">RF vs Boosting</text>
+            <text x="246" y="98" textAnchor="middle" fill={ink} fontSize="8">k-Fold CV + K-Means</text>
+
+            <line x1="314" y1="66" x2="342" y2="66" stroke={teal} strokeWidth="2.2" markerEnd="url(#arrow-teal)" />
+
+            <rect x="346" y="22" width="98" height="88" rx="10" fill={peach} stroke={ink} strokeWidth="2" />
+            <text x="395" y="42" textAnchor="middle" fill={coral}>Evaluate</text>
+            <text x="395" y="62" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">Precision vs</text>
+            <text x="395" y="80" textAnchor="middle" fill={ink} fontFamily="monospace" fontSize="9">Recall &amp; F1</text>
+            <text x="395" y="98" textAnchor="middle" fill={ink} fontSize="8">Decimal / unittest</text>
           </g>
         )}
       </svg>

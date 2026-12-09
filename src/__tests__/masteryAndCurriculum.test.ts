@@ -19,10 +19,13 @@ import {
 } from '../engine/masteryStore';
 
 describe('Curriculum & Syllabus Integrity', () => {
-  it('has all 41 chapters mapped with 3 interview QAs and valid myth checks', () => {
-    expect(PHASE1_LESSONS.length).toBe(41);
-    expect(SYLLABUS_CHAPTERS.length).toBe(41);
-    expect(SYLLABUS_TRACKS.length).toBe(10);
+  it('has all 52 chapters mapped across 13 tracks with 3 interview QAs and valid myth checks', () => {
+    expect(PHASE1_LESSONS.length).toBe(52);
+    expect(SYLLABUS_CHAPTERS.length).toBe(52);
+    expect(SYLLABUS_TRACKS.length).toBe(13);
+
+    const uniqueIds = new Set(PHASE1_LESSONS.map((l) => l.id));
+    expect(uniqueIds.size).toBe(52);
 
     for (const lesson of PHASE1_LESSONS) {
       expect(getInterviewQAs(lesson.id).length).toBeGreaterThanOrEqual(3);

@@ -56,6 +56,9 @@ const TRACK_SUBJECTS = [
   { id: 'PY-DATA', label: 'Python & Data' },
   { id: 'PY-ADV', label: 'Py Paradigms' },
   { id: 'PY-CORE', label: 'Core Python' },
+  { id: 'PY-DS', label: 'DS & Web' },
+  { id: 'DBMS', label: 'SQL & DBMS' },
+  { id: 'ML', label: 'Machine Learning' },
 ];
 
 export function SkillTreeModal({

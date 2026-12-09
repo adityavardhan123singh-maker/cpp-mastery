@@ -212,6 +212,61 @@ export const MYTH_CHECKS: Record<string, MythCheck> = {
     isTrue: false,
     why: 'MYTH! All files share one root directory, causing immediate clashes — Two-Level Directories (`MFD` → per-user `UFD`) fix this.',
   },
+  'ch-41': {
+    claim: 'If `np.linalg.det(A) == 0`, calling `np.linalg.solve(A, b)` returns the closest least-squares solution automatically.',
+    isTrue: false,
+    why: 'MYTH! Zero determinant means `A` is **Singular**, throwing `LinAlgError` (use `np.linalg.lstsq` if you want least-squares fallback!).',
+  },
+  'ch-42': {
+    claim: 'In Python, `0.1 + 0.2 == 0.3` evaluates to `True` because both sides have one decimal digit.',
+    isTrue: false,
+    why: 'MYTH! Binary IEEE-754 stores `0.1 + 0.2` as `0.30000000000000004` (`False`!). Use `math.isclose()` or `Decimal("0.1")`.',
+  },
+  'ch-43': {
+    claim: 'Passing `drop_first=True` in `pd.get_dummies()` removes 1 of $K$ One-Hot columns to avoid the Dummy Variable Trap.',
+    isTrue: true,
+    why: 'TRUE! Dropping 1 redundant dummy column prevents exact collinearity (`sum == 1`) in regression models without losing any category information.',
+  },
+  'ch-44': {
+    claim: 'Editing `models.py` and running ONLY `python manage.py migrate` updates your database schema immediately.',
+    isTrue: false,
+    why: 'MYTH! You MUST run `python manage.py makemigrations` first to record the model diff, THEN run `migrate` to apply the SQL.',
+  },
+  'ch-45': {
+    claim: 'In SQLite (`sqlite3`), declaring `REFERENCES parent(id)` enforces Foreign Keys automatically without any extra command.',
+    isTrue: false,
+    why: 'MYTH! SQLite ignores Foreign Keys and `ON DELETE CASCADE` unless you run `PRAGMA foreign_keys = ON;` on the connection!',
+  },
+  'ch-46': {
+    claim: 'If tables `R` and `S` share ZERO column names, `R NATURAL JOIN S` produces `|R| * |S|` rows.',
+    isTrue: true,
+    why: 'TRUE! Natural Join with zero shared attributes degenerates directly into a full Cartesian Product `R × S`.',
+  },
+  'ch-47': {
+    claim: '`SELECT COUNT(bonus) FROM emp` counts rows where `bonus` is `NULL` just like `COUNT(*)`.',
+    isTrue: false,
+    why: 'MYTH! `COUNT(*)` counts every row including `NULL`s, whereas `COUNT(col)` skips all `NULL` entries!',
+  },
+  'ch-48': {
+    claim: 'A **B+ Tree** keeps data pointers inside internal routing nodes just like a classic B-Tree.',
+    isTrue: false,
+    why: 'MYTH! B+ Trees push ALL data pointers into doubly-linked **leaf nodes**, maximizing internal fanout and making range queries (`BETWEEN`) blazing fast.',
+  },
+  'ch-49': {
+    claim: 'Two concurrent Read operations `R1(X)` and `R2(X)` create a conflict edge `T1 -> T2` in a Precedence Graph.',
+    isTrue: false,
+    why: 'MYTH! Reads commute harmlessly — a conflict exists ONLY when two different transactions touch the same item and **at least one is a Write (`W`)**!',
+  },
+  'ch-50': {
+    claim: 'Computing `StandardScaler().fit(X)` BEFORE calling `train_test_split(X, y)` causes Test **Data Leakage**.',
+    isTrue: true,
+    why: 'TRUE! Split first, fit scalers ONLY on `X_train`, then `.transform(X_test)` so unseen test distribution info never leaks into training.',
+  },
+  'ch-51': {
+    claim: 'Increasing `K` in K-Means Clustering always reduces WCSS Inertia until `K == N`, so minimizing Inertia alone picks the best `K`.',
+    isTrue: false,
+    why: 'MYTH! `K == N` trivially gives `Inertia == 0` with zero grouping power — use the **Elbow Method** or Silhouette Score instead!',
+  },
 };
 
 export function getMythCheck(chapterId: string): MythCheck | undefined {

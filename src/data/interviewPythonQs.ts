@@ -205,4 +205,191 @@ export const INTERVIEW_PYTHON_QA: Record<string, InterviewQA[]> = {
       answer: '`bisect_left` returns the **first index `>= x`** (C++ `lower_bound`); `bisect_right` returns the **first index `> x`** (C++ `upper_bound`). `@lru_cache(None)` memoizes recursive results by arguments so overlapping subproblems like Fibonacci (`O(2^n)` → `O(n)`) compute each state once.',
     },
   ],
+  'ch-41': [
+    {
+      tag: 'Tech Interview',
+      question: 'Why does `np.linalg.solve(A, b)` beat computing `np.linalg.inv(A) @ b` directly?',
+      answer: 'Matrix inversion (`inv`) performs extra floating-point operations that amplify rounding errors and fail on near-singular matrices. `solve(A, b)` uses LU decomposition directly (`O(n^3)`), making it faster and far more numerically stable.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'What is the difference between `np.split(arr, k)` and `np.array_split(arr, k)`?',
+      answer: '`np.split` throws `ValueError` unless `len(arr)` divides evenly by `k`; `np.array_split` distributes extra remainder elements cleanly into the leading chunks without failing.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'How do **strides** allow `arr.T` and `arr[::2]` to run in `O(1)` without copying RAM?',
+      answer: '`strides` stores byte step distances along each axis. Transposing or strided slicing simply updates `shape` and `strides` in a lightweight view header while pointing at the exact same heap buffer.',
+    },
+  ],
+  'ch-42': [
+    {
+      tag: 'Tech Interview',
+      question: 'In `pdb`, compare **`n` (next)** vs **`s` (step)** vs **`w` (where)** vs **`pdb.pm()`**.',
+      answer: '`n` executes the current line stepping *over* function calls; `s` steps *into* the called function; `w` prints the active call stack frames; `pdb.pm()` launches post-mortem debugging right at the last uncaught exception frame.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'Why does `(0.1 + 0.2) == 0.3` evaluate to **`False`** in Python, and how do you fix money calculations?',
+      answer: 'IEEE-754 binary floating-point cannot represent `0.1` cleanly in base-2 (`0.1 + 0.2 == 0.30000000000000004`). Use `math.isclose(a, b)` for tolerance checks, or `decimal.Decimal("0.1")` initialized from strings for exact accounting.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Why must JSON integer schema validators check `not isinstance(x, bool)` alongside `isinstance(x, int)`?',
+      answer: 'Because in Python `bool` subclasses `int` (`isinstance(True, int) == True`), so an attacker or malformed JSON sending `{"qty": true}` silently passes `isinstance(q, int)` unless booleans are explicitly rejected!',
+    },
+  ],
+  'ch-43': [
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **Nominal vs Ordinal** features and explain the **Dummy Variable Trap**.',
+      answer: 'Ordinal values carry meaningful rank (`Low < Med < High` → `0, 1, 2`). Nominal categories (`Chennai`, `Delhi`, `Mumbai`) have no order and must be One-Hot Encoded; dropping one column (`drop_first=True`, keeping `K-1`) avoids exact linear dependence (`c1 + c2 + c3 = 1`) known as the Dummy Variable Trap.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'How do you process datasets larger than physical RAM in Python Data Science?',
+      answer: 'Stream files in **chunks** (`chunksize=...`), train **online/mini-batch** estimators (`partial_fit`), use out-of-core frameworks (`Dask` / compressed `bcolz`), store mostly-zero features as **Sparse Matrices**, or distribute via **MapReduce**.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'Classify **Univariate**, **Bivariate**, and **Multivariate** EDA charts.',
+      answer: '**Univariate** (`hist`, `boxplot` — 1 variable distribution/outliers); **Bivariate** (`scatter`, `bar` — relationship between 2 variables); **Multivariate** (hue-colored scatter, pairplots, correlation heatmaps across 3+ variables).',
+    },
+  ],
+  'ch-44': [
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast Django\'s **MVT** pattern against classic **MVC**, and explain `startproject` vs `startapp`.',
+      answer: '**Model** manages DB/ORM, **Template** renders auto-escaped HTML UI, and **View** runs Python request logic (`HttpRequest -> HttpResponse`) — Django\'s URL dispatcher & framework act as the Controller. `startproject` creates global settings/root routing; `startapp` creates a modular feature plugged into `INSTALLED_APPS`.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Why does a Django POST form missing `{% csrf_token %}` fail with **403 Forbidden**?',
+      answer: '`CsrfViewMiddleware` verifies a session-bound secret token on state-changing requests (`POST`/`PUT`/`DELETE`). Without `{% csrf_token %}`, malicious external sites could forge requests using a victim\'s logged-in cookies (**CSRF**).',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'Why must you run BOTH `makemigrations` and `migrate` after editing `models.py`?',
+      answer: '`makemigrations` inspects `models.py` diffs and writes versioned Python migration files; `migrate` actually executes pending migration SQL against the database.',
+    },
+  ],
+  'ch-45': [
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **Physical vs Logical Data Independence** in the ANSI/SPARC 3-Schema Architecture.',
+      answer: '**Physical Data Independence** changes disk storage, partitioning, or B+ Tree indexes at the Internal level without changing logical table schemas. **Logical Data Independence** changes conceptual tables/columns without breaking External user views.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'How do you convert `1:M`, `M:M`, and **Weak Entities** from an ER Diagram into Relational Tables?',
+      answer: '`1:M` adds the `1`-side Primary Key as a Foreign Key in the `M`-side table; `M:M` creates a new junction table `(PK_A, PK_B)`; a Weak Entity merges its owner\'s PK + its own partial key into a composite Primary Key.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'What is the difference between a **Superkey**, **Candidate Key**, **Primary Key**, and **Foreign Key**?',
+      answer: '**Superkey**: any column set uniquely identifying rows. **Candidate Key**: minimal Superkey (removing any column breaks uniqueness). **Primary Key**: chosen non-null Candidate Key. **Foreign Key**: links to a parent PK enforcing Referential Integrity (`PRAGMA foreign_keys = ON` in SQLite).',
+    },
+  ],
+  'ch-46': [
+    {
+      tag: 'Tech Interview',
+      question: 'Why does pure Relational Algebra **Projection (`π`)** differ from plain SQL `SELECT`, and when does `NATURAL JOIN` degrade into Cross Product?',
+      answer: 'Relational Algebra operates on mathematical **Sets**, so `π` automatically deduplicates rows (matching SQL `SELECT DISTINCT`). If two tables share **zero column names**, `NATURAL JOIN` equates no columns and emits all `|R| × |S|` Cartesian pairs!',
+    },
+    {
+      tag: 'Coding Twist',
+      question: 'How do you translate **Relational Division (`R ÷ S`)** ("Find students enrolled in ALL required courses") into standard SQL?',
+      answer: 'Use **double `NOT EXISTS`**: select students `s` where there does NOT exist a required course `r` that lacks a matching `(s, r)` row in `enroll` (or `GROUP BY student HAVING COUNT(DISTINCT course) = (SELECT COUNT(*) FROM req)`).',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Compare **Relational Algebra**, **TRC**, and **DRC** — what makes a calculus query **Unsafe**?',
+      answer: 'RA is procedural (step operators `σ`, `π`, `⋈`); TRC (`{t | P(t)}`) and DRC (`{<x,y> | P}`) are declarative set specs. An **unsafe query** like `{t | ¬Student(t)}` matches infinitely many tuples outside the database and must be disallowed.',
+    },
+  ],
+  'ch-47': [
+    {
+      tag: 'Tech Interview',
+      question: 'What is SQL\'s exact logical execution order, and why does `WHERE COUNT(*) > 2` fail?',
+      answer: 'Order: `FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT`. Because `WHERE` filters raw rows *before* `GROUP BY` forms buckets, aggregate conditions belong exclusively in **`HAVING`**.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'Why can `WHERE id NOT IN (SELECT mgr_id FROM dept)` return **ZERO rows**, and how do `COUNT(*)` vs `COUNT(col)` behave with `NULL`?',
+      answer: 'If `mgr_id` has even ONE `NULL`, `id != NULL` evaluates to `UNKNOWN`, rejecting all rows — replace with **`NOT EXISTS`**! Similarly, `COUNT(*)` counts `NULL` rows, while `COUNT(col)` and `AVG(col)` skip `NULL`s completely.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast a **Trigger (`BEFORE`/`AFTER` `:OLD`/`:NEW`)** vs a **Stored Procedure**, and **Soft Parse vs Hard Parse**.',
+      answer: 'Procedures are invoked explicitly (`IN`/`OUT`/`IN OUT`); **Triggers** fire automatically inside the DB engine on `INSERT`/`UPDATE`/`DELETE` (`:OLD` pre-image, `:NEW` post-image). A **Soft Parse** reuses a cached execution plan from the Shared Pool; a **Hard Parse** re-runs full query optimization.',
+    },
+  ],
+  'ch-48': [
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **`2NF`**, **`3NF`**, **`BCNF`**, and **`4NF`**, and explain how **Attribute Closure (`X+`)** finds Candidate Keys.',
+      answer: '`2NF` bans partial dependencies on Candidate Keys; `3NF` bans non-prime transitive dependencies; **`BCNF`** requires the LHS of *every* non-trivial FD to be a **Superkey**; `4NF` removes multivalued dependencies. Expand `X+` iteratively via FDs — `X` is a Superkey iff `X+ == R`.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'What is the **Lossless Join** test, and does **BCNF** always preserve all dependencies?',
+      answer: 'Splitting `R` into `R1, R2` is Lossless iff `(R1 ∩ R2)+` contains `R1` or `R2`. **`3NF`** always guarantees *both* Lossless Join and Dependency Preservation, whereas **`BCNF`** guarantees Lossless Join + zero FD redundancy but can occasionally break dependency preservation.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Why do real databases default to **B+ Trees** over classic B-Trees or Hash Indexes?',
+      answer: 'B+ Trees store record pointers ONLY in leaves, packing far more routing keys per internal disk page (shallower height ~3–4 hops), AND doubly-link leaf pages so range queries (`BETWEEN`, `>=`, `ORDER BY`) scan sequentially in `O(log_B N + K)`. Hash indexes fail completely on range scans.',
+    },
+  ],
+  'ch-49': [
+    {
+      tag: 'Tech Interview',
+      question: 'How do you test **Conflict Serializability** using a **Precedence Graph**, and why is View Serializability broader?',
+      answer: 'Draw `Ti → Tj` whenever two ops from different TXs touch the same item and **at least one is a Write (`W`)** (`Read-Read` never conflicts). Acyclic graph ⇔ Conflict Serializable! Schedules with **Blind Writes** can be View-Serializable even with precedence cycles.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **Strict 2PL**, **Wait-Die vs Wound-Wait**, and **Snapshot Isolation / MVCC**.',
+      answer: '**Strict 2PL** holds exclusive locks until `COMMIT/ABORT` preventing Dirty Reads & Cascading Aborts. **Wait-Die** makes young transactions abort (`Die`) rather than block older locks; **Wound-Wait** lets older transactions preempt younger holders. **MVCC** serves readers consistent past versions without blocking concurrent writers.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Walk through **WAL** and **ARIES 3-Pass Crash Recovery**, plus the 4 **NoSQL** families.',
+      answer: '**WAL** flushes log records to disk BEFORE dirty data pages. ARIES executes: **(1) Analysis** (rebuild Transaction & Dirty Page Tables from Checkpoint), **(2) Redo** (repeat history forward checking `PageLSN < LSN`), **(3) Undo** (rollback active losers backwards logging **CLRs**). NoSQL families: Key-Value (`Redis`), Columnar (`Cassandra`), Document (`MongoDB`), Graph (`Neo4j`).',
+    },
+  ],
+  'ch-50': [
+    {
+      tag: 'Tech Interview',
+      question: 'What causes preprocessing **Data Leakage**, and how do you fix it?',
+      answer: 'Fitting a scaler (`StandardScaler`), PCA, or missing-value mean on the *combined* Train+Test dataset leaks Test distribution statistics into training. Always call `train_test_split` FIRST, fit ONLY on `X_train`, and call `.transform()` on `X_test`.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Explain the **Accuracy Paradox** and contrast **Precision**, **Recall**, and **$F_1$**.',
+      answer: 'On 99% negative classes (fraud/disease), predicting `0` everywhere achieves 99% Accuracy with 0% utility. **Precision** (`TP/(TP+FP)`) curbs false alarms (spam filters); **Recall** (`TP/(TP+FN)`) catches real positives (cancer screening); **$F_1$** is their harmonic mean.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'Which ML algorithms require Feature Scaling and which are scale-invariant?',
+      answer: '**Must Scale**: KNN, K-Means, PCA, SVM, Gradient Descent Linear/Logistic Regression, Neural Nets (sensitive to distances/gradients). **Scale-Invariant**: Decision Trees, Random Forests, XGBoost (split thresholds depend only on rank order).',
+    },
+  ],
+  'ch-51': [
+    {
+      tag: 'Tech Interview',
+      question: 'Compare **L1 (Lasso)** vs **L2 (Ridge)** regularization and why **k-Fold CV** stays strictly inside Training data.',
+      answer: 'L1 adds `λ∑|w_i|` driving noisy weights to exact `0` (**feature selection**); L2 adds `λ∑w_i^2` shrinking correlated weights smoothly. Running k-Fold CV strictly inside `X_train` prevents tuning hyperparameters on `X_test` (**test leakage**).',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Trace one **K-Means** iteration and explain why **Inertia (WCSS)** alone cannot pick $K$.',
+      answer: 'K-Means alternates assigning points to nearest centroids (`argmin ||p - c||^2`) and moving centroids to cluster means (`new_C`). Because Inertia monotonically drops toward `0` as $K \\to N$, pick $K$ at the diminishing-returns **Elbow**.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **Bagging (Random Forest)** vs **Boosting (Gradient Boosting / XGBoost)** on Bias and Variance.',
+      answer: 'Random Forest trains deep bootstrapped trees + random feature subsets in **parallel**, averaging them to slash **Variance**; Gradient Boosting trains shallow trees **sequentially**, fitting each tree to residual errors to slash **Bias**.',
+    },
+  ],
 };
