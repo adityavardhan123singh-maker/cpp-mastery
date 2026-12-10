@@ -9,98 +9,172 @@ export const PYTHON_TRACK_LESSONS: LessonData[] = [
     title: 'Python Basics, Types & Operators',
     subtitle: 'Interpreter, comments/docstrings, dynamic typing, input/print, // vs /, in & bitwise',
     mentalModel:
-      'Unlike C++ where you declare a fixed box type BEFORE putting a value inside, Python works like sticky notes: `x = 10` sticks the name tag `x` onto an object in memory — you can move the sticky note to `"India"` anytime!',
+      'Think of a Python variable like a **sticky note** stuck onto a value sitting in computer memory (RAM), NOT a rigid welded box! Writing `x = 10` puts the number `10` in memory and sticks the label `x` on it. Later writing `x = "India"` simply peels that sticky note off `10` and sticks it onto `"India"` — no crash, no fixed box size, and every line runs clearly from top to bottom!',
     keyTakeaways: [
-      'Python is Interpreted (executes line-by-line without an ahead-of-time binary), Dynamically Typed, and runs cleanly in Interactive mode, `.py` scripts, or Google Colab.',
-      'Comments use `#` for single lines and triple quotes `"""..."""` immediately inside functions/modules as documentation strings (Docstrings).',
-      '`input()` ALWAYS returns a `str` — wrap with `int(input())` or `float(input())` for math! Use `print(..., sep=" ", end="\\n")` and `"Hi" * 3`.',
-      'Math gotchas: `/` ALWAYS gives float (`23 / 2 == 11.5`), `//` floors toward negative infinity (`-11 // 3 == -4`), `**` is exponent (`2 ** 3 == 8`), and use English keywords `and`, `or`, `not`, `in`.',
+      'Python is **Interpreted & Dynamically Typed**: CPython compiles `.py` text into fast bytecode (`.pyc`) and executes line-by-line from top to bottom without declaring variable types upfront.',
+      'Code structure uses indentation (spaces, NEVER random leading spaces on line 1!), `#` for ignored single-line comments, and `"""..."""` for saved **Docstrings**.',
+      'Master the core types (`int` with unlimited digits, `float` decimals, `complex` `2+3j`, `bool` `True`/`False`, `None`, and indexed `str` text) plus naming rules (no starting with digits, no keywords!).',
+      '`input()` ALWAYS returns text (`str`) — wrap with `int(input())` or `float(input())` before doing math! Know `/` (always `float`), `//` (rounds DOWN toward `-infinity`, so `-11 // 3 == -4`), `**` (power, NOT `^`!), `is` vs `==`, `in`, `ord()`, and bitwise shifts.',
     ],
     conceptSteps: [
       {
-        title: '1. Interpreter, Colab, Comments (#) & Docstrings (""")',
+        title: '1. What Python Is, How Code Runs (Compiler vs Interpreter) & Error Types',
         analogy:
-          'A C++ compiler translates the whole book before printing; Python acts like a live simultaneous interpreter reading one sentence at a time.',
+          'Imagine reading a foreign book. A **Compiler** (like C++) translates the ENTIRE book into your language and prints a finished copy BEFORE you start reading. A Python **Interpreter** sits beside you and translates one sentence at a time live as you read down the page!',
         explanation:
-          'Created by Guido van Rossum (first released 1991), Python runs source code line-by-line using an interpreter (great in Google Colab notebooks or `.py` script mode). Syntax errors stop execution immediately when a rule is broken (missing `:`); Runtime errors crash mid-run (dividing by zero). Write `#` for comments and `"""What this function does."""` for Docstrings.',
+          'Computers only understand electrical `0`s and `1`s (**Machine Code**), so humans write readable languages like **Python** (created by Guido van Rossum, released in 1991) that read almost like plain English. When you run a Python program, CPython translates your code quickly into intermediate **Bytecode** (`.pyc` cached inside `__pycache__`) and runs it line-by-line inside the **Python Virtual Machine (PVM)** from top to bottom. You can run Python in 3 places: **Interactive Mode** (`>>>` typing one line at a time to test ideas), **Script Mode** (`main.py` saved file running hundreds of lines), or **Notebooks** (Google Colab / Jupyter mixing notes + runnable code cells). Beginners hit 3 distinct kinds of errors you should recognize immediately. **Syntax Errors** happen when you break Python grammar rules (like forgetting `:` or a closing `"` quote) — Python catches these BEFORE running line 1. **Runtime Errors (Exceptions)** happen when grammar is legal, but something impossible happens mid-run (like `10 / 0` causing `ZeroDivisionError`, or `"Age: " + 18` causing `TypeError`). **Logical Errors** are trickiest: the program finishes with zero errors, yet prints the wrong answer because you wrote `+` where you meant `*`!',
+        snippet: `# Python executes top-to-bottom, one line at a time:
+print("Step 1: Program started")
+score = 10 + 5
+print("Step 2: Score is", score)
+# Runtime error example (commented out): print(10 / 0)`,
+        symbolBreakdown: [
+          { symbol: 'Interpreter', meaning: 'Reads and executes code step-by-step right away without building a separate .exe binary first' },
+          { symbol: 'Syntax Error', meaning: 'Broken Python grammar rule (missing quote or colon) caught BEFORE execution starts' },
+          { symbol: 'Runtime Error', meaning: 'Valid syntax that crashes mid-execution (e.g. dividing by zero or mixing str + int)' },
+          { symbol: 'Logical Error', meaning: 'Runs smoothly with zero crashes, but produces the wrong answer due to flawed formula' },
+        ],
+        rememberHook: 'Grammar mistake = **Syntax Error**; Mid-run crash (`10/0`) = **Runtime Error**; Runs cleanly with wrong output = **Logical Error**!',
+      },
+      {
+        title: '2. Comments (#), Docstrings ("""), Whitespace & First Functions',
+        analogy:
+          'Think of a `#` **Comment** as a private pencil margin note that disappears when copying the recipe for a chef; a `"""Docstring"""` is the official printed recipe card description stored right inside the dish!',
+        explanation:
+          'Unlike C++ or Java, Python does NOT use semicolons `;` at line ends or `{ }` curly braces around blocks. Simply pressing Enter starts a new statement, and **leading spaces (Indentation)** tell Python which lines belong inside a block — so top-level code MUST start flush at the left margin (`IndentationError` happens if you accidentally put an extra space before line 1!). Any text after `#` on a line is a **Comment**: Python skips it completely so you can leave notes for humans explaining *why* code works. Triple quotes `"""..."""` placed on the very first line of a file or function create a **Docstring** (Documentation String): unlike `#`, Python actually stores this text in `fn.__doc__` so `help(add)` can display it later! Seeing `def add(a, b):` simply defines a reusable named mini-machine (`a` and `b` are its inputs, indented 4 spaces inside, and `return` sends back its answer). Note that `"Hi" * 3` repeats text (`"HiHiHi"`), and passing multiple items separated by commas in `print("A", "B")` prints both with a space between them.',
         snippet: `def add(a, b):
-    """Return the sum of two values."""
-    # Single-line comment ignored by Python
+    """Return the sum of two numbers."""
+    # Everything after # on this line is ignored by Python
     return a + b
 
-print("Python" * 2)      # Repeats string: PythonPython
-print("I", "Love", "Py") # Comma inserts space automatically`,
+print(add(4, 6))          # Calls add(4, 6) -> prints 10
+print("Python" * 2)       # Repeats text -> PythonPython
+print("I", "Love", "Py")  # Commas print items space-separated`,
         symbolBreakdown: [
-          { symbol: '# comment', meaning: 'Single-line comment ignored by Python' },
-          { symbol: '"""Docstring"""', meaning: 'Triple-quoted documentation string stored on a function/module' },
-          { symbol: '"ABC" * 3', meaning: 'String repetition -> "ABCABCABC"' },
+          { symbol: '# comment', meaning: 'Single-line human note completely skipped by Python at runtime' },
+          { symbol: '"""Docstring"""', meaning: 'Official triple-quoted description saved on the function/file (`add.__doc__`)' },
+          { symbol: 'def name(a, b):', meaning: 'Defines a reusable function; notice the colon `:` and 4-space indented body below' },
+          { symbol: '"Python" * 2', meaning: 'Multiplying a string by integer N repeats it N times ("PythonPython")' },
         ],
-        rememberHook: 'C++ compiles whole file first; Python interprets line-by-line. `#` = comment, `"""..."""` = docstring.',
+        rememberHook: '`#` = skipped margin note; `"""..."""` = saved Docstring; no `{ }` or `;` needed, but indentation spaces MUST stay aligned!',
       },
       {
-        title: '2. Dynamic Typing, Binding, int/float/complex & Strings',
+        title: '3. Variables, Dynamic Typing & Naming Rules (Identifiers & Keywords)',
         analogy:
-          'In C++, variables are welded metal boxes (`int x`). In Python, variables are luggage tags tied to objects — rebinding `a = "India"` just moves the tag!',
+          'In strict static languages (like C++), a variable `int x` is a **welded metal box** that ONLY ever holds integers. In Python, a variable is a **removable sticky note (`x`)** stuck onto objects sitting in Heap memory — you can move the sticky note from a number to text anytime!',
         explanation:
-          'Identifiers use letters, digits, or `_` (never start with a digit, never a keyword like `def`, `elif`, `lambda`, `None`). Python numbers never overflow `int` (arbitrary precision!), use `float` for decimals, and `2 + 3j` (NO space before `j`!) for `complex`. Strings are Unicode sequences supporting negative indexes: `s[-1]` is the LAST letter!',
-        snippet: `a = 100
-b = 90.5
-c = 2 + 3j
-name = "Python"
+          'A **Variable** is simply a human-readable name pointing to a value stored in computer RAM. Crucially, `=` in Python means **Assignment (Bind Name)** — NEVER "equals math check" (`==` checks equality!). Python ALWAYS evaluates the right side FIRST, creates/finds that value in memory, and sticks the left-side name onto it (`x = x + 1` reads the old `x`, adds `1`, and moves the `x` sticky note onto the new total!). Because Python uses **Dynamic Typing**, you never declare `int` or `str` upfront, and rebinding `x = "Sam"` is completely legal. You can also copy one tag onto multiple names via **Chained Assignment** (`a = b = c = 0`) or assign several values in one clean line via **Multiple Assignment** (`age, price, city = 20, 99.5, "Pune"`). Your variable names (**Identifiers**) must follow 4 strict rules: (1) use ONLY letters `a-z`/`A-Z`, digits `0-9`, and underscores `_` (no spaces, hyphens `-`, or `@`/`$`!); (2) **NEVER start with a digit** (`player1` is valid, `1player` is a SyntaxError!); (3) names are **case-sensitive** (`score` and `Score` are two completely separate variables); and (4) **NEVER use Reserved Keywords** that Python owns (`if`, `elif`, `else`, `for`, `while`, `def`, `return`, `class`, `import`, `True`, `False`, `None`, `and`, `or`, `not`, `in`, `is`, `lambda`, `pass`).',
+        snippet: `age = 20                 # Sticks name 'age' onto int 20 in RAM
+age = "Twenty"           # Moves same sticky note onto str "Twenty"
 
-x = y = z = 10          # Chained assignment
-v1, v2, v3 = 1, 2.5, "Ram" # Multiple assignment
+x = y = z = 100          # Chained: all 3 names point to 100
+a, b, tag = 5, 2.5, "OK" # Multiple assignment left-to-right
+score_1 = 99             # Valid identifier (starts with letter, uses _)
 
-print(type(c), name[0], name[-1]) # <class 'complex'> P n`,
+print(age, x + y, tag, score_1)`,
         symbolBreakdown: [
-          { symbol: 'type(x)', meaning: 'Reveals the runtime class of the object tagged by x' },
-          { symbol: 's[-1]', meaning: 'Negative indexing counts backward from the end (-1 = last char)' },
-          { symbol: '2 + 3j', meaning: 'Built-in complex number (note: j, not i, and no space!)' },
+          { symbol: '=', meaning: 'Assignment: evaluates right side first, then sticks left-side name onto it' },
+          { symbol: 'Dynamic Typing', meaning: 'Names carry no permanent type — the OBJECT in RAM knows its own type' },
+          { symbol: 'x = y = 100', meaning: 'Chained assignment binding multiple names to the same initial value' },
+          { symbol: 'a, b = 5, 2.5', meaning: 'Multiple assignment (tuple unpacking) setting variables in order' },
         ],
-        rememberHook: 'Python `int` has unlimited digits; `s[-1]` always grabs the last character!',
+        rememberHook: 'Identifier rules: Letters/Digits/`_` ONLY, NEVER start with a digit (`1name` fails!), case-sensitive, and NO reserved keywords!',
       },
       {
-        title: '3. Input/Output Functions & Formatting',
+        title: '4. Core Data Types (int, float, complex, bool, None, str) & Indexing',
         analogy:
-          '`input()` hands you text inside a sealed envelope (even if the user typed `42`, Python hands you `"42"`). Open the math value with `int(...)`!',
+          'Why does Python care about Data Types? Because `5 + 5` is math (`10`), whereas `"5" + "5"` glues two pieces of text side-by-side (`"55"`) — same `+` symbol, totally different behavior based on object type!',
         explanation:
-          'Always remember `input()` returns `str`. Adding `"4" + "2"` gives `"42"`, NOT `6`! Wrap it: `age = int(input())`. `print(v1, v2, sep="-", end="!")` customizes the glue (`sep`) and trailing ending (`end`, default newline). Python supports classic `%` formatting (`"%.2f" % val`) and clean f-strings (`f"{val:.2f}"`).',
-        snippet: `# Reading typed input & formatting:
-marks = int("85") # int(input()) converts string to integer
-avg = 87.456
+          'Call built-in `type(x)` anytime to ask Python what object type `x` currently points to! **`int` (Integers):** positive/negative whole numbers with no decimal (`-42`, `0`, `9999999999999`). Amazing Python superpower: **`int` has UNLIMITED precision** — huge numbers grow dynamically in RAM instead of overflowing silently! **`float` (Decimals):** numbers with a decimal point (`3.14`, `-0.5`) or scientific notation (`2.5e3 == 2500.0`). **`complex`:** built-in complex numbers like `2 + 3j` — Python ALWAYS uses **`j`** (NOT `i`!) and forbids spaces between `3` and `j` (`2 + 3 j` is a SyntaxError!). **`bool` (Booleans):** strict Capital-first `True` and `False` for yes/no logic. **`None` (`NoneType`):** represents "nothing / empty slot / no return value yet". **`str` (Strings):** Unicode text wrapped in single `\'...\'` or double `"..."` quotes. Every character inside a string sits at an address index starting from **`0`** on the left (`s[0]` = first letter) — AND Python lets you count backward using **Negative Indexing** (`s[-1]` = LAST letter, `s[-2]` = second-to-last!). Built-in `len(s)` counts total characters, `ord("A")` reveals a character\'s numeric Unicode/ASCII ID (`65`), and `chr(65)` turns `65` back into `"A"`.',
+        snippet: `whole = 1000000000000000 # Arbitrary-precision int (never overflows!)
+pi = 3.14                # float
+c = 2 + 3j               # complex (note 'j', NO space!)
+flag = True              # bool (capital T / F!)
+empty = None             # NoneType placeholder
+word = "Python"          # str of length 6
 
-print("A", "B", "C", sep="-", end=" | ")
-print("Avg=%.2f" % avg) # Avg=87.46`,
+print(type(c), len(word))
+print(word[0], word[-1]) # First char 'P', last char 'n'
+print(ord("A"), chr(65)) # Unicode ID 65 <-> 'A'`,
         symbolBreakdown: [
-          { symbol: 'int(input())', meaning: 'Converts typed text into an integer for arithmetic' },
-          { symbol: 'sep="..." / end="..."', meaning: 'Controls separator between items and character at line end' },
-          { symbol: '"%.2f" % x', meaning: 'Formats float to 2 decimal places (or f"{x:.2f}")' },
+          { symbol: 'type(x)', meaning: 'Returns the exact data type class (<class \'int\'>, \'str\', etc.)' },
+          { symbol: '2 + 3j', meaning: 'Complex literal with imaginary unit j (never i, and no space before j!)' },
+          { symbol: 'word[0] / word[-1]', meaning: 'Index 0 grabs the first char; -1 counts from the end (last char)' },
+          { symbol: 'ord("A") / chr(65)', meaning: 'Converts single character <-> integer Unicode/ASCII code point' },
         ],
-        rememberHook: '`input()` ALWAYS returns text (`str`). Forget `int(...)` and `"5" + "5"` becomes `"55"`!',
+        rememberHook: 'Python `int` NEVER overflows; `True`/`False`/`None` start Capitalized; `s[0]` = first char, `s[-1]` = last char!',
       },
       {
-        title: '4. Python Operators: // vs /, **, and/or/not, in & Bitwise',
+        title: '5. Type Casting, Reading input(), Formatting print() & Strings',
         analogy:
-          'Single slash `/` is exact decimal pizza sharing; double slash `//` rounds DOWN to the floor below (even on negative numbers, `-11 // 3` floors to `-4`!).',
+          'Think of `input()` as a mailbox that ALWAYS hands you a sealed text envelope (`"25"`). Even if someone typed the digits `2` and `5`, Python hands you a **String `"25"`** — you MUST open it with `int(...)` before doing math!',
         explanation:
-          'Unlike C++, `/` ALWAYS returns a `float` (`23 / 2 == 11.5`), while `//` does floor division (`23 // 2 == 11`, `-11 // 3 == -4`). Power uses `**` (`2 ** 3 == 8`), NOT `^` (`^` is Bitwise XOR just like C++!). Logical operators are words (`and`, `or`, `not`), NOT `&&`/`||`/`!`. Membership operators `in` / `not in` check if an item exists inside a string or collection.',
-        snippet: `print(23 / 2, 23 // 2, -11 // 3) # 11.5 11 -4
-print(2 ** 4, 5 ^ 3)             # 16 6 (power vs XOR!)
-print("am" in "I am working")    # True
-print(ord("A"), (12 << 2))       # 65 48`,
+          'When `input()` waits for keyboard or test input, it ALWAYS returns a **`str`** (`"42"`). If you write `a = input(); b = input(); print(a + b)` and enter `5` and `3`, Python glues two strings into **`"53"`** instead of `8`! Wrap text inputs immediately with **Type Casting**: `int(input())` converts `"42"` to integer `42`, `float(input())` handles `"3.14"`, and `str(99)` turns number `99` back into text `"99"` (fixing `"Score: " + 99` `TypeError`!). Note two rules: `input().strip()` trims hidden spaces or `\\r`/`\\n` newlines cleanly from text inputs, and `int("3.9")` raises `ValueError` (cast `int(float("3.9"))` -> `3` if text has decimals!). When printing outputs, **`print(a, b, sep="-", end="!")`** lets you customize `sep` (what goes BETWEEN items, default single space `" "`) and `end` (what prints AFTER everything, default newline `"\\n"`). For clean decimals, you can use modern **f-strings** (`f"{avg:.2f}"`) OR classic **`%` formatting** (`"%.2f" % avg`) frequently tested in Python exams. Strings also carry handy built-in methods like `w.lower()` (lowercase copy) and `w.upper()` (uppercase copy) without mutating the original string.',
+        snippet: `raw_num = "  42  "
+num = int(raw_num.strip())   # Converts clean text -> int 42
+ratio = 23 / 3               # 7.666666666666667
+
+print("A", "B", "C", sep="-", end=" | ") # Custom separator & no newline!
+print("%.2f" % ratio)        # Classic 2-decimal format -> 7.67
+print(f"F-str={ratio:.2f}")  # Modern f-string -> F-str=7.67`,
         symbolBreakdown: [
-          { symbol: '/ vs //', meaning: '/ is true float division; // is floor division (rounds toward -infinity)' },
-          { symbol: '** vs ^', meaning: '** is exponentiation (2**3=8); ^ is Bitwise XOR!' },
-          { symbol: 'in / not in', meaning: 'Tests membership inside a string, list, tuple, set, or dict' },
-          { symbol: 'ord(ch)', meaning: 'Returns integer Unicode/ASCII code point (e.g. ord("A") == 65)' },
+          { symbol: 'int(input())', meaning: 'Reads typed text line and converts it into a math integer' },
+          { symbol: '.strip()', meaning: 'Removes accidental leading/trailing spaces and newline chars' },
+          { symbol: 'sep="-" / end=" "', meaning: 'Overrides space between print args and trailing newline' },
+          { symbol: '"%.2f" % x', meaning: 'Formats float cleanly to 2 decimal places (same result as f"{x:.2f}")' },
         ],
-        rememberHook: 'In Python: `^` is XOR (NOT power — use `**`!), and `-11 // 3` floors DOWN to `-4`!',
+        rememberHook: '`input()` ALWAYS returns `str`! Wrap numbers with `int(...)` / `float(...)`, and strip whitespace with `.strip()`!',
+      },
+      {
+        title: '6. Arithmetic Operators (+, -, *, /, //, %, **) & Negative Floor Trap',
+        analogy:
+          'Single slash `/` is exact decimal pizza cutting (`23 / 2 = 11.5`). Double slash `//` drops you down onto the **elevator floor strictly BELOW** — on `-3.66`, the floor strictly BELOW is **`-4`**, NOT `-3`!',
+        explanation:
+          'Python supports standard `+` (add), `-` (subtract), and `*` (multiply), following math **Order of Precedence (PEMDAS)**: parentheses `(...)` first, then exponent `**`, then `*`, `/`, `//`, `%` left-to-right, and `+`, `-` last. Watch these 4 Python-specific math rules closely. **True Division (`/`):** `/` ALWAYS returns a **`float`**, even when dividing evenly (`10 / 2 == 5.0` and `23 / 2 == 11.5`)! **Floor Division (`//`):** rounds **DOWN toward negative infinity** (`-∞`). For positives `23 // 2 == 11` looks simple, BUT for negatives `-11 / 3 == -3.666...` floors DOWN to **`-4`** (many C++/Java programmers guess `-3` and fail MCQs!). **Modulo (`%`):** gives the division **remainder** (`10 % 3 == 1`; testing `n % 2 == 0` checks if `n` is even). **Exponentiation (`**`):** raises power (`2 ** 3 == 8`, `-4 ** 2 == -16` because `**` binds tighter than unary `-`, whereas `(-4) ** 2 == 16`!). NEVER use `^` for powers — `^` means Bitwise XOR in Python! Finally, compound shortcuts like `total += 5` cleanly mean `total = total + 5`.',
+        snippet: `print(10 / 2, 23 / 2)        # 5.0 11.5 (/ ALWAYS gives float!)
+print(23 // 2, -11 // 3)     # 11 -4  (// floors toward -infinity!)
+print(10 % 3, 2 ** 4)        # 1 16   (remainder & exponent)
+total = 10
+total += 5                   # Same as: total = total + 5 -> 15
+print((-4) ** 2, total)`,
+        symbolBreakdown: [
+          { symbol: '/ vs //', meaning: '`/` always outputs float (`5.0`); `//` floors DOWN toward negative infinity (`-11 // 3 == -4`)' },
+          { symbol: '%', meaning: 'Modulo remainder operator (`10 % 3 == 1`)' },
+          { symbol: '** vs ^', meaning: '`**` raises exponent (`2 ** 4 == 16`); `^` is NOT power — it is Bitwise XOR!' },
+          { symbol: '(-4) ** 2', meaning: 'Parentheses bind negative sign first (`+16`), whereas `-4 ** 2` computes `-(4 ** 2) = -16`' },
+        ],
+        rememberHook: 'Remember the #1 Python MCQ trap: `-11 // 3 == -4` (floors DOWN!), and `^` is XOR while `**` is power!',
+      },
+      {
+        title: '7. Comparison, Logical (and/or/not), Identity (is), Membership (in) & Bitwise',
+        analogy:
+          '`==` checks whether two people are wearing **identical shirts** (equal values); `is` checks whether they are literally the **same single person** in RAM! And `in` checks whether a key sits inside a keyring!',
+        explanation:
+          'Every decision in Python produces a `bool` (`True` or `False`). **Comparison Operators** check values: `==` (equal), `!=` (not equal), `<`, `<=`, `>`, `>=` — and Python lets you chain them cleanly like math: `10 <= age <= 20`! **Logical Operators** use plain English words (`and`, `or`, `not`) instead of C++\'s `&&`, `||`, `!`: `and` needs both True, `or` needs at least one True, `not` flips True ↔ False (evaluated lazily left-to-right via short-circuiting). **Identity (`is` / `is not`)** checks whether two variable names point to the exact same object address (`id(a) == id(b)`): ALWAYS use `x is None` rather than `x == None`, and `==` (never `is`!) when comparing numbers or strings! **Membership (`in` / `not in`)** checks whether text or an element exists inside a sequence (`"py" in "Python".lower()` is `True`!). **Bitwise Operators** operate bit-by-bit on binary numbers: `&` (AND), `|` (OR), `^` (XOR — why `5 ^ 3 == 6` and `2 ^ 3 == 1`!), `~` (NOT `-(x+1)`), `<<` (left shift: `12 << 2 == 48`, multiplies by `2 ** 2 = 4`), and `>>` (right shift: divides by `2 ** k`).',
+        snippet: `age = 16
+print(13 <= age <= 19)          # True (chained comparison!)
+print(True and not False)       # True (English logical keywords)
+x = None
+print(x is None)                # True (use 'is' for None, '==' for values!)
+print("py" in "Python".lower()) # True (case-normalized membership)
+print(2 ^ 3, 12 << 2)           # 1 48 (Bitwise XOR vs Left Shift)`,
+        symbolBreakdown: [
+          { symbol: '== vs is', meaning: '== compares values; is checks exact RAM object identity (use `is None`)' },
+          { symbol: 'and / or / not', meaning: 'Readable English boolean operators (instead of && / || / !)' },
+          { symbol: 'in / not in', meaning: 'Membership test inside strings, lists, tuples, sets, or dicts (case-sensitive!)' },
+          { symbol: '^ and << / >>', meaning: 'Bitwise XOR (2 ^ 3 == 1) and binary bit shifts (12 << 2 == 12 * 4 = 48)' },
+        ],
+        rememberHook: 'Use `==` for value equality, `is` ONLY for `None`/object identity, `in` for membership, and English words `and`/`or`/`not`!',
       },
     ],
     memoryHooks: [
       {
+        question: 'What is the difference between `# comment` and `"""Docstring"""` in Python?',
+        answer: 'Python skips `#` completely at runtime, whereas a `"""Docstring"""` at the top of a module/function is saved in `__doc__` for documentation & `help()`.',
+      },
+      {
         question: 'What is the difference between `23 / 2`, `23 // 2`, and `-11 // 3` in Python?',
-        answer: '`23 / 2 = 11.5` (float), `23 // 2 = 11` (floor), `-11 // 3 = -4` (floors toward -infinity, NOT -3!).',
+        answer: '`23 / 2 = 11.5` (always float), `23 // 2 = 11` (floor), `-11 // 3 = -4` (floors DOWN toward `-infinity`, NOT `-3`!).',
       },
       {
         question: 'What does `"5" * 3` produce vs `int("5") * 3`?',
@@ -109,6 +183,10 @@ print(ord("A"), (12 << 2))       # 65 48`,
       {
         question: 'Why does `2 ^ 3` evaluate to `1` instead of `8` in Python?',
         answer: '`^` is Bitwise XOR (`010 ^ 011 = 001`), NOT power! Exponentiation uses `2 ** 3 == 8`.',
+      },
+      {
+        question: 'Why should you compare values with `==` and `None` with `is None`?',
+        answer: '`==` checks equal contents, whereas `is` checks whether two names point to the exact same object address in RAM (`None` is a single shared object).',
       },
     ],
     predictBeforeRun: {

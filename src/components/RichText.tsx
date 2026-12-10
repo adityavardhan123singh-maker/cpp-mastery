@@ -263,13 +263,15 @@ export function splitIntoScannablePoints(text: string): string[] {
       // Split only when followed by whitespace + uppercase/numbered/markdown/code start,
       // avoiding abbreviations like e.g., i.e., vs., or version numbers like 3.14
       const prevSlice = text.slice(Math.max(0, i - 4), i + 1).toLowerCase();
+      const prevChar = i > 0 ? text[i - 1] : '';
+      const isListNumber = ch === '.' && /\d/.test(prevChar) && (i === 1 || /\s|\*/.test(text[i - 2] ?? ''));
       const isAbbrev =
         prevSlice.endsWith('e.g.') ||
         prevSlice.endsWith('i.e.') ||
         prevSlice.endsWith('vs.') ||
         prevSlice.endsWith('ex.');
 
-      if (!isAbbrev && next === ' ' && next2 && /[A-Z0-9`*(]/.test(next2)) {
+      if (!isAbbrev && !isListNumber && next === ' ' && next2 && /[A-Z0-9`*(]/.test(next2)) {
         const chunk = text.slice(start, i + 1).trim();
         if (chunk.length > 0) points.push(chunk);
         start = i + 2;
