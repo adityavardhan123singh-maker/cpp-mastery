@@ -987,6 +987,7 @@ export function LessonPane({
                 solved={parsonsSolved}
                 onSolved={onParsonsSolved}
                 isDark={isDark}
+                language={lesson.language ?? 'cpp'}
               />
             )}
 

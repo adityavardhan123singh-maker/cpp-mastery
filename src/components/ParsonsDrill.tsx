@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CheckCircle2, RotateCcw } from 'lucide-react';
-import type { ParsonsExercise } from '../types/curriculum';
+import type { LessonLanguage, ParsonsExercise } from '../types/curriculum';
 import { RichText } from './RichText';
 
 interface ParsonsDrillProps {
@@ -8,6 +8,7 @@ interface ParsonsDrillProps {
   solved: boolean;
   onSolved: () => void;
   isDark: boolean;
+  language?: LessonLanguage;
 }
 
 function deterministicShuffle(length: number): number[] {
@@ -20,7 +21,13 @@ function deterministicShuffle(length: number): number[] {
   return arr;
 }
 
-export function ParsonsDrill({ exercise, solved, onSolved, isDark }: ParsonsDrillProps) {
+export function ParsonsDrill({
+  exercise,
+  solved,
+  onSolved,
+  isDark,
+  language = 'cpp',
+}: ParsonsDrillProps) {
   const initialOrder = useMemo(
     () => deterministicShuffle(exercise.lines.length),
     [exercise.lines.length]
@@ -50,7 +57,9 @@ export function ParsonsDrill({ exercise, solved, onSolved, isDark }: ParsonsDril
       }`}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h4 className="text-sm font-extrabold">Parsons Drill · Order the C++ Lines</h4>
+        <h4 className="text-sm font-extrabold">
+          Parsons Drill · Order the {language === 'python' ? 'Python' : 'C++'} Lines
+        </h4>
         {solved && (
           <span className="inline-flex items-center gap-1 rounded-full bg-[#00A3B8]/15 px-2.5 py-0.5 text-xs font-bold text-[#00A3B8]">
             <CheckCircle2 className="h-3.5 w-3.5" /> Solved
