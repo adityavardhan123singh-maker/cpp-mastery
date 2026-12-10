@@ -73,13 +73,23 @@ export interface FeynmanPrompt {
   sampleChecklist: string[];
 }
 
+export interface ConceptExample {
+  label: string;
+  code: string;
+  expectedOutput: string;
+  whyItWorks: string;
+}
+
 export interface ConceptStep {
   title: string;
+  subtopics?: string[];
   analogy: string;
   explanation: string;
   snippet: string;
+  examples?: ConceptExample[];
   symbolBreakdown: Array<{ symbol: string; meaning: string }>;
   rememberHook: string;
+  checkQuestion?: string;
 }
 
 export interface MemoryHook {

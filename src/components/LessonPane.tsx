@@ -95,6 +95,9 @@ export function LessonPane({
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showExamTip, setShowExamTip] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+  const [showSyllabus, setShowSyllabus] = useState(false);
+  const [understoodSteps, setUnderstoodSteps] = useState<Record<number, boolean>>({});
+  const [needClarify, setNeedClarify] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [selectedPredict, setSelectedPredict] = useState<number | null>(null);
@@ -136,6 +139,7 @@ export function LessonPane({
   const handleSelectConcept = (nextIdx: number) => {
     setConceptIdx(nextIdx);
     setSelectedSymbol(null);
+    setNeedClarify(false);
     if (nextIdx >= lesson.conceptSteps.length - 1) {
       onConceptViewed();
     }
@@ -317,6 +321,82 @@ export function LessonPane({
           )}
         </div>
 
+        {/* Exhaustive Chapter Syllabus Outline (Granular Topic + Subtopic Roadmap) */}
+        <div
+          className={`rounded-xl border px-3 py-2 text-xs ${
+            isDark ? 'border-slate-800 bg-slate-950/60' : 'border-[#1B2028]/12 bg-[#FFFBF7]'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setShowSyllabus((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 text-left font-bold"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <NotebookPen className="h-3.5 w-3.5 text-[#F46B45]" />
+              Exhaustive Syllabus Outline ({lesson.conceptSteps.length} Topics)
+            </span>
+            {showSyllabus ? (
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 opacity-70" />
+            )}
+          </button>
+          {showSyllabus && (
+            <div className="mt-2 space-y-1.5 border-t border-[#1B2028]/10 pt-2">
+              {lesson.conceptSteps.map((s, idx) => {
+                const isCurrent = tab === 'learn' && idx === conceptIdx;
+                const isUnderstood = Boolean(understoodSteps[idx]);
+                return (
+                  <button
+                    key={s.title}
+                    type="button"
+                    onClick={() => {
+                      setTab('learn');
+                      handleSelectConcept(idx);
+                      setShowSyllabus(false);
+                    }}
+                    className={`w-full rounded-xl border px-3 py-2 text-left transition-colors ${
+                      isCurrent
+                        ? isDark
+                          ? 'border-sky-400 bg-sky-950/50 text-sky-100'
+                          : 'border-[#00A3B8] bg-[#E6F8FA] text-[#1B2028]'
+                        : isDark
+                          ? 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
+                          : 'border-[#1B2028]/10 bg-white hover:border-[#00A3B8]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">
+                        {s.title}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-[#00A3B8]">
+                        {isUnderstood ? '✓ Done' : isCurrent ? 'Current' : 'Open →'}
+                      </span>
+                    </div>
+                    {s.subtopics && s.subtopics.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {s.subtopics.map((sub) => (
+                          <span
+                            key={sub}
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                              isDark
+                                ? 'bg-slate-800 text-slate-300'
+                                : 'bg-[#1B2028]/[0.05] text-[#1B2028]/80'
+                            }`}
+                          >
+                            {sub}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         {/* TAB 1: LEARN */}
         {tab === 'learn' && step && (
           <div className="space-y-4">
@@ -482,6 +562,45 @@ export function LessonPane({
                 })}
               </div>
 
+              {step.examples && step.examples.length > 0 && (
+                <div className="mt-3.5 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider opacity-65">
+                    <span>Diverse Concrete Examples ({step.examples.length})</span>
+                    <span>Normal · Edge · Real Scenario</span>
+                  </div>
+                  {step.examples.map((ex, idx) => (
+                    <div
+                      key={ex.label}
+                      className={`rounded-xl border p-3 text-xs ${
+                        isDark
+                          ? 'border-slate-800 bg-slate-900/80 text-slate-200'
+                          : 'border-[#1B2028]/12 bg-white text-[#1B2028]'
+                      }`}
+                    >
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="font-extrabold text-[#F46B45]">
+                          {idx + 1}. {ex.label}
+                        </span>
+                        <span className="rounded-md bg-[#00A3B8]/12 px-2 py-0.5 font-mono text-[10px] font-bold text-[#00A3B8]">
+                          Output: {ex.expectedOutput}
+                        </span>
+                      </div>
+                      <pre
+                        className={`overflow-x-auto rounded-lg px-2.5 py-2 font-mono text-[11px] leading-relaxed ${
+                          isDark ? 'bg-slate-950 text-sky-200' : 'bg-[#FFFBF7] text-[#1B2028]'
+                        }`}
+                      >
+                        {ex.code}
+                      </pre>
+                      <p className="mt-1.5 leading-relaxed opacity-85">
+                        <strong className="text-[#00A3B8]">Why &amp; How: </strong>
+                        <RichText text={ex.whyItWorks} isDark={isDark} enableGlossary={false} />
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <div
                 className={`mt-3.5 flex items-start gap-2 rounded-xl p-3 text-xs font-semibold leading-relaxed ${
                   isDark
@@ -553,36 +672,93 @@ export function LessonPane({
                 </div>
               )}
 
-              <div className="mt-4 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  disabled={conceptIdx === 0}
-                  onClick={() => handleSelectConcept(Math.max(0, conceptIdx - 1))}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#1B2028]/20 px-3 py-1.5 text-xs font-bold disabled:opacity-35 hover:border-[#1B2028]"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Previous
-                </button>
-
-                {conceptIdx < lesson.conceptSteps.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => handleSelectConcept(conceptIdx + 1)}
-                    className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-3.5 py-1.5 text-xs font-bold text-white"
+              {/* Paced Check for Understanding Gate */}
+              <div
+                className={`mt-3.5 rounded-xl border-2 p-3 text-xs ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-900/90 text-slate-100'
+                    : 'border-[#1B2028]/15 bg-[#FFFBF7] text-[#1B2028]'
+                }`}
+              >
+                <div className="font-extrabold text-[#00A3B8]">
+                  Check for Understanding · Topic {conceptIdx + 1} of {lesson.conceptSteps.length}
+                </div>
+                <p className="mt-1 leading-relaxed opacity-90">
+                  <RichText
+                    text={
+                      step.checkQuestion ??
+                      'Do you need any clarification on this topic, or are you ready to move to the next one?'
+                    }
+                    isDark={isDark}
+                    enableGlossary={false}
+                  />
+                </p>
+                {needClarify && (
+                  <div
+                    className={`mt-2 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
+                      isDark
+                        ? 'border-amber-700/40 bg-amber-950/30 text-amber-100'
+                        : 'border-[#F46B45]/30 bg-[#FFF3EE] text-[#1B2028]'
+                    }`}
                   >
-                    Next Concept <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onConceptViewed();
-                      setTab('memory');
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white"
-                  >
-                    See Memory Trace →
-                  </button>
+                    <strong className="text-[#F46B45]">Quick Simplification: </strong>
+                    <RichText text={step.rememberHook} isDark={isDark} enableGlossary={false} />
+                    <span className="mt-1 block opacity-80">
+                      Tip: Tap the interactive lines in the code stepper above, try the 3 concrete examples inside the Playground, or ask the AI Tutor in the bottom-right editor!
+                    </span>
+                  </div>
                 )}
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={conceptIdx === 0}
+                    onClick={() => handleSelectConcept(Math.max(0, conceptIdx - 1))}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#1B2028]/20 px-3 py-1.5 text-xs font-bold disabled:opacity-35 hover:border-[#1B2028]"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                  </button>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNeedClarify((v) => !v)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                        needClarify
+                          ? 'border-[#F46B45] bg-[#FFE8E0] text-[#1B2028]'
+                          : isDark
+                            ? 'border-slate-700 bg-slate-950 text-slate-300'
+                            : 'border-[#1B2028]/20 bg-white text-[#1B2028]'
+                      }`}
+                    >
+                      {needClarify ? 'Hide Clarification' : 'Need Clarification?'}
+                    </button>
+
+                    {conceptIdx < lesson.conceptSteps.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUnderstoodSteps((prev) => ({ ...prev, [conceptIdx]: true }));
+                          handleSelectConcept(conceptIdx + 1);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-[#00A3B8] px-3.5 py-1.5 text-xs font-bold text-white"
+                      >
+                        I Understand · Next Topic <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUnderstoodSteps((prev) => ({ ...prev, [conceptIdx]: true }));
+                          onConceptViewed();
+                          setTab('memory');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1B2028] bg-[#F46B45] px-3.5 py-1.5 text-xs font-bold text-white"
+                      >
+                        All Topics Clear · Memory Trace →
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
