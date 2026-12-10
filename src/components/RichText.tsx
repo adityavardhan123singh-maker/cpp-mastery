@@ -1,4 +1,5 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { GLOSSARY_TERMS, findGlossaryTerm, type GlossaryEntry } from '../data/glossaryTerms';
 
 interface RichTextProps {
@@ -37,16 +38,50 @@ function GlossaryPill({
   isDark: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; top: number; flipBelow: boolean } | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+
+  const updatePos = () => {
+    const el = btnRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const tooltipW = 240;
+    const margin = 12;
+    const left = Math.max(
+      margin,
+      Math.min(window.innerWidth - tooltipW - margin, rect.left + rect.width / 2 - tooltipW / 2)
+    );
+    const flipBelow = rect.top < 140;
+    const top = flipBelow ? rect.bottom + 8 : rect.top - 8;
+    setCoords({ left, top, flipBelow });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePos();
+    const close = () => setOpen(false);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
 
   return (
     <span className="relative inline-block">
       <button
+        ref={btnRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          if (!open) updatePos();
           setOpen((v) => !v);
         }}
-        onMouseEnter={() => setOpen(true)}
+        onMouseEnter={() => {
+          updatePos();
+          setOpen(true);
+        }}
         onMouseLeave={() => setOpen(false)}
         className={`cursor-help border-b border-dotted font-semibold transition-colors ${
           isDark
@@ -56,21 +91,32 @@ function GlossaryPill({
       >
         {label}
       </button>
-      {open && (
-        <span
-          role="tooltip"
-          className={`absolute bottom-full left-1/2 z-40 mb-1.5 w-60 -translate-x-1/2 rounded-xl border-2 px-2.5 py-2 text-left text-[11px] font-medium leading-snug shadow-lg ${
-            isDark
-              ? 'border-slate-700 bg-slate-900 text-slate-100'
-              : 'border-[#1B2028] bg-white text-[#1B2028]'
-          }`}
-        >
-          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#00A3B8]">
-            {entry.term}
-          </span>
-          {entry.short}
-        </span>
-      )}
+      {open &&
+        coords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <span
+            role="tooltip"
+            style={{
+              position: 'fixed',
+              left: `${coords.left}px`,
+              top: `${coords.top}px`,
+              transform: coords.flipBelow ? 'none' : 'translateY(-100%)',
+              width: '240px',
+            }}
+            className={`pointer-events-none z-[9999] rounded-xl border-2 px-3 py-2 text-left text-[11px] font-medium leading-snug shadow-xl ${
+              isDark
+                ? 'border-slate-700 bg-slate-900 text-slate-100'
+                : 'border-[#1B2028] bg-white text-[#1B2028]'
+            }`}
+          >
+            <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#00A3B8]">
+              {entry.term}
+            </span>
+            {entry.short}
+          </span>,
+          document.body
+        )}
     </span>
   );
 }
