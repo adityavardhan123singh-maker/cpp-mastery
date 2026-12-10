@@ -1,4 +1,4 @@
-import{E as m}from"./index-CJMXJpul.js";import{g as l}from"./data-viva-VzDCUMXp.js";function t(r){return r.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function c(r,i){var p;const d=((p=m[0])==null?void 0:p.chapterMappings)??{};return`<!doctype html>
+import{E as m}from"./index-DEslSbt3.js";import{g as l}from"./data-viva-VzDCUMXp.js";function t(r){return r.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function c(r,i){var p;const d=((p=m[0])==null?void 0:p.chapterMappings)??{};return`<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
