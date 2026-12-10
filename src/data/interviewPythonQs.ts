@@ -392,4 +392,55 @@ export const INTERVIEW_PYTHON_QA: Record<string, InterviewQA[]> = {
       answer: 'Random Forest trains deep bootstrapped trees + random feature subsets in **parallel**, averaging them to slash **Variance**; Gradient Boosting trains shallow trees **sequentially**, fitting each tree to residual errors to slash **Bias**.',
     },
   ],
+  'ch-52': [
+    {
+      tag: 'Tech Interview',
+      question: 'Why must custom decorators always use **`@functools.wraps(fn)`**, and how is a parameterized decorator like `@retry(3)` structured?',
+      answer: 'Without `@wraps(fn)`, decorating overwrites `__name__`, `__doc__`, and signature inspection with `wrapper`. A parameterized decorator uses **3 nested functions**: `retry(k)` returns `decorator(fn)` which returns `@wraps(fn) wrapper(*args, **kwargs)`.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Differentiate an **Iterable** vs an **Iterator** (`__iter__` vs `__next__`).',
+      answer: 'An **Iterable** implements `__iter__()` returning a fresh iterator (`list`, `dict`). An **Iterator** implements BOTH `__iter__()` (returning `self`) AND `__next__()` (returning next item or raising `StopIteration`).',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'In a class Context Manager, what happens when `__exit__(self, exc_type, exc_val, tb)` returns `True` vs `False`?',
+      answer: 'Returning **`True`** tells Python to suppress/swallow the raised exception so execution continues right after the `with` block; returning `False` (or `None`) runs cleanup and lets the exception propagate normally.',
+    },
+  ],
+  'ch-53': [
+    {
+      tag: 'Tech Interview',
+      question: 'How does **`__slots__`** save memory in Python, and what happens if you set an undeclared attribute on a slotted instance?',
+      answer: 'Standard objects allocate a dynamic hash-table `__dict__` per instance (~100+ extra bytes). Declaring `__slots__ = ("x", "y")` stores fields in a compact fixed array, removing `__dict__` and raising `AttributeError` on unknown attribute assignments.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Contrast **`typing.Protocol`** vs `abc.ABC`, and why `@dataclass` bans `items: list = []`.',
+      answer: '`ABC` requires explicit inheritance (**nominal** subtyping); `Protocol` gives static **structural duck typing** — any class matching the method signatures satisfies `mypy` without inheriting. `@dataclass` requires `field(default_factory=list)` so instances never accidentally share one list.',
+    },
+    {
+      tag: 'Placement OA',
+      question: 'What is the silent capture trap in Python 3.10+ **`match`/`case`**?',
+      answer: 'Writing `case STATUS_OK:` (a bare identifier without a dot) does NOT compare against variable `STATUS_OK` — it creates a wildcard variable binding ANY input! Use Enum dotted names (`case Status.OK:`) or `if` guards.',
+    },
+  ],
+  'ch-54': [
+    {
+      tag: 'Tech Interview',
+      question: 'Compare **`asyncio`**, **`threading`**, and **`multiprocessing`** in CPython.',
+      answer: '**`asyncio`** handles massive high-concurrency I/O cleanly on **one single thread** via cooperative `await` yields (zero thread overhead). **`threading`** runs blocking I/O libraries cleanly across OS threads (sharing GIL). **`multiprocessing`** spawns separate processes with independent GILs for true multi-core CPU work.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'Explain Python **Descriptors (`__get__`, `__set__`)** and **Metaclasses (`type`)**.',
+      answer: 'A **Descriptor** placed on a class intercepts attribute lookup/assignment across instances (storing per-instance data in `inst.__dict__` — powering `@property`, ORM fields, and bound methods). A **Metaclass** (`class Meta(type)`) subclasses `type` to customize class creation itself via `__new__`.',
+    },
+    {
+      tag: 'Tech Interview',
+      question: 'How does CPython garbage collection combine **Reference Counting** and cyclic **`gc`**?',
+      answer: 'Primary **Reference Counting** frees objects immediately when `refcount == 0`. However, two objects referencing each other (`a.next = b; b.next = a`) keep `refcount >= 1` forever, so CPython runs a **generational cyclic Garbage Collector (`gc`)** to reclaim unreachable cycles.',
+    },
+  ],
 };

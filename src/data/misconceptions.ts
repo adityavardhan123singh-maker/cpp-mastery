@@ -267,6 +267,21 @@ export const MYTH_CHECKS: Record<string, MythCheck> = {
     isTrue: false,
     why: 'MYTH! `K == N` trivially gives `Inertia == 0` with zero grouping power — use the **Elbow Method** or Silhouette Score instead!',
   },
+  'ch-52': {
+    claim: 'Inside `@contextmanager`, writing `setup(); yield resource; cleanup()` without `try/finally` guarantees `cleanup()` still runs if an exception occurs in the `with` block.',
+    isTrue: false,
+    why: 'MYTH! If caller code throws inside the `with` body, Python propagates the exception at `yield` and SKIPS lines after `yield` unless wrapped in `try: yield ... finally: cleanup()`!',
+  },
+  'ch-53': {
+    claim: 'In Python 3.10+ `match val:`, writing `case MY_CONST:` compares `val == MY_CONST`.',
+    isTrue: false,
+    why: 'MYTH! Bare names in `case` act as wildcard capture variables matching EVERY value! Use dotted names (`case Enum.CONST:`) instead.',
+  },
+  'ch-54': {
+    claim: 'Reference Counting alone frees circular reference cycles (`a.ref = b; b.ref = a`) automatically as soon as you `del a, b`.',
+    isTrue: false,
+    why: 'MYTH! Mutual references keep `refcount == 1` forever — CPython relies on its **generational cyclic Garbage Collector (`gc`)** to break cycles.',
+  },
 };
 
 export function getMythCheck(chapterId: string): MythCheck | undefined {

@@ -79,6 +79,12 @@ export const SYLLABUS_TRACKS: SyllabusTrack[] = [
     subtitle: 'Data Leakage, Linear/Logistic Regression, Confusion Matrix/F1, L1/L2 Regularization, K-Means, PCA & Ensembles',
     miniProject: 'Precision/Recall/F1 Scorer & Vectorized K-Means Engine',
   },
+  {
+    id: 14,
+    title: 'Track 14 · Python Mastery: Decorators, Async & Internals',
+    subtitle: '@wraps 3-layer decorators, Iterators & __exit__, dataclasses/__slots__/typing/match, asyncio, Descriptors & Metaclasses',
+    miniProject: 'Decorator + Context Guard, Dataclass Router & Descriptor/Metaclass Registry',
+  },
 ];
 
 export const SYLLABUS_CHAPTERS: SyllabusChapterNode[] = [
@@ -146,4 +152,8 @@ export const SYLLABUS_CHAPTERS: SyllabusChapterNode[] = [
 
   { id: 'ch-50', chapterNumber: 22, trackId: 13, language: 'python', title: 'Supervised Learning: Regression, Overfitting & Evaluation Metrics', summary: 'Train/Test split, Data Leakage, Bias-Variance, Gradient Descent, Sigmoid & Precision/Recall/F1', availableInMvp: true, prerequisites: ['ch-41', 'ch-43'] },
   { id: 'ch-51', chapterNumber: 23, trackId: 13, language: 'python', title: 'Unsupervised Learning, Regularization, Cross-Validation & Ensembles', summary: 'k-Fold CV, L1/L2 Regularization, K-Means Clustering (Inertia), PCA & Random Forest vs Boosting', availableInMvp: true, prerequisites: ['ch-50'] },
+
+  { id: 'ch-52', chapterNumber: 24, trackId: 14, language: 'python', title: 'Python Mastery: Decorators (@wraps), Iterators & Context Managers', summary: '3-layer decorators, functools.wraps, __iter__/__next__, yield from & __enter__/__exit__', availableInMvp: true, prerequisites: ['ch-34'] },
+  { id: 'ch-53', chapterNumber: 25, trackId: 14, language: 'python', title: 'Modern Python: dataclasses, __slots__, typing/Protocol, := & match/case', summary: 'field(default_factory), frozen=True, __slots__ memory win, Protocol duck typing & structural match', availableInMvp: true, prerequisites: ['ch-33', 'ch-52'] },
+  { id: 'ch-54', chapterNumber: 26, trackId: 14, language: 'python', title: 'Python Internals: asyncio, Descriptors, Metaclasses, Memory & Mocking', summary: 'Async event loop, __get__/__set__, type metaclasses, refcount + gc, dis bytecode & unittest.mock', availableInMvp: true, prerequisites: ['ch-53'] },
 ];

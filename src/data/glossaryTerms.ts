@@ -47,6 +47,11 @@ export const GLOSSARY_TERMS: GlossaryEntry[] = [
   { term: 'Gradient Descent', short: 'Iterative optimization nudging weights downhill opposite the loss gradient (w -= lr * grad).' },
   { term: 'Precision', short: 'Out of every positive alert raised by a classifier, the fraction that are truly positive: TP / (TP + FP).' },
   { term: 'Recall', short: 'Out of all actual positive cases in data, the fraction caught by the model: TP / (TP + FN).' },
+  { term: 'Decorator', short: 'A higher-order function wrapping another function/class via @syntax without modifying its source code.' },
+  { term: 'Descriptor', short: 'An attribute object defining __get__/__set__ that customizes dot access across instances (powers @property).' },
+  { term: 'Metaclass', short: 'A class whose instances are classes themselves (subclassing type to intercept class construction).' },
+  { term: 'asyncio', short: 'Python single-threaded cooperative concurrency framework running async/await coroutines on an Event Loop.' },
+  { term: 'Dataclass', short: 'Decorator (@dataclass) auto-generating __init__, __repr__, and __eq__ boilerplate cleanly.' },
 ];
 
 const GLOSSARY_LOOKUP = new Map<string, GlossaryEntry>(

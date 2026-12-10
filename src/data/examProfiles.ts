@@ -318,6 +318,24 @@ export const EXAM_PROFILES: ExamProfile[] = [
         unit: 'Module 2 · k-Fold CV, L1/L2 Regularization, K-Means, PCA & Bagging vs Boosting',
         examTip: 'Contrast L1 sparse feature selection vs L2 shrinkage, trace K-Means Assignment/Update + Elbow Inertia, and Bagging (variance) vs Boosting (bias).',
       },
+      'ch-52': {
+        courseCode: 'PY-MAST',
+        courseName: 'Python Mastery & Internals',
+        unit: 'Module 1 · Custom @wraps Decorators, Iterators & __enter__/__exit__ Managers',
+        examTip: 'Always attach @functools.wraps(fn), raise StopIteration in __next__, wrap @contextmanager yields in try/finally, and return True from __exit__ only to suppress errors.',
+      },
+      'ch-53': {
+        courseCode: 'PY-MAST',
+        courseName: 'Python Mastery & Internals',
+        unit: 'Module 2 · @dataclass, __slots__, typing.Protocol, Walrus := & match/case',
+        examTip: 'Use field(default_factory=list), know __slots__ strips __dict__, prefer Protocol for structural duck typing, and avoid bare capture names in match/case.',
+      },
+      'ch-54': {
+        courseCode: 'PY-MAST',
+        courseName: 'Python Mastery & Internals',
+        unit: 'Module 3 · asyncio, Descriptors (__get__/__set__), Metaclasses, gc & Mock',
+        examTip: 'Pick asyncio vs threading vs multiprocessing correctly, store Descriptor values in instance.__dict__, explain type metaclass, and know refcount vs cyclic gc.',
+      },
     },
   },
 ];

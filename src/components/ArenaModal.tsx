@@ -49,6 +49,7 @@ const SUBJECT_FILTERS = [
   { id: 'PY-DS', label: 'DS & Web' },
   { id: 'DBMS', label: 'SQL & DBMS' },
   { id: 'ML', label: 'Machine Learning' },
+  { id: 'PY-MAST', label: 'Python Mastery' },
 ];
 
 interface MockQuestionItem {

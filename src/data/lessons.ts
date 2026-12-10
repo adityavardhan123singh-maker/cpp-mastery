@@ -13,6 +13,7 @@ import { OS_TRACK10_LESSONS } from './lessons/osTrack10';
 import { DATA_SCIENCE_TRACK11_LESSONS } from './lessons/dataScienceTrack11';
 import { DBMS_TRACK12_LESSONS } from './lessons/dbmsTrack12';
 import { ML_TRACK13_LESSONS } from './lessons/mlTrack13';
+import { PYTHON_MASTERY_TRACK14_LESSONS } from './lessons/pythonMasteryTrack14';
 
 export const PHASE1_LESSONS: LessonData[] = [
   ...TRACK0_STARTER_LESSONS,
@@ -29,4 +30,5 @@ export const PHASE1_LESSONS: LessonData[] = [
   ...DATA_SCIENCE_TRACK11_LESSONS,
   ...DBMS_TRACK12_LESSONS,
   ...ML_TRACK13_LESSONS,
+  ...PYTHON_MASTERY_TRACK14_LESSONS,
 ];

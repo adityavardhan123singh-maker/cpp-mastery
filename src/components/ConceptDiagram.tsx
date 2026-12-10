@@ -37,12 +37,12 @@ function resolveDiagram(chapterId: string, conceptIndex: number): DiagramKind {
   if (chapterId === 'ch-16' || chapterId === 'ch-17') return 'linked-queue';
   if (chapterId === 'ch-18' || chapterId === 'ch-19') return 'bst-graph';
   if (['ch-20', 'ch-21', 'ch-22', 'ch-23'].includes(chapterId)) return 'daa-dp';
-  if (['ch-24', 'ch-25', 'ch-28', 'ch-32'].includes(chapterId)) return 'python-sticky';
+  if (['ch-24', 'ch-25', 'ch-28', 'ch-32', 'ch-52', 'ch-53'].includes(chapterId)) return 'python-sticky';
   if (chapterId === 'ch-26' || chapterId === 'ch-27') return 'numpy-pandas';
   if (chapterId === 'ch-29') return 'sockets-lock';
   if (chapterId === 'ch-30') return 'dfa-sympy';
   if (chapterId === 'ch-31' || chapterId === 'ch-34') return 'tkinter-events';
-  if (chapterId === 'ch-33') return 'oop-diamond';
+  if (chapterId === 'ch-33' || chapterId === 'ch-54') return 'oop-diamond';
   if (chapterId === 'ch-36' || chapterId === 'ch-37') return 'os-sync-banker';
   if (chapterId === 'ch-38' || chapterId === 'ch-39' || chapterId === 'ch-40') return 'os-sched-disk';
   if (['ch-41', 'ch-42', 'ch-43', 'ch-44', 'ch-50', 'ch-51'].includes(chapterId)) return 'ds-ml';

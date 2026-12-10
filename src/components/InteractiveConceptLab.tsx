@@ -25,7 +25,7 @@ function resolveToy(chapterId: string): ToyKind {
   if (['ch-05', 'ch-06', 'ch-07', 'ch-08', 'ch-09', 'ch-10', 'ch-11', 'ch-12', 'ch-13', 'ch-14', 'ch-15'].includes(chapterId)) return 'pointer';
   if (['ch-16', 'ch-17', 'ch-18', 'ch-19', 'ch-20', 'ch-21', 'ch-22', 'ch-23'].includes(chapterId)) return 'big-o';
   if (chapterId === 'ch-24' || chapterId === 'ch-42') return 'python-basics';
-  if (['ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35', 'ch-41', 'ch-43', 'ch-44'].includes(chapterId)) return 'python-slice';
+  if (['ch-25', 'ch-26', 'ch-27', 'ch-28', 'ch-29', 'ch-30', 'ch-31', 'ch-32', 'ch-33', 'ch-34', 'ch-35', 'ch-41', 'ch-43', 'ch-44', 'ch-52', 'ch-53', 'ch-54'].includes(chapterId)) return 'python-slice';
   if (chapterId === 'ch-36') return 'fork-tree';
   if (chapterId === 'ch-37') return 'banker-need';
   if (chapterId === 'ch-38') return 'rr-sched';
