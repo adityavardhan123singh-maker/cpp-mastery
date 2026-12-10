@@ -552,7 +552,7 @@ export function LessonPane({
                       }`}
                     >
                       <code className="shrink-0 font-mono font-bold text-[#00A3B8]">
-                        {item.symbol}
+                        {item.symbol.replace(/`/g, '')}
                       </code>
                       <span className="leading-relaxed opacity-90">
                         <RichText text={item.meaning} isDark={isDark} />

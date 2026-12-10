@@ -19,10 +19,11 @@ export const PYTHON_APP_TRACK8_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. Pure Functions, Immutability & Referential Transparency',
+        subtopics: ['Declarative vs Imperative Style', 'Zero Side Effects Rule', 'Immutable Data Copies vs In-Place Mutation', 'Referential Transparency', 'FP vs Procedural vs OOP Trade-offs'],
         analogy:
-          'A pure function is like a sealed vending machine: press `B2` with `$2`, get the same snack without secretly changing the bank balance outside.',
+          'A pure function is like a sealed vending machine: press `B2` with 2 coins, get the same snack every single time without secretly altering the bank balance outside.',
         explanation:
-          'Functional programming focuses on *what* to compute using expressions rather than statements mutating shared state. A pure function depends strictly on its arguments (no `global` writes, no I/O, no `random`). Because **pure function + immutable data = referential transparency**, `add(3, 5)` can always be replaced directly by `8` without changing program behavior.',
+          'Functional Programming (FP) focuses on *what* to compute via expressions rather than step-by-step statements mutating shared state. A **Pure Function** obeys two strict rules: given identical inputs it ALWAYS returns the identical output, and it causes **zero observable side effects** (no modifying global variables, no mutating input lists, no `random()`, no file or network I/O). Because **pure function + immutable data = Referential Transparency**, any call like `add(3, 5)` can safely be replaced directly by its result `8` anywhere in the program! Instead of mutating a caller\'s list with `.append()`, pure Python builds and returns a fresh list or tuple, preventing hidden bugs across modules.',
         snippet: `def multiply_2_pure(numbers):
     new_numbers = []              # Builds new list instead of mutating input
     for n in numbers:
@@ -35,19 +36,62 @@ def impure_sum(b):                # Impure! Reads external global A
 
 orig = [1, 3, 5, 10]
 changed = multiply_2_pure(orig)   # orig stays [1, 3, 5, 10]`,
+        examples: [
+          {
+            label: 'Normal Case: Pure List Transform Preserving Original Input',
+            code: `def add_bonus(scores, bonus):
+    return [s + bonus for s in scores]
+
+raw = [70, 80, 90]
+boosted = add_bonus(raw, 5)
+print("raw:", raw, "| boosted:", boosted)`,
+            expectedOutput: 'raw: [70, 80, 90] | boosted: [75, 85, 95]',
+            whyItWorks: '`add_bonus` creates a new list instead of mutating `scores` in place, so `raw` stays untouched and repeated calls always give the same result.',
+          },
+          {
+            label: 'Edge/Trap Case: Hidden Impurity (Mutating Input vs Returning Fresh Tuple)',
+            code: `def impure_push(lst, item):
+    lst.append(item)
+    return lst
+
+def pure_push(tup, item):
+    return tup + (item,)
+
+a = [1, 2]
+b = impure_push(a, 3)
+t1 = (1, 2)
+t2 = pure_push(t1, 3)
+print("impure a:", a, "| pure t1:", t1, "t2:", t2)`,
+            expectedOutput: 'impure a: [1, 2, 3] | pure t1: (1, 2) t2: (1, 2, 3)',
+            whyItWorks: '`impure_push` silently changed caller variable `a`, whereas `pure_push` used an immutable tuple and left `t1` intact.',
+          },
+          {
+            label: 'Real Mini-Scenario: Referential Transparency in Discount Pricing',
+            code: `def apply_discount(price, pct):
+    return round(price * (1 - pct / 100), 2)
+
+p1 = apply_discount(200, 10) + apply_discount(200, 10)
+p2 = 180.0 + 180.0
+print(p1 == p2, p1)`,
+            expectedOutput: 'True 360.0',
+            whyItWorks: 'Because `apply_discount` has no side effects and reads only its parameters, substituting `180.0` for each call produces identical program behavior.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Pure function', meaning: 'Deterministic output + zero observable side effects' },
-          { symbol: 'Referential Transparency', meaning: 'Call can be swapped with its returned value safely' },
+          { symbol: 'Referential Transparency', meaning: 'Function call can be swapped with its returned value safely' },
           { symbol: 'FP vs Procedural/OOP', meaning: 'FP uses immutable data + expressions; OOP mutates state via methods' },
         ],
-        rememberHook: 'Pure + Immutable = Referentially Transparent. Reading files, random(), or `global` makes a function impure!',
+        rememberHook: 'Pure + Immutable = Referentially Transparent. Reading files, `random()`, or `global` makes a function impure!',
+        checkQuestion: 'What two conditions make a function pure, and what does Referential Transparency let you do safely? Ready for Topic 2?',
       },
       {
         title: '2. First-Class Functions, Recursion, Closures & Lazy Evaluation',
+        subtopics: ['First-Class Functions (Assign, Pass, Return)', 'Tail/Head Recursion Replacing Loops', 'Lexical Closures & Captured State', 'Non-Strict Short-Circuit Evaluation (and, or, if-else)', 'Preventing Early Evaluation Traps'],
         analogy:
           'A closure is a backpack worn by an inner function — even after the outer factory finishes, the inner function still carries those enclosing variables inside.',
         explanation:
-          'Python functions are First-Class objects: assign `greet = say_hello`, pass `len` to `map`, or return an inner function (`Closure`) that remembers enclosing variables (`counter(start, step)` or `twice` -> `square`). In pure FP, loops are replaced with recursion (`sum_list(lst)`). Python logical operators `and`, `or`, and ternary `if-else` are **Non-Strict (lazy / short-circuit)**: `0 and print("right")` never evaluates the right side!',
+          'In Python, functions are **First-Class objects**: you can assign `greet = say_hello` (without `()`), pass `len` as an argument, store functions in lists, or return an inner function from an outer factory. When an inner function remembers variables from its finished outer function, that bundle is a **Closure** (like `counter(start, step)` or `twice(square)`). In pure functional style, loops are replaced by **Recursion** (a base case plus a smaller self-call). Furthermore, Python\'s `and`, `or`, and ternary `a if cond else b` use **Non-Strict (lazy / short-circuit) evaluation**: `0 and print("right")` stops at `0` and never evaluates the right operand!',
         snippet: `def counter(start=0, step=1):
     x = [start]                   # Mutable cell captured in closure
     def _inc():
@@ -64,19 +108,56 @@ def sum_list(lst):                # Recursion replaces loops
 
 # Short-circuit (non-strict) evaluation:
 0 and print("never runs")`,
+        examples: [
+          {
+            label: 'Normal Case: First-Class Function Pipeline & Closure Factory',
+            code: `def make_multiplier(k):
+    def mult(x):
+        return x * k
+    return mult
+
+double = make_multiplier(2)
+triple = make_multiplier(3)
+print(double(7), triple(7))`,
+            expectedOutput: '14 21',
+            whyItWorks: 'Even after `make_multiplier` returns, `double` and `triple` keep their own captured `k` values (`2` and `3`) inside closure cells.',
+          },
+          {
+            label: 'Edge/Trap Case: Short-Circuit Lazy Guard Avoiding ZeroDivisionError',
+            code: `for denom in [0, 4]:
+    ok = denom != 0 and (100 / denom) > 10
+    print(denom, "->", ok)`,
+            expectedOutput: '0 -> False\n4 -> True',
+            whyItWorks: 'Because `and` is non-strict, when `denom == 0` makes the left side `False`, Python skips evaluating `100 / 0` completely — zero crash!',
+          },
+          {
+            label: 'Real Mini-Scenario: Pure Recursive List Sum & Function Dispatch Table',
+            code: `def sum_rec(nums):
+    if not nums:
+        return 0
+    return nums[0] + sum_rec(nums[1:])
+
+ops = {"add1": lambda x: x + 1, "sq": lambda x: x * x}
+print(sum_rec([2, 4, 6]), ops["sq"](sum_rec([1, 2])))`,
+            expectedOutput: '12 9',
+            whyItWorks: '`sum_rec` handles the empty base case `[] -> 0` recursively without loops, and `ops` stores first-class callables in a dictionary.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Closure', meaning: 'Inner function remembering enclosing scope bindings' },
-          { symbol: 'Non-strict / Lazy', meaning: 'Arguments/branches only evaluated when actually needed (`and`, `or`)' },
+          { symbol: 'Closure', meaning: 'Inner function remembering enclosing scope bindings after outer returns' },
+          { symbol: 'Non-strict / Lazy', meaning: 'Operands/branches evaluated only when needed (`and`, `or`, ternary)' },
           { symbol: 'sum_list(lst[1:])', meaning: 'Head + tail recursion replacing imperative iteration' },
         ],
         rememberHook: 'Closures remember enclosing scope; `0 and expr` skips `expr` (non-strict evaluation)!',
+        checkQuestion: 'How does a closure retain `k` after `make_multiplier(k)` returns, and why doesn\'t `0 and (1/0)` raise `ZeroDivisionError`? Ready for Topic 3?',
       },
       {
         title: '3. Lambda, map(), filter(), reduce(), partial() & Comprehensions',
+        subtopics: ['Single-Expression lambda Rules', 'Lazy map() & Multi-Iterable Mapping', 'Predicate filter()', 'functools.reduce() & Empty Initializer', 'functools.partial() Argument Freezing', 'Pythonic List Comprehensions'],
         analogy:
           'Think of `filter` as the bouncer picking valid items, `map` as the painter transforming each item, and `reduce` as the compressor folding everything into one value.',
         explanation:
-          'Anonymous `lambda arguments: expression` functions hold only a single expression (no multi-line statements). Built-in Higher-Order tools: `map(fn, iter1, iter2)` applies `fn` element-wise (returning a lazy iterator in Python 3 — wrap in `list(...)`), `filter(pred, iter)` keeps elements where `pred(x)` is `True`, `functools.reduce(fn, iter, init)` folds pairs left-to-right, and `functools.partial(fn, fixed_args)` freezes leading parameters. Pythonic **List Comprehensions** `[x*x for x in seq if x >= 3]` express `map + filter` cleanly.',
+          'Anonymous `lambda args: expr` functions evaluate a single expression cleanly inline (no `return` keyword or multi-line statements allowed!). Built-in Higher-Order tools compose data pipelines without mutations: **`map(fn, iter1, ...)`** transforms items element-wise, **`filter(pred, iter)`** keeps items where `pred(x)` is `True`, **`functools.reduce(fn, iter, init)`** folds pairs left-to-right into a single summary value, and **`functools.partial(fn, fixed_args)`** pre-fills leading arguments into a simpler callable. Remember a huge Python 3 rule: `map` and `filter` return **lazy iterators** (not lists!), so wrap them in `list(...)` when printing or indexing — or pass them straight into `reduce(...)`. Always pass a third initializer argument to `reduce(..., 0)` so empty sequences don\'t crash with `TypeError`!',
         snippet: `from functools import reduce, partial
 
 nums = [1, 2, 3, 4]
@@ -90,20 +171,59 @@ def s_total(a, b, c):
 
 fixed = partial(s_total, 5, 15)   # Fixes a=5, b=15; only c remains
 print([fixed(c) for c in [13, 10]]) # [88, 65]`,
-        symbolBreakdown: [
-          { symbol: 'map(fn, a, b)', meaning: 'Applies fn pairwise across one or more iterables (lazy iterator)' },
-          { symbol: 'filter(pred, it)', meaning: 'Keeps elements where predicate returns True (1 iterable only)' },
-          { symbol: 'reduce(fn, it, init)', meaning: 'Cumulatively reduces sequence from left to right' },
-          { symbol: 'partial(fn, ...)', meaning: 'Pre-fills arguments and returns a simpler specialized callable' },
+        examples: [
+          {
+            label: 'Normal Case: filter -> map -> reduce Pipeline & Comprehension Equivalent',
+            code: `from functools import reduce
+
+nums = [1, 2, 3, 4]
+pipe = reduce(lambda a, b: a + b, map(lambda x: x * 2, filter(lambda x: x >= 3, nums)), 0)
+comp = sum(x * 2 for x in nums if x >= 3)
+print(pipe, comp)`,
+            expectedOutput: '14 14',
+            whyItWorks: '`filter` keeps `[3, 4]`, `map` doubles to `[6, 8]`, and `reduce` folds with `+` from `0` to `14` — identical to the generator expression `sum(...)`.',
+          },
+          {
+            label: 'Edge/Trap Case: Single-Use Lazy map() Iterator & Empty reduce() Initializer',
+            code: `from functools import reduce
+
+m = map(lambda x: x + 1, [10, 20])
+first_pass = list(m)
+second_pass = list(m)
+safe_empty = reduce(lambda a, b: a + b, [], 0)
+print(first_pass, second_pass, safe_empty)`,
+            expectedOutput: '[11, 21] [] 0',
+            whyItWorks: 'Python 3 `map` objects exhaust after one pass (`second_pass` is `[]`), and providing initializer `0` prevents `reduce(..., [])` from raising `TypeError`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Specializing Tax Calculator with functools.partial()',
+            code: `from functools import partial
+
+def final_price(tax_rate, discount, price):
+    return round(price * (1 - discount) * (1 + tax_rate), 2)
+
+vip_bill = partial(final_price, 0.18, 0.10)
+print(list(map(vip_bill, [100, 250])))`,
+            expectedOutput: '[106.2, 265.5]',
+            whyItWorks: '`partial(final_price, 0.18, 0.10)` freezes `tax_rate` and `discount`, turning a 3-arg function into a 1-arg callable ready for `map()`.',
+          },
         ],
-        rememberHook: 'Python 3 `map` and `filter` return lazy iterators — wrap with `list(...)` or pass directly to `reduce(...)`!',
+        symbolBreakdown: [
+          { symbol: 'map(fn, a, b)', meaning: 'Applies `fn` pairwise across one or more iterables (lazy iterator)' },
+          { symbol: 'filter(pred, it)', meaning: 'Keeps elements where predicate returns `True` (1 iterable only)' },
+          { symbol: 'reduce(fn, it, init)', meaning: 'Cumulatively reduces sequence from left to right starting from `init`' },
+          { symbol: 'partial(fn, ...)', meaning: 'Pre-fills arguments and returns a specialized callable' },
+        ],
+        rememberHook: 'Python 3 `map` and `filter` return lazy iterators — wrap with `list(...)` or pass directly to `reduce(..., init)`!',
+        checkQuestion: 'Why does `list(m)` return `[]` on a second pass over a `map()` object, and why should `reduce` include an initializer? Ready for Topic 4?',
       },
       {
         title: '4. Logic Programming Paradigm: Facts, Rules & Queries (pyDatalog)',
+        subtopics: ['Declarative Logic: Facts, Rules & Queries', 'Prolog vs pyDatalog Syntax (+fact, Head <= Body)', 'Logical Variables & Unification', 'Recursive Inference (Transitive Closure)', 'Cycle Guarding in Pure Python Inference'],
         analogy:
           'SQL queries tables; Logic Programming (`pyDatalog` / Prolog) queries a family tree of Facts and Rules using resolution & inference.',
         explanation:
-          'In Logic Programming, a program is a set of predicates with Syntax, Semantics, and Inference Rules. A Clause is either a **Fact** (axiom assumed true, e.g. `+male("adam")`, `+parent("barney", "adam")`) or a **Rule** (`son(X, Y) <= male(X) & parent(Y, X)` — equivalent to Prolog `:-` with `,` for AND and `;` for OR). **Recursive rules** resolve chains like `indirect_manager(X, Y) <= (manager[X] == Z) & indirect_manager(Z, Y)` or `factorial[N] = N * factorial[N-1]`, answered via **Queries** (`pyDatalog.ask(...)`).',
+          'In **Logic Programming**, you do NOT write step-by-step `for` loops telling the computer *how* to search — instead you declare **Clauses** (a knowledge base of **Facts** and **Rules**) and ask **Queries**! A **Fact** is an unconditional axiom assumed true (in `pyDatalog`, `+male("adam")` and `+parent("barney", "adam")`). A **Rule** defines logical implication using `<=` with `&` for AND (`son(X, Y) <= male(X) & parent(Y, X)` — matching Prolog `:-` with `,`). Capitalized names (`X`, `Y`) act as logic variables solved by **Unification** and **Resolution**. **Recursive rules** let you infer multi-hop chains automatically — like `indirect_manager(X, Y)` tracing who reports to whom, or `factorial[N] = N * factorial[N - 1]`.',
         snippet: `# Conceptual pyDatalog syntax:
 # pyDatalog.create_atoms('parent,male,female,son,X,Y')
 # +male('adam')
@@ -117,12 +237,55 @@ def reaches_managers(emp):
     mgr = direct.get(emp)
     return [] if mgr is None else [mgr] + reaches_managers(mgr)
 print(reaches_managers('Sam'))          # ['Mary', 'John']`,
+        examples: [
+          {
+            label: 'Normal Case: Querying Facts + Rules in Pure Python Knowledge Base',
+            code: `males = {"adam", "barney"}
+parents = {("barney", "adam"), ("john", "mary")}
+
+def is_son(x, y):
+    return x in males and (y, x) in parents
+
+matches = [(x, y) for (y, x) in parents if is_son(x, y)]
+print("son(X, Y) matches:", matches)`,
+            expectedOutput: "son(X, Y) matches: [('adam', 'barney')]",
+            whyItWorks: 'Just like `son(X, Y) <= male(X) & parent(Y, X)`, the query binds `(X, Y)` pairs satisfying both the `males` fact set and `parents` relation.',
+          },
+          {
+            label: 'Edge/Trap Case: Recursive Rule Base Case & Cycle Guard',
+            code: `direct = {"A": "B", "B": "A"}   # Cycle trap!
+def chain(node, seen=None):
+    if seen is None:
+        seen = {node}
+    nxt = direct.get(node)
+    if nxt is None or nxt in seen:
+        return []
+    return [nxt] + chain(nxt, seen | {nxt})
+
+print(chain("A"))`,
+            expectedOutput: "['B']",
+            whyItWorks: 'Without tracking `seen`, cyclic facts `A -> B -> A` would recurse forever; checking `nxt in seen` terminates cleanly.',
+          },
+          {
+            label: 'Real Mini-Scenario: Transitive Ancestor / Manager Resolution',
+            code: `direct = {"Sam": "Mary", "Mary": "John", "John": None}
+def managers(emp):
+    mgr = direct.get(emp)
+    return [] if mgr is None else [mgr] + managers(mgr)
+
+for person in ["Sam", "John"]:
+    print(person, "->", managers(person))`,
+            expectedOutput: "Sam -> ['Mary', 'John']\nJohn -> []",
+            whyItWorks: 'The recursive rule walks `Sam -> Mary -> John` and stops cleanly at the base case `None`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: "+pred('a')", meaning: 'Asserts an axiom Fact into the pyDatalog knowledge base' },
-          { symbol: 'A <= B & C', meaning: 'Rule (implication): A holds if both B AND C hold' },
+          { symbol: "+pred('a')", meaning: 'Asserts an axiom Fact into the `pyDatalog` knowledge base' },
+          { symbol: 'A <= B & C', meaning: 'Rule (implication): `A` holds if both `B` AND `C` hold' },
           { symbol: 'ask(query)', meaning: 'Evaluates goal against facts + rules via resolution inference' },
         ],
         rememberHook: 'Clause = Fact (base axiom) OR Rule (`Head <= Body`). Combine `&` (AND) with recursive rules for transitive queries!',
+        checkQuestion: 'How does a Fact differ from a Rule in Logic Programming, and why do recursive inference rules need a base case or cycle guard? Ready for Memory Trace & Python Lab 5?',
       },
     ],
     memoryHooks: [
@@ -317,10 +480,11 @@ print(reduce(lambda a, b: a + b, [], 0))`,
     conceptSteps: [
       {
         title: '1. Parallel Architectures, Decomposition & 5 Parallel Models',
+        subtopics: ['Explicit vs Implicit Parallelism', 'Shared Memory vs Message Passing', 'Functional vs Domain Decomposition', 'Phase-Parallel & Divide-and-Conquer', 'Pipeline & Process Farm (Master-Slave)', 'Work Pool Dynamic Load Balancing'],
         analogy:
           'Shared Memory is five chefs cooking in one shared kitchen; Message Passing is five separate kitchens texting each other over a network.',
         explanation:
-          'Parallelism can be **Explicit** (`fork/join`, threads, semaphores coded manually) or **Implicit** (declarative languages letting the runtime parallelize safely). Two main decompositions exist: **Functional Decomposition** (split tasks across machines) and **Domain Decomposition** (partition data slices). Unit 4 covers 5 classic models: **Phase-Parallel** (supersteps alternating independent compute + synchronous interaction barrier), **Divide & Conquer**, **Pipeline** (overlapped stream stages `P -> Q -> R`), **Process Farm** (Master-Slave), and **Work Pool** (idle workers fetch jobs from a shared pool until empty — automatic load balancing!).',
+          'Parallelism splits work across multiple execution units either **Explicitly** (`fork`/`join`, threads, locks written manually) or **Implicitly** (declarative runtimes parallelizing safely). Architectures fall into **Shared Memory** (workers share global RAM, requiring synchronization) and **Message Passing** (isolated memories communicating via `send`/`receive`). Problems break down via **Functional Decomposition** (splitting distinct tasks/stages) or **Domain Decomposition** (partitioning data arrays across workers). Five classic parallel models capture most real systems: **Phase-Parallel** (supersteps alternating parallel compute + synchronous barrier), **Divide & Conquer** (recursive split-and-merge), **Pipeline** (overlapped stream stages `P -> Q -> R`), **Process Farm** (Master-Slave assignment), and **Work Pool** (idle workers pull jobs dynamically from a shared pool for automatic load balancing).',
         snippet: `# Process Farm / Work Pool conceptual workflow:
 # 1. Master or pool holds pending tasks [T1, T2, T3, ...]
 # 2. Free worker P fetches next task, computes, optionally adds subtasks
@@ -329,19 +493,57 @@ print(reduce(lambda a, b: a + b, [], 0))`,
 # Phase-Parallel superstep pattern:
 # Superstep 1: [C1, C2, C3 compute in parallel] -> Synchronous Barrier
 # Superstep 2: [C1, C2, C3 compute next step] -> Synchronous Barrier`,
+        examples: [
+          {
+            label: 'Normal Case: Domain Decomposition & Pipeline Stage Simulation',
+            code: `data = [1, 2, 3, 4, 5, 6]
+chunks = [data[:3], data[3:]]          # Domain decomposition
+stage1 = [sum(c) for c in chunks]       # Parallel map per chunk
+final_sum = sum(stage1)                 # Merge / Reduce barrier
+print("Chunks:", chunks, "| Total:", final_sum)`,
+            expectedOutput: 'Chunks: [[1, 2, 3], [4, 5, 6]] | Total: 21',
+            whyItWorks: 'Domain decomposition splits the input list into independent slices so each worker computes a partial sum before the final merge.',
+          },
+          {
+            label: 'Edge/Trap Case: Static Master-Slave Skew vs Dynamic Work Pool Balance',
+            code: `from collections import deque
+
+tasks = deque([50, 5, 5, 5])
+worker_load = {"W1": 0, "W2": 0}
+while tasks:
+    idle = min(worker_load, key=worker_load.get)
+    worker_load[idle] += tasks.popleft()
+print("Balanced loads:", worker_load)`,
+            expectedOutput: "Balanced loads: {'W1': 50, 'W2': 15}",
+            whyItWorks: 'Because `W1` is busy with the heavy `50` task, a Work Pool automatically feeds the remaining small tasks to idle `W2` instead of blocking.',
+          },
+          {
+            label: 'Real Mini-Scenario: Functional Pipeline (Parse -> Square -> Filter)',
+            code: `raw = ["2", "5", "8", "3"]
+parsed = (int(s) for s in raw)          # Stage 1
+squared = (x * x for x in parsed)       # Stage 2
+big = [v for v in squared if v >= 20]   # Stage 3
+print(big)`,
+            expectedOutput: '[25, 64]',
+            whyItWorks: 'Functional decomposition chains three distinct operations where each stage streams items into the next without materializing intermediate lists.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Shared Memory', meaning: 'CPUs share global RAM; requires synchronization against races' },
-          { symbol: 'Message Passing', meaning: 'Isolated node memories; communicate via explicit send/receive' },
+          { symbol: 'Message Passing', meaning: 'Isolated node memories; communicate via explicit `send`/`receive`' },
           { symbol: 'Work Pool', meaning: 'Shared task queue pulling dynamically -> automatic load balancing' },
+          { symbol: 'Domain vs Functional', meaning: 'Split data chunks vs split distinct processing stages' },
         ],
         rememberHook: 'Shared Memory = one RAM + locks; Message Passing = separate RAM + network send/recv; Work Pool = dynamic load balance!',
+        checkQuestion: 'How does Domain Decomposition differ from Functional Decomposition, and why does a Work Pool balance load better than static chunking? Ready for Topic 2?',
       },
       {
         title: '2. Python Threads, Processes, Race Conditions & Lock/RLock',
+        subtopics: ['threading.Thread (.start / .join)', 'GIL & multiprocessing.Process for CPU Cores', 'Race Conditions on Non-Atomic x += 1', 'Lock 4-State Rules & RuntimeError', 'Context Manager with lock:', 'RLock Re-Entrant Same-Thread Locking'],
         analogy:
           'Without a bathroom key (`Lock`), two threads reading `x = 0` at the same instant both think they updated `0 -> 1` and overwrite each other (`Race Condition`).',
         explanation:
-          'Create threads via `threading.Thread(target=fn, args=(...,))` or subclass `Thread` and override `def run(self):`, then call `.start()` and `.join()`. Use `multiprocessing.Process` to bypass the GIL across CPU cores. When multiple threads mutate shared `global x` (`x += 1` and `x -= 1`), interleaved scheduling triggers a **Race Condition**. A **`Lock`** has 4 rules: unlocked -> `acquire()` locks; locked -> `acquire()` blocks; unlocked -> `release()` raises **`RuntimeError`**; locked -> `release()` unlocks. **`RLock`** lets the *same* owning thread re-acquire without deadlocking itself (`incr()` calling `add(1)`).',
+          'Create concurrent threads with `threading.Thread(target=fn, args=(...,))` or by subclassing `Thread` and overriding `run(self)`, then start with `.start()` and wait via `.join()`. For CPU-bound math that needs true multi-core execution past CPython\'s **GIL**, use `multiprocessing.Process`. Whenever threads share mutable state (`x += 1` involves read -> add -> write, which is NOT atomic!), interleaved scheduling creates a **Race Condition**. Protect critical sections with **`threading.Lock()`**: unlocked -> `acquire()` locks; locked -> `acquire()` blocks; unlocked -> `release()` raises **`RuntimeError`**; locked -> `release()` unlocks (always prefer `with lock:` so exceptions still release!). If a locked method calls another helper that acquires the same lock on the *same* thread, a plain `Lock` deadlocks itself — use **`threading.RLock()`** (re-entrant lock) instead.',
         snippet: `import threading
 
 x = 0
@@ -361,19 +563,83 @@ class SafeCounter:
         with self.rlock: self.val += n
     def inc(self):
         with self.rlock: self.add(1) # Safe re-entry via RLock!`,
+        examples: [
+          {
+            label: 'Normal Case: Coordinating Worker Threads Safely with Lock & join()',
+            code: `import threading
+
+total = 0
+lock = threading.Lock()
+
+def add_range(n):
+    global total
+    for _ in range(n):
+        with lock:
+            total += 1
+
+threads = [threading.Thread(target=add_range, args=(500,)) for _ in range(3)]
+for t in threads: t.start()
+for t in threads: t.join()
+print("Safe total:", total)`,
+            expectedOutput: 'Safe total: 1500',
+            whyItWorks: '`with lock:` serializes the non-atomic `total += 1` update across all 3 threads, and `.join()` waits until every thread finishes.',
+          },
+          {
+            label: 'Edge/Trap Case: Releasing Unlocked Lock (RuntimeError) & RLock Nested Entry',
+            code: `import threading
+
+lk = threading.Lock()
+try:
+    lk.release()
+except RuntimeError as e:
+    print("Lock error:", e)
+
+rlk = threading.RLock()
+with rlk:
+    with rlk:
+        print("RLock re-entry succeeded!")`,
+            expectedOutput: 'Lock error: release unlocked lock\nRLock re-entry succeeded!',
+            whyItWorks: 'Calling `release()` on an unlocked `Lock` throws `RuntimeError`, whereas `RLock` tracks ownership depth so the same thread can re-acquire safely.',
+          },
+          {
+            label: 'Real Mini-Scenario: Thread-Safe Bank Account Transfer Object',
+            code: `import threading
+
+class Account:
+    def __init__(self, bal):
+        self.bal = bal
+        self._rlock = threading.RLock()
+    def deposit(self, amt):
+        with self._rlock:
+            self.bal += amt
+    def bonus_deposit(self, amt):
+        with self._rlock:
+            self.deposit(amt + 10)
+
+acc = Account(100)
+t = threading.Thread(target=acc.bonus_deposit, args=(40,))
+t.start(); t.join()
+print("Balance:", acc.bal)`,
+            expectedOutput: 'Balance: 150',
+            whyItWorks: '`bonus_deposit` holds `_rlock` and calls `deposit` which acquires `_rlock` again on the same thread — only `RLock` prevents self-deadlock here.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 't.start() / t.join()', meaning: 'Spawns concurrent execution and waits for thread completion' },
-          { symbol: 'threading.Lock()', meaning: 'Binary mutex (calling release() when unlocked -> RuntimeError!)' },
+          { symbol: 'threading.Lock()', meaning: 'Binary mutex (calling `release()` when unlocked -> `RuntimeError`!)' },
           { symbol: 'threading.RLock()', meaning: 'Re-entrant lock allowing nested acquisition by the same owner thread' },
+          { symbol: 'with lock:', meaning: 'Acquires on entry and guarantees `release()` even if an error occurs' },
         ],
         rememberHook: 'Normal `Lock` deadlocks if the same thread acquires it twice; use `RLock` for nested `self.incr() -> self.add()`!',
+        checkQuestion: 'Why is `x += 1` unsafe without a lock, and when must you pick `RLock` over `Lock`? Ready for Topic 3?',
       },
       {
         title: '3. Semaphores, Events, Conditions & Producer-Consumer Queue',
+        subtopics: ['Counting Semaphore(N) & Signaling Semaphore(0)', 'threading.Event (set, clear, wait)', 'Condition Variables (wait, notify)', 'Thread-Safe queue.Queue FIFO', 'Sentinel Stop Pattern (None)', 'Python 2 vs Python 3 Thread/Queue Renames'],
         analogy:
           '`Semaphore(k)` is a parking lot with `k` spaces; `Event` is a green traffic flag (`set`/`wait`); `queue.Queue` is a thread-safe conveyor belt!',
         explanation:
-          'Beyond binary locks: **`Semaphore(N)`** tracks an internal counter (`Semaphore(0)` makes consumer wait on `acquire()` until producer calls `release()`). **`Event`** signals state (`clear()`, `set()`, `wait()`). **`Condition`** lets threads `wait()` for `not items` and wake up on `notify()` while holding the lock. For classic Producer-Consumer in Python 3, **`import queue`** (`queue.Queue()`) gives a built-in thread-safe FIFO buffer (note: slides show legacy Python 2 `Queue.Queue()` and `setDaemon(True)` — Python 3 uses lowercase `queue.Queue()` and `daemon=True`).',
+          'Beyond binary locks, Python offers specialized synchronization tools. **`threading.Semaphore(N)`** tracks up to `N` concurrent permits (`acquire()` decrements, `release()` increments; `Semaphore(0)` makes a consumer wait until a producer calls `release()`). **`threading.Event`** acts as a reusable boolean flag (`set()`, `clear()`, `wait()`). **`threading.Condition`** lets threads `wait()` for a state change (`not items`) and wake up via `notify()` under a lock. For real Producer-Consumer pipelines in Python 3, **`queue.Queue()`** provides a built-in thread-safe FIFO buffer using `put()`, `get()`, and a `None` sentinel to stop cleanly (note: older Python 2 examples wrote `Queue.Queue()` and `setDaemon(True)` — Python 3 uses lowercase `import queue` and `daemon=True`!).',
         snippet: `# Modern Python 3 Producer-Consumer with queue.Queue:
 import threading, queue
 
@@ -389,19 +655,89 @@ def consumer():
         val = items.get()
         if val is None: break
         print("Got:", val)`,
+        examples: [
+          {
+            label: 'Normal Case: Producer-Consumer Thread Pipeline via queue.Queue',
+            code: `import threading, queue
+
+q = queue.Queue()
+out = []
+
+def producer():
+    for item in ["A", "B", "C"]:
+        q.put(item)
+    q.put(None)
+
+def consumer():
+    while (val := q.get()) is not None:
+        out.append(val)
+
+t1 = threading.Thread(target=producer)
+t2 = threading.Thread(target=consumer)
+t1.start(); t2.start(); t1.join(); t2.join()
+print("Consumed:", out)`,
+            expectedOutput: "Consumed: ['A', 'B', 'C']",
+            whyItWorks: '`queue.Queue` handles locking and blocking internally, and pushing `None` signals the consumer to exit cleanly.',
+          },
+          {
+            label: 'Edge/Trap Case: Bounded Semaphore(2) & Semaphore(0) Signal Ordering',
+            code: `import threading
+
+sem = threading.Semaphore(0)
+log = []
+
+def step_b():
+    sem.acquire()
+    log.append("B_after_A")
+
+def step_a():
+    log.append("A_first")
+    sem.release()
+
+tb = threading.Thread(target=step_b)
+ta = threading.Thread(target=step_a)
+tb.start(); ta.start(); tb.join(); ta.join()
+print(log)`,
+            expectedOutput: "['A_first', 'B_after_A']",
+            whyItWorks: 'Initializing `Semaphore(0)` forces `step_b` to wait on `sem.acquire()` regardless of OS thread scheduling until `step_a` calls `sem.release()`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Readiness Gate Using threading.Event',
+            code: `import threading
+
+ready = threading.Event()
+status = []
+
+def worker():
+    ready.wait()
+    status.append("RUNNING")
+
+t = threading.Thread(target=worker)
+t.start()
+status.append("BOOTED")
+ready.set()
+t.join()
+print(status)`,
+            expectedOutput: "['BOOTED', 'RUNNING']",
+            whyItWorks: '`ready.wait()` blocks `worker` until the main thread finishes setup and flips the green flag with `ready.set()`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Semaphore(0)', meaning: 'Signaling barrier: wait (`acquire`) until producer calls `release`' },
           { symbol: 'Event / Condition', meaning: 'Cross-thread signaling (`wait()`, `set()`, `notify()`)' },
           { symbol: 'queue.Queue()', meaning: 'Python 3 thread-safe FIFO queue (`Queue` was renamed lowercase!)' },
+          { symbol: 'daemon=True', meaning: 'Python 3 attribute marking background thread (replaces `setDaemon(True)`)' },
         ],
-        rememberHook: 'Unit 4 slides print Python 2 `Queue.Queue` — always write lowercase `import queue` in Python 3!',
+        rememberHook: 'Always write lowercase `import queue` and `daemon=True` in Python 3, and use `None` sentinels to stop consumers cleanly!',
+        checkQuestion: 'How does `Semaphore(0)` enforce ordering between two threads, and why is `queue.Queue` preferred over a raw `list` between threads? Ready for Topic 4?',
       },
       {
         title: '4. Python Network Programming: TCP vs UDP Sockets',
+        subtopics: ['Socket Endpoints (IP, Port) & AF_INET', 'TCP SOCK_STREAM vs UDP SOCK_DGRAM', '6-Step TCP Server Lifecycle', 'TCP Client connect() Symmetry', 'Connectionless UDP sendto() / recvfrom()', 'Python 3 bytes Payloads (.encode / .decode)'],
         analogy:
           'TCP (`SOCK_STREAM`) is a phone call (`listen`, `accept`, continuous conversation); UDP (`SOCK_DGRAM`) is sending postcards (`sendto`, `recvfrom`, no connection setup).',
         explanation:
-          'A **Socket** is a software endpoint identified by `(IP_address, port)`. Create one with `socket.socket(family, type)`: `AF_INET` (IPv4) with **`SOCK_STREAM`** (connection-oriented TCP) or **`SOCK_DGRAM`** (connectionless, unreliable UDP). **Client/Server Symmetry (TCP):** Server runs `socket() -> bind((host, port)) -> listen(backlog) -> accept() -> recv()/send() -> close()`, while Client runs `socket() -> connect((host, port)) -> send()/recv() -> close()`. In Python 3, socket payloads must be **`bytes`** (`msg.encode()` / `data.decode()`).',
+          'A **Socket** is a network communication endpoint identified by `(IP_address, port)`. Create one with `socket.socket(family, type)`: `AF_INET` (IPv4) paired with **`SOCK_STREAM`** (connection-oriented, reliable TCP) or **`SOCK_DGRAM`** (connectionless, lightweight UDP). **TCP Server** follows 6 exact steps: `socket() -> bind((host, port)) -> listen(backlog) -> accept() -> recv()/send() -> close()`, while **TCP Client** runs `socket() -> connect((host, port)) -> send()/recv() -> close()`. In contrast, **UDP** skips `listen()` and `accept()` completely, exchanging independent datagrams with `sendto(data, addr)` and `recvfrom(bufsize)`. Remember in Python 3, socket calls require **`bytes`** (`msg.encode("utf-8")` and `data.decode("utf-8")`), NOT raw `str`!',
         snippet: `# Modern Python 3 TCP Server vs UDP Client:
 import socket
 
@@ -416,12 +752,65 @@ srv.listen(5)
 # UDP Client snippet (connectionless):
 udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 # udp.sendto(b"Hello Python!", (socket.gethostname(), 12345))`,
+        examples: [
+          {
+            label: 'Normal Case: Full Local TCP Loopback Client-Server Exchange',
+            code: `import socket, threading
+
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.bind(("127.0.0.1", 0))
+port = srv.getsockname()[1]
+srv.listen(1)
+
+def handle():
+    conn, _ = srv.accept()
+    msg = conn.recv(1024).decode()
+    conn.sendall(("ACK:" + msg).encode())
+    conn.close()
+
+t = threading.Thread(target=handle)
+t.start()
+cli = socket.create_connection(("127.0.0.1", port))
+cli.sendall(b"PING")
+print(cli.recv(1024).decode())
+cli.close(); t.join(); srv.close()`,
+            expectedOutput: 'ACK:PING',
+            whyItWorks: '`bind(("127.0.0.1", 0))` lets the OS pick a free port, the server accepts and replies in `bytes`, and the client decodes `ACK:PING`.',
+          },
+          {
+            label: 'Edge/Trap Case: Connectionless UDP Datagrams (No listen/accept)',
+            code: `import socket
+
+rx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+rx.bind(("127.0.0.1", 0))
+port = rx.getsockname()[1]
+
+tx = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+tx.sendto("Sensor=42".encode("utf-8"), ("127.0.0.1", port))
+payload, _ = rx.recvfrom(1024)
+print(payload.decode("utf-8"))
+tx.close(); rx.close()`,
+            expectedOutput: 'Sensor=42',
+            whyItWorks: 'UDP `SOCK_DGRAM` skips `listen()` and `accept()` entirely, sending self-contained encoded `bytes` packets via `sendto()` and reading via `recvfrom()`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Encoding / Decoding Structured Socket Messages',
+            code: `msg = "USER:Asha|SCORE:98"
+wire_bytes = msg.encode("utf-8")
+decoded = wire_bytes.decode("utf-8")
+print(type(wire_bytes).__name__, len(wire_bytes), decoded.split("|"))`,
+            expectedOutput: "bytes 18 ['USER:Asha', 'SCORE:98']",
+            whyItWorks: 'Python 3 enforces explicit `str <-> bytes` conversion at the socket boundary so text encoding never breaks across machines.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'SOCK_STREAM', meaning: 'Connected, reliable byte stream (TCP: send/recv)' },
-          { symbol: 'SOCK_DGRAM', meaning: 'Connectionless datagrams (UDP: sendto/recvfrom)' },
+          { symbol: 'SOCK_STREAM', meaning: 'Connected, reliable byte stream (TCP: `send`/`recv`)' },
+          { symbol: 'SOCK_DGRAM', meaning: 'Connectionless datagrams (UDP: `sendto`/`recvfrom`)' },
           { symbol: 'bind/listen/accept', meaning: 'Server lifecycle trio before reading TCP data' },
+          { symbol: '.encode() / .decode()', meaning: 'Converts Python 3 `str` <-> `bytes` for socket transmission' },
         ],
         rememberHook: 'TCP = `SOCK_STREAM` (`bind->listen->accept` + `send`/`recv`); UDP = `SOCK_DGRAM` (`sendto`/`recvfrom`).',
+        checkQuestion: 'What are the 6 TCP server steps in order, how does UDP skip connection setup, and why does Python 3 require `.encode()`? Ready for Memory Trace & Python Lab 6?',
       },
     ],
     memoryHooks: [
@@ -624,10 +1013,11 @@ print("Socket Ready")`,
     conceptSteps: [
       {
         title: '1. Formal Languages, 3 Automata Types & DFA 5-Tuple',
+        subtopics: ['Finite Automata vs Push-Down vs Turing Machines', 'Alphabet (Σ), Strings & Empty ε', 'DFA 5-Tuple (Q, Σ, δ, q0, F)', 'Deterministic Transition Function δ', 'Accepting States F & State Trace'],
         analogy:
           'A light switch DFA only needs 1 bit of memory (`off` or `on`). An odd number of flips stops on the double-circled accepting state `on`!',
         explanation:
-          'Computational machines fall into 3 levels: **Finite Automata** (finite memory — small controllers), **Push-Down Automata** (infinite stack — parsers), and **Turing Machines** (unrestricted tape — any computer). An **Alphabet (`Σ`)** is a finite symbol set, a **String** is a sequence over `Σ` (`ε` = empty string), and a **Language (`L`)** is a set of accepted strings. A **DFA** is `(Q, Σ, δ, q0, F)` with `δ: Q × Σ -> Q` deterministic transitions and accepting states `F` drawn with double loops.',
+          'Automata theory classifies machines into three tiers of memory power: **Finite Automata** (finite states only — protocol controllers and lexers), **Push-Down Automata** (infinite stack — syntax parsers), and **Turing Machines** (unrestricted read/write tape — general computers). An **Alphabet (`Σ`)** is a finite set of symbols, a **String** is a finite sequence over `Σ` (`ε` denotes the empty length-0 string), and a **Language (`L`)** is a set of accepted strings. A **DFA (Deterministic Finite Automaton)** is a 5-tuple `(Q, Σ, δ, q0, F)`: finite states `Q`, alphabet `Σ`, transition function `δ: Q × Σ -> Q` mapping every `(state, symbol)` to **exactly one** next state, start state `q0`, and accepting states `F`.',
         snippet: `# Pure Python DFA transition table (accepts binary ending in '0'):
 delta = {
     'q0': {'0': 'q1', '1': 'q0'},
@@ -637,19 +1027,54 @@ state = 'q0'
 for ch in "1010":
     state = delta[state][ch]
 print(state in {'q1'})            # True (ends with '0')`,
+        examples: [
+          {
+            label: 'Normal Case: Tracing a DFA That Accepts Even Number of 1s',
+            code: `delta = {'even': {'0': 'even', '1': 'odd'}, 'odd': {'0': 'odd', '1': 'even'}}
+for bits in ["1010", "111"]:
+    st = 'even'
+    for b in bits:
+        st = delta[st][b]
+    print(bits, "-> final:", st, "accept:", st in {'even'})`,
+            expectedOutput: '1010 -> final: even accept: True\n111 -> final: odd accept: False',
+            whyItWorks: 'Each `1` toggles between `even` and `odd`, while `0` keeps the current parity state unchanged.',
+          },
+          {
+            label: 'Edge/Trap Case: Empty String ε (Length 0) Evaluated at q0',
+            code: `final_states = {'q0'}
+state = 'q0'
+for ch in "":
+    state = {'q0': {'a': 'q1'}}[state][ch]
+print("Empty string accepted:", state in final_states)`,
+            expectedOutput: 'Empty string accepted: True',
+            whyItWorks: 'The empty string `ε` performs zero transitions, so acceptance depends purely on whether start state `q0` belongs to `F`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Divisibility-by-3 Binary Remainder DFA',
+            code: `delta = {0: {'0': 0, '1': 1}, 1: {'0': 2, '1': 0}, 2: {'0': 1, '1': 2}}
+for s in ["110", "101"]:
+    st = 0
+    for b in s: st = delta[st][b]
+    print(s, "dec=", int(s, 2), "div3=", st == 0)`,
+            expectedOutput: '110 dec= 6 div3= True\n101 dec= 5 div3= False',
+            whyItWorks: 'Reading bit `b` shifts remainder `r -> (2*r + b) % 3`, so ending in state `0` proves binary divisibility by 3.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '(Q, Σ, δ, q0, F)', meaning: 'States, Alphabet, Transition fn, Start state, Accepting set' },
-          { symbol: 'ε (epsilon)', meaning: 'The empty string of length 0' },
+          { symbol: 'ε (epsilon)', meaning: 'The empty string of length `0`' },
           { symbol: 'Double circle', meaning: 'Visual marker for an accepting/final state in `F`' },
         ],
         rememberHook: 'DFA = 5-tuple `(Q, Σ, δ, q0, F)` with ONE deterministic next state per `(state, symbol)`!',
+        checkQuestion: 'What do the 5 components of `(Q, Σ, δ, q0, F)` stand for, and how is empty string `ε` evaluated? Ready for Topic 2?',
       },
       {
         title: '2. NFA (NDFA), Regex-to-FA & Python `automata` Library',
+        subtopics: ['NFA Power Set Transitions δ -> P(Q)', 'Epsilon (ε) Jump Transitions', 'Thompson Regex Rules (R+S, RS, R*)', 'automata.fa DFA/NFA API', 'Stepwise State Tracing & Validation'],
         analogy:
           'A DFA must follow one rail track; an NFA can split into multiple clones simultaneously (`{q0, q1}`) and jump across `ε` bridges for free!',
         explanation:
-          'An **NFA** extends DFA so `δ: Q × Σ -> P(Q)` returns a *set* of possible next states and allows `ε` (empty-string `""`) transitions. You can compile any regular expression into an NFA with 3 rules: **Union (`R + S`)** = parallel edges, **Concatenation (`R S`)** = intermediate node, **Kleene Star (`R*`)** = `ε`-loop. In Python `automata-lib`, build `DFA(...)` or `NFA(...)` with dictionaries and query `.read_input()`, `.read_input_stepwise()`, `.accepts_input()`, and `.validate()`.',
+          'An **NFA (Non-Deterministic Finite Automaton)** relaxes DFA strictness so `δ: Q × (Σ ∪ {ε}) -> P(Q)` returns a **set of possible next states** and permits free **`ε` (empty-string `""`)** transitions, dead ends (missing transitions), or multiple outgoing edges for the same symbol. Any regular expression compiles into an NFA via three structural rules: **Union (`R + S`)** builds parallel branches, **Concatenation (`R S`)** chains end-to-start, and **Kleene Star (`R*`)** wraps a loop with `ε` bypass/repeat arrows. In Python\'s `automata-lib`, `DFA(...)` and `NFA(...)` expose `.accepts_input()`, `.read_input()`, `.read_input_stepwise()`, and `.validate()`.',
         snippet: `# Classic automata-lib syntax:
 # from automata.fa.dfa import DFA
 # from automata.fa.nfa import NFA
@@ -665,19 +1090,68 @@ print(state in {'q1'})            # True (ends with '0')`,
 #     final_states={'q1'},
 # )
 # print(dfa.accepts_input('01'))   # True  (odd number of '1's after '0')`,
+        examples: [
+          {
+            label: 'Normal Case: Pure Python NFA Simulation with Power-Set States',
+            code: `nfa = {
+    'q0': {'0': {'q0'}, '1': {'q0', 'q1'}},
+    'q1': {'0': {'q2'}},
+    'q2': {},
+}
+active = {'q0'}
+for ch in "110":
+    active = {nxt for st in active for nxt in nfa[st].get(ch, set())}
+print("Active:", sorted(active), "| Accept '10' suffix:", 'q2' in active)`,
+            expectedOutput: "Active: ['q0', 'q2'] | Accept '10' suffix: True",
+            whyItWorks: 'On each symbol, every active state fans out to all target states in `P(Q)`; reaching `q2` in `active` accepts strings ending in `"10"`.',
+          },
+          {
+            label: 'Edge/Trap Case: Epsilon (ε) Closure Allowing Zero-Input Skip',
+            code: `nfa_eps = {'q0': {'': {'q1'}, 'a': {'q0'}}, 'q1': {'b': {'q2'}}, 'q2': {}}
+
+def eps_closure(states):
+    stack, res = list(states), set(states)
+    while stack:
+        for nxt in nfa_eps[stack.pop()].get('', set()):
+            if nxt not in res:
+                res.add(nxt); stack.append(nxt)
+    return res
+
+cur = eps_closure({'q0'})
+for ch in "b":
+    cur = eps_closure({n for s in cur for n in nfa_eps[s].get(ch, set())})
+print("After 'b':", sorted(cur), "Accept:", 'q2' in cur)`,
+            expectedOutput: "After 'b': ['q2'] Accept: True",
+            whyItWorks: '`eps_closure({q0})` hops across the free `""` edge to `{q0, q1}` before reading `"b"`, letting `"b"` reach accepting `q2`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Stepwise DFA Audit (Like read_input_stepwise)',
+            code: `delta = {'q0': {'0': 'q0', '1': 'q1'}, 'q1': {'0': 'q0', '1': 'q2'}, 'q2': {'0': 'q2', '1': 'q1'}}
+st = 'q0'
+trace = [st]
+for ch in "01":
+    st = delta[st][ch]
+    trace.append(st)
+print("Path:", " -> ".join(trace), "| Final ok:", st in {'q1'})`,
+            expectedOutput: 'Path: q0 -> q0 -> q1 | Final ok: True',
+            whyItWorks: 'Recording each transition yields the exact state trajectory `q0 -> q0 -> q1` for debugging state machines.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'δ -> P(Q)', meaning: 'NFA transition returns a subset of states (Power Set)' },
-          { symbol: "'' (empty key)", meaning: 'Represents `ε` / lambda jump in `automata.fa.nfa.NFA`' },
+          { symbol: "'' (empty key)", meaning: 'Represents `ε` jump in `automata.fa.nfa.NFA`' },
           { symbol: 'read_input_stepwise', meaning: 'Yields the exact sequence of visited states for debugging' },
         ],
         rememberHook: 'NFA differs from DFA in 3 ways: `ε`-edges allowed, zero/missing transitions allowed, multiple edges with the same symbol allowed!',
+        checkQuestion: 'How do NFA transitions differ from DFA transitions, and what do `R + S`, `R S`, and `R*` mean in Regex-to-NFA? Ready for Topic 3?',
       },
       {
         title: '3. SymPy Foundations: Symbols, Rational & .evalf()',
+        subtopics: ['Computer Algebra System (CAS) Exactness', 'Symbol() & symbols("x y")', 'Exact Fractions via Rational(p, q)', 'Exact Constants (pi, E, oo)', 'Numerical Approximation via .evalf()'],
         analogy:
           'Normal Python `1 / 2 + 1 / 3` immediately smashes numbers into `0.8333333333333333`. SymPy keeps `5/6` exact until you explicitly ask for `.evalf()`.',
         explanation:
-          'SymPy is a pure-Python **Computer Algebra System (CAS)**. Declare algebraic unknowns explicitly with `x = sym.Symbol("x")` or `x, y = sym.symbols("x y")`. Construct exact fractions via `sym.Rational(1, 2)` and use exact constants `sym.pi`, `sym.E` / `sym.exp(1)`, and infinity `sym.oo`. Call `.evalf()` whenever you want a floating-point decimal approximation.',
+          '**SymPy** is a pure-Python **Computer Algebra System (CAS)** that manipulates math symbols algebraically without losing precision to binary floats. Always declare algebraic variables first via `x = sym.Symbol("x")` or `x, y = sym.symbols("x y")`. Construct exact fractions using **`sym.Rational(p, q)`** (because bare `1 / 2` evaluates as a Python float `0.5` before SymPy ever sees it!). SymPy also provides exact constants **`sym.pi`**, **`sym.E`** (`sym.exp(1)`), and infinity **`sym.oo`**. Only when you finally want a decimal approximation, call **`.evalf()`** (optionally passing digit count like `.evalf(6)`).',
         snippet: `import sympy as sym
 
 a = sym.Rational(1, 2)
@@ -687,19 +1161,55 @@ print(a + b)                      # 5/6 (exact!)
 x, y = sym.symbols('x y')
 print(x + y + x - y)              # 2*x
 print(round(float(sym.pi.evalf()), 4)) # 3.1416`,
+        examples: [
+          {
+            label: 'Normal Case: Exact Rational Arithmetic & Algebraic Cancellation',
+            code: `import sympy as sym
+
+x, y = sym.symbols('x y')
+frac = sym.Rational(1, 2) + sym.Rational(1, 3)
+expr = (x + 2*y) + (3*x - 2*y)
+print(frac, "|", expr)`,
+            expectedOutput: '5/6 | 4*x',
+            whyItWorks: '`Rational` avoids `0.833333...` float rounding, and `symbols` lets SymPy cancel `+2*y` and `-2*y` symbolically.',
+          },
+          {
+            label: 'Edge/Trap Case: Python Float 1/2 vs sym.Rational(1, 2)',
+            code: `import sympy as sym
+
+x = sym.Symbol('x')
+float_trap = (1 / 2) * x
+exact_expr = sym.Rational(1, 2) * x
+print(float_trap, "|", exact_expr)`,
+            expectedOutput: '0.5*x | x/2',
+            whyItWorks: 'Python evaluates `1 / 2` to `0.5` before multiplying `x`; `sym.Rational(1, 2)` keeps exact `x/2` fraction form.',
+          },
+          {
+            label: 'Real Mini-Scenario: Exact Pi Radians & .evalf() Precision Control',
+            code: `import sympy as sym
+
+area = sym.pi * sym.Rational(3, 2) ** 2
+print("Exact:", area, "| Approx:", area.evalf(5))`,
+            expectedOutput: 'Exact: 9*pi/4 | Approx: 7.0686',
+            whyItWorks: 'SymPy keeps `9*pi/4` symbol-exact through algebraic steps and computes 5 significant digits only when `.evalf(5)` is called.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: "symbols('x y')", meaning: 'Declares symbolic variables for algebraic manipulation' },
-          { symbol: 'Rational(p, q)', meaning: 'Exact fraction p/q with zero float rounding loss' },
+          { symbol: 'Rational(p, q)', meaning: 'Exact fraction `p/q` with zero float rounding loss' },
           { symbol: 'expr.evalf()', meaning: 'Evaluates symbolic constant/expression into floating-point' },
+          { symbol: 'sym.pi / sym.oo', meaning: 'Exact symbolic `pi` and mathematical infinity' },
         ],
         rememberHook: 'Always declare unknowns via `symbols()` first; keep fractions exact with `Rational(p, q)`!',
+        checkQuestion: 'Why does `(1/2) * x` produce `0.5*x` while `sym.Rational(1, 2) * x` produces `x/2`? Ready for Topic 4?',
       },
       {
         title: '4. SymPy Calculus, Algebra, Solvers & Symbolic Matrices',
+        subtopics: ['Limits (limit(f, x, a))', 'Derivatives (diff(f, x, n))', 'Indefinite & Definite Integrals & .series()', 'expand, simplify, trigsimp & factor', 'Eq() + solve() / solveset() / satisfiable()', 'Symbolic Matrix Operations'],
         analogy:
           'SymPy is like having a pocket mathematician inside Python who knows derivatives, integrals, Taylor series, trig identities, and symbolic matrices.',
         explanation:
-          'Unit 5 SymPy toolkit spans 4 operations: **Calculus**: `limit(expr, x, 0)`, `diff(expr, x[, n])`, `integrate(expr, x)` (indefinite) or `integrate(expr, (x, a, b))` (definite), and `.series()`. **Algebra**: `expand((x+y)**2)`, `simplify(expr)`, `trigsimp(sin(x)**2 + cos(x)**2)`, `factor()`. **Equations & Logic**: `solve(Eq(x + 1, 3), x)`, `solveset(x**4 - 1, x)`, `satisfiable(x & y)`. **Linear Algebra**: `Matrix([[1, x], [y, 1]]) ** 2` multiplies matrices symbolically!',
+          'SymPy\'s core scientific toolkit spans four areas. In **Calculus**, compute **`limit(expr, x, a)`**, **`diff(expr, x, n)`** (nth derivative), **`integrate(expr, x)`** (antiderivative) or definite **`integrate(expr, (x, a, b))`**, and Taylor expansions via **`.series(x, 0, n)`**. In **Algebra**, manipulate expressions using **`expand()`**, **`simplify()`**, **`trigsimp()`**, and **`factor()`**. For **Equations & Logic**, write **`Eq(lhs, rhs)`** inside **`solve()`** or **`solveset()`** (never `=` inside `solve`!), and check boolean logic via `satisfiable()`. Finally, **`sym.Matrix`** multiplies, inverts, and computes determinants even when entries contain symbolic variables like `x` and `y`!',
         snippet: `import sympy as sym
 x = sym.Symbol('x')
 
@@ -709,12 +1219,48 @@ print(sym.integrate(6*x**3 + 2*x**2 + 3*x, (x, 0, 1))) # 11/3
 print(sym.simplify(sym.sin(x)**2 + sym.cos(x)**2))     # 1
 print(sym.solve(sym.Eq(x + 1, 3), x))         # [2]
 print(sym.Matrix([[1, 2], [3, 4], [0, 3]]) * sym.Matrix([2, 2]))`,
-        symbolBreakdown: [
-          { symbol: 'diff(f, x, n)', meaning: 'nth derivative of symbolic expression f with respect to x' },
-          { symbol: 'integrate(f, (x,a,b))', meaning: 'Definite integral from a to b (omit bounds for antiderivative)' },
-          { symbol: 'Eq(lhs, rhs)', meaning: 'Symbolic equation lhs = rhs passed into solve() / solveset()' },
+        examples: [
+          {
+            label: 'Normal Case: Limit, Derivative & Definite Integral',
+            code: `import sympy as sym
+
+x = sym.Symbol('x')
+print("lim:", sym.limit(sym.sin(x) / x, x, 0))
+print("d/dx:", sym.diff(3 * x**2 + 1, x))
+print("int:", sym.integrate(6*x**3 + 2*x**2 + 3*x, (x, 0, 1)))`,
+            expectedOutput: 'lim: 1\nd/dx: 6*x\nint: 11/3',
+            whyItWorks: 'SymPy evaluates the classic `sin(x)/x` limit to `1`, differentiates symbolically to `6*x`, and returns exact rational `11/3`.',
+          },
+          {
+            label: 'Edge/Trap Case: Higher-Order Derivative diff(f, x, n) & Eq() Solver',
+            code: `import sympy as sym
+
+x = sym.Symbol('x')
+d2 = sym.diff(x**4, x, 2)
+roots = sym.solve(sym.Eq(x**2 - 9, 0), x)
+print("2nd deriv:", d2, "| roots:", roots)`,
+            expectedOutput: '2nd deriv: 12*x**2 | roots: [-3, 3]',
+            whyItWorks: 'Passing integer `2` as the third argument to `diff` computes the 2nd derivative (`12*x**2`), and `Eq(lhs, rhs)` cleanly represents `x**2 - 9 = 0`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Symbolic Matrix Determinant & Trig Simplification',
+            code: `import sympy as sym
+
+x = sym.Symbol('x')
+M = sym.Matrix([[sym.cos(x), -sym.sin(x)], [sym.sin(x), sym.cos(x)]])
+print("det:", sym.simplify(M.det()))`,
+            expectedOutput: 'det: 1',
+            whyItWorks: 'The 2D rotation matrix determinant is `cos(x)**2 + sin(x)**2`, which `sym.simplify()` collapses to `1` for any angle `x`.',
+          },
         ],
-        rememberHook: '`limit`, `diff`, `integrate`, `series`, `expand`, `simplify`, `solve`, `Matrix` — the complete Unit-5 SymPy toolkit!',
+        symbolBreakdown: [
+          { symbol: 'diff(f, x, n)', meaning: 'nth derivative of symbolic expression `f` with respect to `x`' },
+          { symbol: 'integrate(f, (x, a, b))', meaning: 'Definite integral from `a` to `b` (omit bounds for antiderivative)' },
+          { symbol: 'Eq(lhs, rhs)', meaning: 'Symbolic equation `lhs = rhs` passed into `solve()` / `solveset()`' },
+          { symbol: 'sym.Matrix([...])', meaning: 'Matrix supporting exact symbolic arithmetic and determinants' },
+        ],
+        rememberHook: '`limit`, `diff`, `integrate`, `series`, `expand`, `simplify`, `solve`, `Matrix` — the complete SymPy toolkit!',
+        checkQuestion: 'How do you compute a definite integral from `0` to `1` vs an indefinite integral in SymPy, and why wrap equations in `sym.Eq(...)`? Ready for Memory Trace & Python Lab 7?',
       },
     ],
     memoryHooks: [
@@ -912,10 +1458,11 @@ frac = sym.Rational(1, 2)`,
     conceptSteps: [
       {
         title: '1. Event-Driven Architecture & Tkinter 4-Step Lifecycle',
+        subtopics: ['Event Loop vs Linear Scripts', 'Python GUI Options (tkinter, PyQt, wxPython)', '4-Step Tkinter App Lifecycle', 'Callback Registration (command=fn vs fn())', 'messagebox Dialogs & root.geometry()'],
         analogy:
           'A waiter in a restaurant (`mainloop()`) stands ready until a customer clicks a bell (`Event`), then runs that table’s assigned handler (`command=fn`).',
         explanation:
-          'Unlike linear batch scripts, Event-Driven GUIs have no fixed step sequence — the user controls execution order via mouse clicks, key presses, and widget interactions. Python ships with **`tkinter`** (wrapper around Tk/Tcl; alternatives: `wxPython`, `PyQt`, `JPython`). Always follow 4 lifecycle steps: (1) `import tkinter as tk`, (2) `root = tk.Tk()`, (3) create & lay out widgets, (4) `root.mainloop()`. Pass functions **without parentheses** as callbacks (`command=hello`, NOT `command=hello()`).',
+          'Unlike linear batch scripts that run top-to-bottom and exit, **Event-Driven** GUIs wait inside an infinite **Event Loop** where user clicks, key presses, and timer triggers dictate what runs next. Python bundles **`tkinter`** (wrapping Tk/Tcl; alternatives include `wxPython`, `PyQt`, and `JPython`). Every Tkinter app follows four exact steps: first `import tkinter as tk`, second create the root window `root = tk.Tk()`, third instantiate widgets and position them, and fourth call `root.mainloop()` to start listening for events. When wiring button handlers, pass the function reference **without parentheses** (`command=hello`), because writing `command=hello()` calls the function once at startup and passes `None` as the callback!',
         snippet: `import tkinter as tk
 from tkinter import messagebox
 
@@ -927,19 +1474,59 @@ root.geometry("200x200")
 btn = tk.Button(root, text="Fire Me", command=hello) # Pass fn ref, no ()!
 btn.pack()                        # Step 3: Geometry manager
 # root.mainloop()                 # Step 4: Start infinite event loop`,
+        examples: [
+          {
+            label: 'Normal Case: Registering & Firing a Button Callback Handler',
+            code: `events = []
+def on_submit():
+    events.append("Submitted!")
+
+button_cfg = {"text": "Save", "command": on_submit}
+button_cfg["command"]()
+print("Callback fired:", events)`,
+            expectedOutput: "Callback fired: ['Submitted!']",
+            whyItWorks: 'Storing `on_submit` without `()` binds the callable object so the event loop invokes it only when the click occurs.',
+          },
+          {
+            label: 'Edge/Trap Case: command=fn() Fires Immediately at Widget Creation',
+            code: `log = []
+def clicked():
+    log.append("RUN")
+    return None
+
+cb = clicked()     # Trap: simulates command=clicked()!
+print("Before click:", log, "| Stored callback:", cb)`,
+            expectedOutput: "Before click: ['RUN'] | Stored callback: None",
+            whyItWorks: 'Adding `()` runs `clicked()` immediately before any user clicks and binds `command=None`, leaving future clicks dead.',
+          },
+          {
+            label: 'Real Mini-Scenario: Event Loop Dispatch Queue (Click & Quit)',
+            code: `queue = ["CLICK:btn1", "KEY:Enter", "QUIT"]
+handlers = {"CLICK:btn1": lambda: "Opened", "KEY:Enter": lambda: "Saved"}
+for ev in queue:
+    if ev == "QUIT":
+        print("Loop exited")
+        break
+    print(handlers[ev]())`,
+            expectedOutput: 'Opened\nSaved\nLoop exited',
+            whyItWorks: 'This mirrors `root.mainloop()` polling incoming events and dispatching matching callbacks until a quit event closes the window.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'tk.Tk()', meaning: 'Creates the main top-level GUI window object' },
           { symbol: 'command=hello', meaning: 'Event callback reference (never `command=hello()`!)' },
           { symbol: 'root.mainloop()', meaning: 'Infinite event dispatcher polling user mouse/keyboard input' },
         ],
         rememberHook: 'Import -> `Tk()` -> widgets + layout -> `mainloop()`. Never write `()` in `command=fn` or it fires once at startup!',
+        checkQuestion: 'What are the 4 steps of a Tkinter app, and what happens if you accidentally write `command=hello()`? Ready for Topic 2?',
       },
       {
         title: '2. Geometry Managers: pack(), grid() & place()',
+        subtopics: ['pack(side, fill, expand)', 'grid(row, column, columnspan, rowspan)', 'padx/pady vs ipadx/ipady Padding', 'place(x, y, relx, rely, anchor)', 'Never Mix pack() & grid() in Same Parent'],
         analogy:
           '`pack()` stacks boxes against a wall, `grid()` drops items into Excel spreadsheet cells (`row`/`column`), and `place()` pins items at exact `(x, y)` coordinates.',
         explanation:
-          'Tkinter uses 3 geometry managers (never mix `pack` and `grid` in the same parent window!): **`pack()`** (`side=TOP/BOTTOM/LEFT/RIGHT`, `fill=NONE/X/Y/BOTH`, `expand=True/False`); **`grid()`** (`row`, `column`, `columnspan`, `rowspan`, `padx`/`pady` outer padding, `ipadx`/`ipady` inner padding); **`place()`** (`x`, `y` pixels or `relx`/`rely`, `relwidth`/`relheight` `0.0–1.0`, `anchor=NW/CENTER`, `bordermode=INSIDE/OUTSIDE`).',
+          'Tkinter positions widgets using three geometry managers. **`pack()`** stacks widgets along edges (`side=TOP/BOTTOM/LEFT/RIGHT`, `fill=NONE/X/Y/BOTH`, `expand=True/False`). **`grid()`** aligns widgets in a 2D table (`row`, `column`, `columnspan`, `rowspan`), adding outer margins with `padx`/`pady` and inner border padding with `ipadx`/`ipady`. **`place()`** sets exact pixels (`x`, `y`) or fractional proportions (`relx`, `rely`, `relwidth`, `relheight` in `0.0..1.0`) anchored via `anchor=NW/CENTER`. **Critical Rule:** NEVER mix `pack()` and `grid()` inside the same parent container — Tkinter raises a `TclError` (use separate `tk.Frame` containers if you want both)!',
         snippet: `import tkinter as tk
 root = tk.Tk()
 
@@ -948,19 +1535,60 @@ tk.Label(root, text="Name:").grid(row=0, column=0, padx=6, pady=4)
 entry = tk.Entry(root)
 entry.grid(row=0, column=1, padx=6, pady=4)
 tk.Button(root, text="Submit").grid(row=1, column=0, columnspan=2)`,
+        examples: [
+          {
+            label: 'Normal Case: 2D Grid Form Coordinates & Columnspan Calculation',
+            code: `layout = [
+    ("Label", 0, 0, 1),
+    ("Entry", 0, 1, 1),
+    ("Submit", 1, 0, 2),
+]
+for name, r, c, span in layout:
+    print(f"{name}: row={r} cols={c}..{c + span - 1}")`,
+            expectedOutput: 'Label: row=0 cols=0..0\nEntry: row=0 cols=1..1\nSubmit: row=1 cols=0..1',
+            whyItWorks: '`columnspan=2` lets the Submit button span columns `0` and `1` cleanly below the Label/Entry pair.',
+          },
+          {
+            label: 'Edge/Trap Case: Guarding Against Mixing pack() & grid() in Same Parent',
+            code: `managers = {}
+def place_widget(parent, mgr):
+    if parent in managers and managers[parent] != mgr:
+        return f"TclError: {parent} already uses {managers[parent]}"
+    managers[parent] = mgr
+    return f"OK: {mgr} on {parent}"
+
+print(place_widget("root", "pack"))
+print(place_widget("root", "grid"))
+print(place_widget("subframe", "grid"))`,
+            expectedOutput: 'OK: pack on root\nTclError: root already uses pack\nOK: grid on subframe',
+            whyItWorks: 'Mixing `pack` and `grid` directly in `"root"` fails with `TclError`, whereas placing `"grid"` inside a child `"subframe"` succeeds cleanly.',
+          },
+          {
+            label: 'Real Mini-Scenario: Responsive Centering with place(relx, rely)',
+            code: `win_w, win_h = 400, 300
+relx, rely = 0.5, 0.25
+px, py = int(win_w * relx), int(win_h * rely)
+print(f"Center-top anchor placed at ({px}, {py})")`,
+            expectedOutput: 'Center-top anchor placed at (200, 75)',
+            whyItWorks: 'Relative coordinates (`relx=0.5, rely=0.25`) automatically rescale widget positions whenever the window dimensions change.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'pack(fill=BOTH)', meaning: 'Stretches widget horizontally and vertically to fill slack' },
+          { symbol: 'pack(fill=BOTH)', meaning: 'Stretches widget horizontally and vertically to fill available space' },
           { symbol: 'grid(row, column)', meaning: '2D table layout with `columnspan` & `padx/ipadx`' },
           { symbol: 'place(relx=0.5)', meaning: 'Fractional/pixel positioning with compass `anchor`' },
+          { symbol: 'padx vs ipadx', meaning: 'External margin outside widget vs internal padding inside border' },
         ],
-        rememberHook: 'Pick ONE of `pack()` or `grid()` per parent container — mixing both in the same frame freezes/errors Tkinter!',
+        rememberHook: 'Pick ONE of `pack()` or `grid()` per parent container — mixing both in the same frame errors Tkinter!',
+        checkQuestion: 'How do `padx`/`pady` differ from `ipadx`/`ipady`, and how can you safely use `pack()` and `grid()` in the same app? Ready for Topic 3?',
       },
       {
         title: '3. Interactive Form & Drawing Widgets (Entry, Check/Radio, Scale, Spinbox, Canvas)',
+        subtopics: ['Label, Button & Entry (.get())', 'Independent Checkbuttons (Own IntVar)', 'Mutually Exclusive Radiobuttons (Shared IntVar)', 'Scale Slider & DoubleVar (from_, to)', 'Spinbox Discrete Bounds', 'Vector Drawing on Canvas (create_line, create_arc)'],
         analogy:
           '`Checkbutton` holds independent checkboxes (each gets its own `IntVar`); `Radiobutton` shares ONE `IntVar` across siblings so only one radio dot stays lit!',
         explanation:
-          'Match the widget to the data: **`Entry`** (`entry.get()`) for single-line text; **`Checkbutton`** uses separate `IntVar()` variables (`onvalue=1, offvalue=0`); **`Radiobutton`** links multiple choices (`Red`, `Blue`, `Green`) to ONE shared `IntVar()` with distinct `value=1,2,3`; **`Scale`** binds a slider (`from_=1, to=50`) to `DoubleVar()`; **`Spinbox`** cycles bounded discrete values; **`Canvas`** draws vector graphics via `create_line(x1, y1, x2, y2)` and `create_arc(...)`.',
+          'Tkinter provides specialized widgets backed by observable state variables (`IntVar`, `DoubleVar`, `StringVar`). Use **`Entry`** (`entry.get()`) for single-line text input, **`Checkbutton`** with a **separate `IntVar()`** per option (`onvalue=1, offvalue=0`), and **`Radiobutton`** linking sibling options (`Red`, `Blue`, `Green`) to **ONE shared `IntVar()`** with distinct `value=1, 2, 3` so selecting one automatically unselects the others. Use **`Scale`** (`from_=1, to=50`) with `DoubleVar()` for smooth numeric sliders, **`Spinbox`** for stepped numeric/list choices, and **`Canvas`** (`create_line(x1, y1, x2, y2)`, `create_arc(...)`) for custom 2D vector drawing.',
         snippet: `import tkinter as tk
 root = tk.Tk()
 
@@ -971,19 +1599,54 @@ tk.Radiobutton(root, text="Blue", variable=choice, value=2).grid(row=1)
 c = tk.Canvas(root, bg="blue", height=250, width=300)
 c.create_arc(10, 50, 240, 210, start=0, extent=150, fill="red")
 c.create_line(10, 10, 200, 200, fill="white")`,
+        examples: [
+          {
+            label: 'Normal Case: Shared IntVar Radiobutton vs Independent Checkbuttons',
+            code: `radio_var = 1
+checks = {"Python": 0, "CPP": 0}
+radio_var = 2                      # Selecting option 2 replaces 1
+checks["Python"] = 1               # Toggle Python on
+checks["CPP"] = 1                  # Toggle CPP on independently
+print("Radio:", radio_var, "| Checks:", checks)`,
+            expectedOutput: "Radio: 2 | Checks: {'Python': 1, 'CPP': 1}",
+            whyItWorks: 'Because all Radiobuttons share one `IntVar`, selecting `2` overwrites `1`, whereas independent Checkbuttons can both hold `1`.',
+          },
+          {
+            label: 'Edge/Trap Case: Clamping Scale / Spinbox Out-of-Range Values',
+            code: `def set_scale(val, low=1.0, high=50.0):
+    return max(low, min(high, float(val)))
+
+print(set_scale(36), set_scale(-10), set_scale(99))`,
+            expectedOutput: '36.0 1.0 50.0',
+            whyItWorks: 'A Tkinter `Scale(from_=1, to=50)` clamps values within its configured `[low, high]` bounds automatically.',
+          },
+          {
+            label: 'Real Mini-Scenario: Canvas Bounding-Box Arc & Line Coordinates',
+            code: `x1, y1, x2, y2 = 10, 50, 240, 210
+width = x2 - x1
+height = y2 - y1
+center = ((x1 + x2) // 2, (y1 + y2) // 2)
+print(f"Arc box {width}x{height} centered at {center}")`,
+            expectedOutput: 'Arc box 230x160 centered at (125, 130)',
+            whyItWorks: '`Canvas.create_arc(x1, y1, x2, y2, ...)` inscribes the ellipse inside the top-left `(10, 50)` to bottom-right `(240, 210)` rectangle.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'IntVar / DoubleVar', meaning: 'Observable Tkinter state variables read via `.get()` / `.set()`' },
           { symbol: 'Radiobutton', meaning: 'Mutually exclusive group sharing one `variable=`' },
           { symbol: 'Canvas.create_arc', meaning: 'Draws geometric shapes inside a pixel bounding box' },
+          { symbol: 'Entry.get()', meaning: 'Reads current text string typed into single-line input box' },
         ],
         rememberHook: 'Separate `IntVar` per `Checkbutton`; ONE shared `IntVar` across all `Radiobutton`s in a group!',
+        checkQuestion: 'Why must sibling `Radiobutton` widgets share one `IntVar`, whereas `Checkbutton` widgets use separate `IntVar`s? Ready for Topic 4?',
       },
       {
         title: '4. Menus, Separators & Slide Exam Gotchas',
+        subtopics: ['Menubutton & Menu Attachment', 'tearoff=0 Floating Menu Fix', 'add_command, add_checkbutton & add_separator', 'Lowercase import tkinter Gotcha', 'Empty command= SyntaxError Trap'],
         analogy:
           '`Menubutton` is the "File" header button on a toolbar, while `Menu` holds the dropdown items (`New`, `Open`, separator bar, `Exit`).',
         explanation:
-          'Build dropdown menus using `menubutton = Menubutton(root, text="File")`, attach `menu = Menu(menubutton, tearoff=0)`, link `menubutton["menu"] = menu`, and populate with `.add_command(label=..., command=...)`, `.add_checkbutton(...)`, and `.add_separator()`. Watch for common syntax typos when writing real Python 3 code: mixed-case `Import tKinter` (must be lowercase `import tkinter as tk`), or leaving `command=` empty without a function name (`command=` raises `SyntaxError`!).',
+          'Build dropdown toolbars using `mb = tk.Menubutton(root, text="File")`, attach `menu = tk.Menu(mb, tearoff=0)` (`tearoff=0` hides the legacy dashed tear-off line!), link them via `mb["menu"] = menu`, and populate entries with `.add_command(label=..., command=...)`, `.add_checkbutton(...)`, and `.add_separator()`. Watch for two classic Python 3 Tkinter syntax traps: module names are strictly lowercase (`import tkinter as tk`, NEVER `Import tKinter`), and leaving a keyword argument blank (`command=`) triggers an immediate `SyntaxError`!',
         snippet: `import tkinter as tk
 root = tk.Tk()
 
@@ -994,12 +1657,43 @@ mb["menu"] = menu
 menu.add_command(label="Create new", command=lambda: print("New!"))
 menu.add_separator()
 menu.add_command(label="Exit", command=root.quit)`,
+        examples: [
+          {
+            label: 'Normal Case: Building & Invoking a Menu Command Table',
+            code: `menu_items = [
+    ("Create new", lambda: "NEW_DOC"),
+    ("---", None),
+    ("Exit", lambda: "QUIT"),
+]
+for label, cmd in menu_items:
+    print(label, "->", cmd() if cmd else "SEPARATOR")`,
+            expectedOutput: 'Create new -> NEW_DOC\n--- -> SEPARATOR\nExit -> QUIT',
+            whyItWorks: 'Commands map menu labels to callback functions while separators act as non-clickable visual dividers.',
+          },
+          {
+            label: 'Edge/Trap Case: Checking Valid Lowercase tkinter Module & Callables',
+            code: `bad_imports = ["Import tKinter", "import Tkinter", "import tkinter as tk"]
+valid = [line for line in bad_imports if line.startswith("import tkinter")]
+print("Valid Python 3:", valid)`,
+            expectedOutput: "Valid Python 3: ['import tkinter as tk']",
+            whyItWorks: 'Python is case-sensitive and renamed Python 2 `Tkinter` to lowercase `tkinter` in Python 3.',
+          },
+          {
+            label: 'Real Mini-Scenario: Menu Checkbutton Toggle State Model',
+            code: `view_opts = {"Status Bar": True, "Line Numbers": False}
+view_opts["Line Numbers"] = not view_opts["Line Numbers"]
+print(sorted(view_opts.items()))`,
+            expectedOutput: "[('Line Numbers', True), ('Status Bar', True)]",
+            whyItWorks: 'Menu checkbuttons maintain toggleable boolean flags just like standalone Checkbuttons inside a dropdown menu.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Menu(..., tearoff=0)', meaning: 'Removes dashed floating menu bar in Tk dropdowns' },
-          { symbol: 'add_separator()', meaning: 'Draws a horizontal divider line inside a Menu' },
+          { symbol: 'add_separator()', meaning: 'Draws a horizontal divider line inside a `Menu`' },
           { symbol: 'add_command', meaning: 'Binds a menu item label to a callback handler' },
         ],
         rememberHook: 'Always lowercase `import tkinter`, disable dashed lines with `tearoff=0`, and never leave `command=` empty!',
+        checkQuestion: 'What does `tearoff=0` do on a Tkinter `Menu`, and why do `Import tKinter` and `command=` fail? Ready for Memory Trace & Python Lab 8?',
       },
     ],
     memoryHooks: [

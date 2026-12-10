@@ -19,10 +19,17 @@ export const PYTHON_MASTERY_TRACK14_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. Custom Decorators, @functools.wraps & 3-Layer Parameterized Decorators',
+        subtopics: [
+          '@deco Desugaring (fn = deco(fn))',
+          '@functools.wraps(fn) Metadata Preservation',
+          'wrapper(*args, **kwargs) Forwarding',
+          '3-Layer Parameterized Decorator Factory',
+          '__name__, __doc__ & __wrapped__',
+        ],
         analogy:
-          '`@deco` is pure syntactic sugar for `fn = deco(fn)`. Add arguments `@limit_calls(3)` and Python first calls `limit_calls(3)` to obtain a decorator `deco`, THEN calls `deco(fn)`!',
+          '`@deco` is pure syntactic sugar for `fn = deco(fn)`. Add arguments like `@limit_calls(3)` and Python first calls `limit_calls(3)` to obtain a decorator `deco`, THEN calls `deco(fn)`!',
         explanation:
-          'Always attach **`@functools.wraps(fn)`** inside `wrapper` so metadata (`__name__`, `__doc__`, `__wrapped__`) survives wrapping intact (critical for unit tests, FastAPI routes, and `inspect.signature`). In a **3-layer parameterized decorator**, the outer factory captures configuration (`limit`, `retries`), the middle function takes `fn`, and the inner `wrapper(*args, **kwargs)` enforces behavior per call.',
+          'A **Decorator** wraps an existing function to add cross-cutting behavior (logging, timing, retries, auth) without modifying its body. Writing `@deco` above `def greet():` is identical to `greet = deco(greet)`. Always place **`@functools.wraps(fn)`** directly above `def wrapper(*args, **kwargs):` so the original `__name__`, `__doc__`, type annotations, and `__wrapped__` pointer are preserved instead of being overwritten by `"wrapper"`. When a decorator itself takes arguments (such as `@tag_result("API")`), add a third outer factory layer: the outer factory receives the configuration argument, the middle layer receives `fn`, and the inner `wrapper(*args, **kwargs)` executes on each call.',
         snippet: `from functools import wraps
 
 def tag_result(prefix):                 # Layer 1: config factory
@@ -39,19 +46,88 @@ def greet(user):
     return f"Hello {user}"
 
 print(greet("Asha"), "| __name__ =", greet.__name__)`,
+        examples: [
+          {
+            label: 'Normal: Preserving __name__ & __doc__ With @wraps',
+            code: `from functools import wraps
+
+def log_call(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        return fn(*args, **kwargs)
+    return wrapper
+
+@log_call
+def square(n):
+    """Return n squared."""
+    return n * n
+
+print(square(5), square.__name__, square.__doc__)`,
+            expectedOutput: '25 square Return n squared.',
+            whyItWorks: '`@wraps(fn)` copies `__name__` (`"square"`) and `__doc__` onto `wrapper` and sets `square.__wrapped__` to the original function.',
+          },
+          {
+            label: 'Edge/Trap: Omitting @wraps Overwrites Identity With "wrapper"',
+            code: `def bad_deco(fn):
+    def wrapper(*args, **kwargs):
+        return fn(*args, **kwargs)
+    return wrapper
+
+@bad_deco
+def compute():
+    """Real doc."""
+    return 42
+
+print("Name:", compute.__name__, "| Doc:", compute.__doc__)`,
+            expectedOutput: 'Name: wrapper | Doc: None',
+            whyItWorks: 'Without `@wraps(fn)`, Python inspects `wrapper` directly, breaking debugging, `help()`, and frameworks like pytest or FastAPI that rely on function metadata.',
+          },
+          {
+            label: 'Real Mini-Scenario: 3-Layer Call-Limit Decorator',
+            code: `from functools import wraps
+
+def limit_calls(max_n):
+    def deco(fn):
+        calls = 0
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            nonlocal calls
+            if calls >= max_n:
+                return "RATE_LIMITED"
+            calls += 1
+            return fn(*args, **kwargs)
+        return wrapper
+    return deco
+
+@limit_calls(2)
+def ping(): return "OK"
+
+print([ping(), ping(), ping()])`,
+            expectedOutput: "['OK', 'OK', 'RATE_LIMITED']",
+            whyItWorks: 'Layer 1 captures `max_n=2`, Layer 2 captures `fn`, and Layer 3 maintains closure counter `calls` via `nonlocal` across invocations.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '@wraps(fn)', meaning: 'Copies __name__, __doc__, and sets __wrapped__ = fn cleanly' },
-          { symbol: '3-layer decorator', meaning: 'Required whenever @deco(...) accepts arguments' },
-          { symbol: 'wrapper(*a, **kw)', meaning: 'Preserves full positional & keyword signatures seamlessly' },
+          { symbol: '3-layer decorator', meaning: 'Required whenever @deco(...) accepts configuration arguments' },
+          { symbol: 'wrapper(*args, **kwargs)', meaning: 'Preserves full positional & keyword signatures seamlessly' },
         ],
-        rememberHook: 'No args (`@deco`) = **2 functions**; With args (`@deco(k)`) = **3 nested functions** + `@wraps(fn)`!',
+        rememberHook: 'No args (`@deco`) = **2 nested functions**; With args (`@deco(k)`) = **3 nested functions** + `@wraps(fn)`!',
+        checkQuestion: 'Why does `@deco(3)` need 3 nested functions while `@deco` needs only 2, and what breaks if you forget `@wraps(fn)`? Ready for Topic 2?',
       },
       {
         title: '2. Iterator Protocol (__iter__ / __next__), StopIteration & yield from',
+        subtopics: [
+          'Iterable (__iter__) vs Iterator (__iter__ + __next__)',
+          'Why iter(it) Must Return self',
+          'StopIteration Exhaustion Signal',
+          'Lazy Generators & yield',
+          'yield from Sub-Iterable Delegation',
+        ],
         analogy:
           'A `list` is a full bookshelf (**Iterable**); an **Iterator** is your bookmark keeping state (`pos`) and handing back one page per `next()` until `StopIteration`!',
         explanation:
-          'Every Python `for x in obj:` loop calls `it = iter(obj)` (`obj.__iter__()`) once, then calls `next(it)` (`it.__next__()`) repeatedly until `StopIteration` stops the loop silently. Notice calling `iter(it)` on an Iterator MUST return `self` so iterators work in both `for` loops and `next()`! Inside generators, **`yield from nested_iter`** flattens nested streams cleanly without manual loops.',
+          'Every Python `for x in obj:` loop runs a two-method protocol under the hood: it calls `it = iter(obj)` (`obj.__iter__()`) once, then calls `next(it)` (`it.__next__()`) repeatedly until **`StopIteration`** is raised, which exits the loop cleanly. An **Iterable** (like `list`) implements `__iter__()` returning a fresh Iterator each time so it can be looped over repeatedly. An **Iterator** implements BOTH `__iter__()` (returning `self`) and `__next__()`, so it is consumed in a single pass! For simpler lazy streams, generator functions use `yield`, and **`yield from sub_iter`** delegates directly to nested iterables without manual inner loops.',
         snippet: `class Countdown:
     def __init__(self, start):
         self.cur = start
@@ -65,19 +141,67 @@ print(greet("Asha"), "| __name__ =", greet.__name__)`,
         return val
 
 print(list(Countdown(3)))  # [3, 2, 1]`,
+        examples: [
+          {
+            label: 'Normal: Custom Iterator Protocol & Manual next()',
+            code: `class StepRange:
+    def __init__(self, stop):
+        self.i, self.stop = 0, stop
+    def __iter__(self):
+        return self
+    def __next__(self):
+        if self.i >= self.stop:
+            raise StopIteration
+        val = self.i
+        self.i += 1
+        return val
+
+it = StepRange(3)
+print(next(it), list(it))`,
+            expectedOutput: '0 [1, 2]',
+            whyItWorks: 'Because `StepRange.__iter__` returns `self`, `list(it)` picks up right where `next(it)` left off (`1, 2`) until `StopIteration`.',
+          },
+          {
+            label: 'Edge/Trap: Single-Use Iterator Exhaustion vs Reusable Iterable',
+            code: `nums = [1, 2, 3]          # Iterable: reusable!
+gen = (x * 10 for x in nums)  # Iterator: single-pass!
+print("Pass 1:", list(gen), "| Pass 2:", list(gen))
+print("List twice:", sum(nums), sum(nums))`,
+            expectedOutput: 'Pass 1: [10, 20, 30] | Pass 2: []\nList twice: 6 6',
+            whyItWorks: 'A generator iterator stays exhausted once `StopIteration` fires, returning `[]` on a second pass, whereas `nums.__iter__()` creates a fresh iterator every time.',
+          },
+          {
+            label: 'Real Mini-Scenario: Flattening Nested Batches With yield from',
+            code: `def flatten(chunks):
+    for chunk in chunks:
+        yield from chunk
+
+stream = [[1, 2], (3, 4), range(5, 7)]
+print(list(flatten(stream)))`,
+            expectedOutput: '[1, 2, 3, 4, 5, 6]',
+            whyItWorks: '`yield from chunk` delegates yielding every item inside each inner iterable directly to the outer generator cleanly.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: '__iter__(self)', meaning: 'Returns an iterator object (usually self on custom iterators)' },
+          { symbol: '__iter__(self)', meaning: 'Returns an iterator object (always self on custom iterators)' },
           { symbol: '__next__(self)', meaning: 'Returns next item OR raises StopIteration when exhausted' },
           { symbol: 'yield from sub', meaning: 'Delegates generator yield/send cleanly into nested sub-iterable' },
         ],
         rememberHook: 'Every Iterator IS an Iterable (`__iter__` returns `self`), NOT every Iterable is an Iterator (`list` has no `__next__`)!',
+        checkQuestion: 'Why does looping twice over a generator yield empty on the second pass while looping twice over a `list` works? Ready for Topic 3?',
       },
       {
         title: '3. Class-Based Context Managers (__enter__ & __exit__ Return Rules)',
+        subtopics: [
+          'with Manager() as handle Protocol',
+          '__enter__(self) Setup & Binding',
+          '__exit__(self, exc_type, exc_val, tb)',
+          'return True (Suppress) vs False (Propagate)',
+        ],
         analogy:
           'When an exception blows up inside a `with` block, Python hands the blast report `(exc_type, exc_val, tb)` directly to `__exit__` BEFORE deciding whether to crash the caller!',
         explanation:
-          'When running `with Manager() as handle:`, Python calls `handle = mgr.__enter__()`. When leaving the `with` block (normally OR via exception/return!), Python guarantees running `mgr.__exit__(exc_type, exc_val, tb)`. If no exception occurred, all 3 parameters are `None`. If an exception DID occur: returning `False`/`None` propagates the crash cleanly after cleanup, whereas returning **`True`** swallows/suppresses the exception!',
+          'Context Managers guarantee resource acquisition and teardown (closing files, releasing locks, rolling back transactions) even when exceptions occur inside the `with` body. Entering `with Manager() as h:` calls `h = mgr.__enter__()`. Exiting the `with` block — whether normally, via `return`, or via an exception — ALWAYS invokes `mgr.__exit__(exc_type, exc_val, tb)`. When no error occurred, all three arguments are `None`. When an exception DID occur inside the block, returning `False` or `None` lets the exception propagate after cleanup, whereas returning **`True`** suppresses the exception completely!',
         snippet: `class SuppressZeroDiv:
     def __enter__(self):
         return self
@@ -90,19 +214,75 @@ print(list(Countdown(3)))  # [3, 2, 1]`,
 with SuppressZeroDiv():
     _ = 10 / 0
 print("Program continues cleanly!")`,
+        examples: [
+          {
+            label: 'Normal: Guaranteed Teardown on Normal Exit & Exception',
+            code: `class Guard:
+    def __enter__(self):
+        print("LOCK")
+        return "conn"
+    def __exit__(self, exc_type, exc_val, tb):
+        print("UNLOCK exc=", exc_type.__name__ if exc_type else None)
+        return False
+
+with Guard() as c:
+    print("USING", c)`,
+            expectedOutput: 'LOCK\nUSING conn\nUNLOCK exc= None',
+            whyItWorks: '`__enter__` returns `"conn"` bound to `c`, and on clean exit `__exit__` receives `(None, None, None)`.',
+          },
+          {
+            label: 'Edge/Trap: Returning True Suppresses Matching Exception Only',
+            code: `class CatchKeyError:
+    def __enter__(self): return self
+    def __exit__(self, exc_type, exc_val, tb):
+        return exc_type is KeyError
+
+with CatchKeyError():
+    _ = {}["missing"]
+print("Survived KeyError cleanly!")`,
+            expectedOutput: 'Survived KeyError cleanly!',
+            whyItWorks: 'Because `__exit__` checks `exc_type is KeyError` and returns `True`, `KeyError` is swallowed while any other exception like `ValueError` still propagates.',
+          },
+          {
+            label: 'Real Mini-Scenario: Auto-Commit / Auto-Rollback DB Transaction',
+            code: `class Tx:
+    def __init__(self, log): self.log = log
+    def __enter__(self): self.log.append("BEGIN"); return self
+    def __exit__(self, exc_type, exc_val, tb):
+        self.log.append("ROLLBACK" if exc_type else "COMMIT")
+        return False
+
+events = []
+try:
+    with Tx(events):
+        raise RuntimeError("boom")
+except RuntimeError:
+    pass
+print(events)`,
+            expectedOutput: "['BEGIN', 'ROLLBACK']",
+            whyItWorks: '`__exit__` sees `exc_type` is non-None, logs `"ROLLBACK"`, and returns `False` so the caller still hears about `RuntimeError`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '__enter__(self)', meaning: 'Setup hook whose return value binds to `as var`' },
           { symbol: '__exit__(..., tb)', meaning: 'Teardown guaranteed on normal exit AND exceptions' },
           { symbol: 'return True in __exit__', meaning: 'Suppresses the raised exception (return False to propagate!)' },
         ],
-        rememberHook: 'Returning `True` from `__exit__` swallows exceptions; returning `False`/`None` cleans up then lets them bubble!',
+        rememberHook: 'Returning `True` from `__exit__` swallows exceptions; returning `False` or `None` cleans up then lets them bubble!',
+        checkQuestion: 'What are the 3 exception arguments passed to `__exit__`, and when does `__exit__` suppress vs propagate an exception? Ready for Topic 4?',
       },
       {
         title: '4. Quick Context Managers via @contextlib.contextmanager',
+        subtopics: [
+          '@contextlib.contextmanager Generator Sugar',
+          'Code Before yield (__enter__) vs After yield (__exit__)',
+          'Mandatory try / yield / finally Cleanup',
+          'Catching Caller Exceptions Inside Generator',
+        ],
         analogy:
           'Instead of writing a full 2-method class, `@contextmanager` lets one generator function pause at `yield`: everything **before `yield`** is `__enter__`, everything **after `yield`** is `__exit__`!',
         explanation:
-          'For 90% of resource managers (timers, temporary files, DB locks), decorate a generator with `@contextlib.contextmanager`. CRITICAL TRAP: always wrap `yield` inside `try: yield res finally: cleanup()`! Without `try/finally`, an exception thrown inside the caller\'s `with` body aborts at `yield`, skipping your cleanup lines after `yield`!',
+          'For 90% of resource managers (timers, temporary files, temp config overrides), decorate a single-yield generator with `@contextlib.contextmanager`. Lines before `yield value` act as `__enter__`, `value` becomes the `as var` target, and lines after `yield` act as `__exit__`. Watch out for the number one bug: always wrap `yield` in `try: yield value finally: cleanup()`! Without `try`/`finally`, an exception inside the caller\'s `with` block is re-thrown right at the `yield` line, skipping any unguarded cleanup code below it.',
         snippet: `from contextlib import contextmanager
 
 @contextmanager
@@ -115,11 +295,74 @@ def open_section(label):
 
 with open_section("db") as tag:
     print("INSIDE", tag)`,
+        examples: [
+          {
+            label: 'Normal: Concise @contextmanager Resource Wrapper',
+            code: `from contextlib import contextmanager
+
+@contextmanager
+def temp_tag(name):
+    print("OPEN", name)
+    try:
+        yield f"[{name}]"
+    finally:
+        print("CLOSE", name)
+
+with temp_tag("job") as t:
+    print("RUN", t)`,
+            expectedOutput: 'OPEN job\nRUN [job]\nCLOSE job',
+            whyItWorks: '`yield` hands `"[job]"` to `t`, pauses while the `with` body runs, then resumes into the `finally` block on exit.',
+          },
+          {
+            label: 'Edge/Trap: Missing try/finally Skips Cleanup on Crash',
+            code: `from contextlib import contextmanager
+
+@contextmanager
+def safe_ctx(log):
+    try:
+        yield
+    finally:
+        log.append("cleaned")
+
+log = []
+try:
+    with safe_ctx(log):
+        raise ValueError("fail")
+except ValueError:
+    pass
+print("Cleanup ran despite ValueError:", log)`,
+            expectedOutput: "Cleanup ran despite ValueError: ['cleaned']",
+            whyItWorks: 'Because Python injects `ValueError` back at `yield`, wrapping `yield` inside `try ... finally` guarantees `"cleaned"` still runs.',
+          },
+          {
+            label: 'Real Mini-Scenario: Temporary Config Override Restored Automatically',
+            code: `from contextlib import contextmanager
+
+cfg = {"debug": False}
+
+@contextmanager
+def override_debug(flag):
+    old = cfg["debug"]
+    cfg["debug"] = flag
+    try:
+        yield cfg
+    finally:
+        cfg["debug"] = old
+
+with override_debug(True):
+    print("Inside with:", cfg["debug"])
+print("After with:", cfg["debug"])`,
+            expectedOutput: 'Inside with: True\nAfter with: False',
+            whyItWorks: 'Saving `old` before `yield` and restoring `cfg["debug"] = old` in `finally` guarantees global config never leaks state across tests.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '@contextmanager', meaning: 'Turns a try/yield/finally generator into a full with-statement manager' },
           { symbol: 'try / yield / finally', meaning: 'Ensures cleanup runs even when caller code raises inside with-block' },
+          { symbol: 'yield value', meaning: 'Passes value to `as var` and pauses until with-block exits' },
         ],
-        rememberHook: 'Inside `@contextmanager`, NEVER omit `try: ... yield ... finally:` — otherwise crashes skip teardown!',
+        rememberHook: 'Inside `@contextmanager`, NEVER omit `try: ... yield ... finally:` — otherwise caller crashes skip teardown!',
+        checkQuestion: 'Why does skipping `try / finally` around `yield` in `@contextmanager` break cleanup when the `with` block raises an error? Ready for Memory Trace & Lab 52?',
       },
     ],
     memoryHooks: [
@@ -358,10 +601,17 @@ print(f"errors={len(errors)}:" + (",".join(errors) if errors else "NONE"))
     conceptSteps: [
       {
         title: '1. @dataclass, field(default_factory=...), __post_init__ & frozen',
+        subtopics: [
+          'Auto __init__, __repr__ & __eq__',
+          'field(default_factory=list) Mutable Guard',
+          '__post_init__(self) Validation Hook',
+          'frozen=True Immutability & __hash__',
+          'order=True & slots=True Options',
+        ],
         analogy:
-          'Writing `__init__`, `__repr__`, and `__eq__` manually for every DTO model wastes time; `@dataclass` writes all three cleanly in one line while flagging `tags: list = []` mistakes!',
+          'Writing `__init__`, `__repr__`, and `__eq__` manually for every DTO model wastes time; `@dataclass` writes all three cleanly in one line while blocking `tags: list = []` bugs!',
         explanation:
-          'Unlike raw Python classes (which let you write `tags=[]` and accidentally share it!), `@dataclass` explicitly throws `ValueError: mutable default ... use default_factory`! Use `field(default_factory=list)`, add `__post_init__(self)` to validate fields right after auto-generated `__init__`, or set `frozen=True` when objects must act as `dict` keys / `set` elements.',
+          '`@dataclass` inspects annotated class attributes and auto-generates `__init__`, readable `__repr__`, and value-based `__eq__`. Unlike plain classes (where `tags = []` silently creates a shared mutable default across all instances!), `@dataclass` raises `ValueError` on mutable defaults and requires **`field(default_factory=list)`** so every instance gets a brand-new list. Add **`__post_init__(self)`** to normalize or validate invariants right after `__init__` runs, pass `order=True` for `<`/`>` sorting, and set **`frozen=True`** to make instances immutable and hashable (usable as `dict` keys or inside `set`s!).',
         snippet: `from dataclasses import dataclass, field
 
 @dataclass(frozen=False, slots=True)
@@ -376,19 +626,76 @@ class Job:
 
 j = Job("J1", 3)
 print(j)  # clean auto __repr__!`,
+        examples: [
+          {
+            label: 'Normal: Default Factory Isolation Across Instances',
+            code: `from dataclasses import dataclass, field
+
+@dataclass
+class Bag:
+    items: list[str] = field(default_factory=list)
+
+a, b = Bag(), Bag()
+a.items.append("pen")
+print("a:", a.items, "| b:", b.items)`,
+            expectedOutput: "a: ['pen'] | b: []",
+            whyItWorks: '`default_factory=list` calls `list()` fresh per instance, so mutating `a.items` never leaks into `b.items`.',
+          },
+          {
+            label: 'Edge/Trap: frozen=True Blocks Mutation & Enables Set/Dict Keys',
+            code: `from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Coord:
+    x: int
+    y: int
+
+pts = {Coord(1, 2), Coord(1, 2)}
+try:
+    Coord(1, 2).x = 9
+except Exception as err:
+    print("Set size:", len(pts), "| Mutation:", type(err).__name__)`,
+            expectedOutput: 'Set size: 1 | Mutation: FrozenInstanceError',
+            whyItWorks: '`frozen=True` generates `__hash__` for set deduplication and blocks attribute reassignment with `FrozenInstanceError`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Post-Init Normalization & Bounds Guard',
+            code: `from dataclasses import dataclass
+
+@dataclass
+class User:
+    name: str
+    age: int
+    def __post_init__(self):
+        self.name = self.name.strip().title()
+        if self.age < 0:
+            raise ValueError("age < 0")
+
+print(User("  asha rao ", 22))`,
+            expectedOutput: "User(name='Asha Rao', age=22)",
+            whyItWorks: '`__post_init__` runs immediately after the generated `__init__`, normalizing `name` and guarding `age` cleanly.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'field(default_factory=list)', meaning: 'Calls list() fresh per instance — zero shared state!' },
           { symbol: '__post_init__(self)', meaning: 'Runs automatically right after dataclass-generated __init__' },
           { symbol: 'frozen=True', meaning: 'Makes attributes read-only and auto-generates __hash__' },
         ],
-        rememberHook: 'Dataclasses ban `= []` automatically — use `field(default_factory=list)` and validate in `__post_init__`!',
+        rememberHook: 'Dataclasses ban `= []` automatically — use `field(default_factory=list)`, validate in `__post_init__`, and use `frozen=True` for hashable values!',
+        checkQuestion: 'Why does `@dataclass` reject `tags: list = []`, and what two abilities does `frozen=True` give a dataclass? Ready for Topic 2?',
       },
       {
         title: '2. __slots__ Memory Optimization & Enum / NamedTuple',
+        subtopics: [
+          'Per-Instance __dict__ Memory Overhead',
+          '__slots__ Fixed C-Struct Storage',
+          'Catching Typo Attributes Immediately',
+          'enum.Enum & auto() Named Constants',
+        ],
         analogy:
           'Every normal Python object carries a full flexible dictionary (`obj.__dict__`) costing ~100+ bytes just to hold 2 numbers; `__slots__` nails fixed drawers directly into the C struct!',
         explanation:
-          'Declaring `__slots__ = ("x", "y")` inside a class (or `@dataclass(slots=True)`) skips creating per-instance `__dict__` entirely. Two instant wins: (1) massive RAM reduction & faster attribute lookup when spawning millions of objects, and (2) catching typo assignments (`pt.z = 5` -> `AttributeError`) immediately! Use `enum.Enum` (`auto()`) for clean constants instead of magic strings.',
+          'By default, every Python instance stores attributes in a per-instance hash table (`obj.__dict__`). Declaring **`__slots__ = ("x", "y")`** (or `@dataclass(slots=True)`) replaces `__dict__` with compact fixed slots directly on the object struct. That delivers two big wins: it cuts memory usage by 2x to 4x when creating millions of objects (plus speeds up attribute access), and it immediately catches typo attribute writes (`pt.z = 5` raises `AttributeError` instead of silently creating a new dict key!). For fixed sets of constants, use `enum.Enum` with `auto()` rather than error-prone magic strings.',
         snippet: `from enum import Enum, auto
 
 class Status(Enum):
@@ -402,18 +709,70 @@ class Point:
 
 p = Point(3, 4)
 print(hasattr(p, "__dict__"), Status.DONE.name)  # False DONE`,
+        examples: [
+          {
+            label: 'Normal: __slots__ Removes __dict__ & Tracks Fixed Fields',
+            code: `class Vec2:
+    __slots__ = ("x", "y")
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+v = Vec2(3, 4)
+print("Has __dict__?", hasattr(v, "__dict__"), "| Slots:", v.__slots__, "| Sum:", v.x + v.y)`,
+            expectedOutput: "Has __dict__? False | Slots: ('x', 'y') | Sum: 7",
+            whyItWorks: 'With `__slots__`, `Vec2` allocates no per-instance `__dict__` hash table, storing `x` and `y` in fixed C-level descriptor slots.',
+          },
+          {
+            label: 'Edge/Trap: Typo Assignment Raises AttributeError Under __slots__',
+            code: `class User:
+    __slots__ = ("name",)
+    def __init__(self, name):
+        self.name = name
+
+u = User("Asha")
+try:
+    u.nmae = "Typo"   # Silent bug without __slots__, instant crash WITH __slots__!
+except AttributeError as err:
+    print("Caught typo:", err)`,
+            expectedOutput: "Caught typo: 'User' object has no attribute 'nmae'",
+            whyItWorks: 'Without `__dict__`, arbitrary new attributes cannot be attached dynamically, turning silent typo bugs into immediate `AttributeError`s.',
+          },
+          {
+            label: 'Real Mini-Scenario: Type-Safe Enum Replacing Magic Strings',
+            code: `from enum import Enum, auto
+
+class Role(Enum):
+    VIEWER = auto()
+    ADMIN = auto()
+
+def can_delete(role):
+    return role is Role.ADMIN
+
+print(can_delete(Role.VIEWER), can_delete(Role.ADMIN), Role.ADMIN.value)`,
+            expectedOutput: 'False True 2',
+            whyItWorks: 'Comparing `Role` members with `is` prevents silent typos like `"amdin"` that plain string comparisons would miss.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '__slots__', meaning: 'Eliminates per-instance __dict__, shrinking RAM & blocking dynamic attrs' },
           { symbol: 'Enum / auto()', meaning: 'Type-safe named constants replacing brittle magic strings/ints' },
         ],
-        rememberHook: '`__slots__` deletes `__dict__` -> saves RAM AND stops typo fields (`p.xs = 1` crashes fast)!',
+        rememberHook: '`__slots__` deletes `__dict__` -> saves 2x-4x RAM AND stops typo fields (`u.nmae = ...` crashes fast)!',
+        checkQuestion: 'What happens to `obj.__dict__` when a class defines `__slots__`, and why does that prevent silent typo attribute bugs? Ready for Topic 3?',
       },
       {
         title: '3. Static Type Hints (typing) & Structural Subtyping (Protocol)',
+        subtopics: [
+          'Python 3.10+ Hints (list[str], int | None)',
+          'Runtime Ignorance vs mypy / pyright Checks',
+          'TypeVar & Generic[T] Preservation',
+          'ABC Nominal Inheritance vs typing.Protocol',
+          'Static Structural Duck Typing',
+        ],
         analogy:
           '**ABC inheritance** checks ID cards ("Did you inherit `Drawable`?"); **`typing.Protocol`** checks abilities ("Does your class have `.draw() -> str`? Great, it fits!")!',
         explanation:
-          'Python stays dynamically typed at runtime unless tools like **`mypy` / `pyright`** check annotations statically. Prefer clean Python 3.10+ syntax (`list[str]`, `int | None`, `Callable[[int], str]`) + `TypeVar`/`Generic`. **`Protocol`** brings static **Duck Typing** — unrelated third-party classes match your interface purely by method signatures without coupling inheritance!',
+          'Python stays dynamically typed at runtime — type annotations do NOT raise runtime errors on mismatch — while static checkers like **`mypy`** and **`pyright`** verify types ahead of time in your editor and CI. Prefer clean Python 3.10+ built-in syntax (`list[str]`, `dict[str, int]`, `int | None`, `Callable[[int], str]`) along with `TypeVar` for generic helpers. Unlike `abc.ABC` (which forces classes to explicitly inherit a base class), **`typing.Protocol`** gives you static **Duck Typing**: any unrelated third-party class that implements the matching method signatures satisfies the `Protocol` automatically!',
         snippet: `from typing import Protocol, TypeVar
 
 T = TypeVar("T")
@@ -429,19 +788,73 @@ class Note:
         return "Learn typing.Protocol"
 
 print(render_item(Note()))  # Note never inherited Summarizable!`,
+        examples: [
+          {
+            label: 'Normal: Unrelated Classes Satisfying One typing.Protocol',
+            code: `from typing import Protocol
+
+class Printable(Protocol):
+    def render(self) -> str: ...
+
+class Invoice:
+    def render(self) -> str: return "INV-101"
+
+class Ticket:
+    def render(self) -> str: return "TKT-9"
+
+def show(obj: Printable) -> None:
+    print(obj.render())
+
+show(Invoice()); show(Ticket())`,
+            expectedOutput: 'INV-101\nTKT-9',
+            whyItWorks: 'Neither `Invoice` nor `Ticket` subclasses `Printable`, yet both satisfy its structural contract statically (`mypy`) and dynamically at runtime.',
+          },
+          {
+            label: 'Edge/Trap: Type Hints Are Not Enforced at Runtime by CPython',
+            code: `def add_ints(a: int, b: int) -> int:
+    return a + b
+
+# Static checker (mypy) flags this, but Python runtime executes it anyway!
+print("Runtime result:", add_ints("Py", "thon"))
+print("Annotations:", add_ints.__annotations__)`,
+            expectedOutput: "Runtime result: Python\nAnnotations: {'a': <class 'int'>, 'b': <class 'int'>, 'return': <class 'int'>}",
+            whyItWorks: 'CPython stores hints in `__annotations__` without runtime type enforcement — CI static analysis (`mypy`/`pyright`) catches the mismatch.',
+          },
+          {
+            label: 'Real Mini-Scenario: Generic First-Item Helper Preserving TypeVar T',
+            code: `from typing import TypeVar
+
+T = TypeVar("T")
+
+def first_or_none(items: list[T]) -> T | None:
+    return items[0] if items else None
+
+print(first_or_none([10, 20]), first_or_none([]))`,
+            expectedOutput: '10 None',
+            whyItWorks: '`TypeVar("T")` tells type checkers that passing `list[int]` returns `int | None` instead of losing element type information (`Any`).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'int | None', meaning: 'Python 3.10+ clean union type replacing Optional[int]' },
           { symbol: 'Protocol', meaning: 'Static duck-typing interface checked by mypy without subclassing' },
           { symbol: 'TypeVar / Generic', meaning: 'Preserves exact element types across generic helpers/containers' },
         ],
-        rememberHook: 'Python ignores type hints at runtime — run `mypy`/`pyright` in CI to enforce them; use `Protocol` for duck interfaces!',
+        rememberHook: 'Python ignores type hints at runtime — run `mypy` or `pyright` to enforce them; use `Protocol` for duck-typed interfaces!',
+        checkQuestion: 'How does `typing.Protocol` differ from `abc.ABC`, and why does `add_ints("Py", "thon")` still run at runtime? Ready for Topic 4?',
       },
       {
         title: '4. Walrus Operator (:=) & Structural Pattern Matching (match/case)',
+        subtopics: [
+          'Walrus Operator (:=) Inline Binding',
+          'match / case Structural Destructuring',
+          'Pattern Guards (case ... if cond:)',
+          'Wildcard _ vs Bare Variable Capture Trap',
+          'Dotted Enum Constants (Status.OK)',
+        ],
         analogy:
           '`match`/`case` is NOT just a C++ `switch`! It destructures nested lists, tuples, dicts, AND binds variables with `if` guards in one readable sweep!',
         explanation:
-          'The **Walrus Operator (`:=`)** binds AND returns a value inside `if`/`while` (`while (chunk := read()):`), cutting duplicate lookups cleanly. **`match`/`case`** (Python 3.10+) matches structural patterns top-to-bottom until the first match succeeds: bind names (`case [cmd, arg]:`), guard with `if` (`case (p, _) if p >= 4:`), and catch fallbacks with wildcard `_` (remember literal `case x:` without `.` captures ANYTHING into variable `x`!).',
+          'The **Walrus Operator (`:=`)** assigns and returns a value inside an expression, eliminating duplicate calls inside `if` or `while` conditions (`while (chunk := read()):`). **Structural Pattern Matching (`match`/`case`)**, introduced in Python 3.10, checks shapes top-to-bottom until the first match succeeds: you can unpack sequences (`case ("OPEN", path):`), match mappings, add boolean `if` guards (`case ("RETRY", n) if n >= 3:`), and catch leftovers with wildcard `case _:`. Watch out for the biggest `match` trap: writing a bare name without a dot (`case STATUS_OK:`) treats `STATUS_OK` as a **capture variable** matching ANYTHING — always use dotted constants like `case Status.OK:`!',
         snippet: `events = [("OPEN", "/api"), ("RETRY", 5), ("PING",)]
 for ev in events:
     match ev:
@@ -451,12 +864,57 @@ for ev in events:
             print("Max retries:", n)
         case _:
             print("Other event")`,
+        examples: [
+          {
+            label: 'Normal: Walrus (:=) Avoiding Duplicate Computation in Comprehensions',
+            code: `raw = ["  ok ", "", "  done", " "]
+cleaned = [s for item in raw if (s := item.strip())]
+print("Non-empty:", cleaned)`,
+            expectedOutput: "Non-empty: ['ok', 'done']",
+            whyItWorks: '`s := item.strip()` computes `.strip()` once per item, checks truthiness in `if`, and reuses `s` as the output value.',
+          },
+          {
+            label: 'Edge/Trap: Bare Identifier Captures Everything vs Dotted Enum Match',
+            code: `from enum import Enum
+
+class Code(Enum):
+    OK = 200
+    ERR = 500
+
+def handle(c):
+    match c:
+        case Code.OK:   # Dotted! Matches value Code.OK, does NOT bind!
+            return "Healthy"
+        case Code.ERR:
+            return "Failed"
+
+print(handle(Code.ERR))`,
+            expectedOutput: 'Failed',
+            whyItWorks: 'Because `Code.OK` has a dot, Python compares by equality instead of binding a new local variable named `OK`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Matching Dict API Commands With Guard Clauses',
+            code: `def route(cmd):
+    match cmd:
+        case {"op": "pay", "amt": amt} if amt > 0:
+            return f"Charged {amt}"
+        case {"op": "pay", "amt": _}:
+            return "Invalid amount"
+        case _:
+            return "Unknown command"
+
+print(route({"op": "pay", "amt": 50}), "|", route({"op": "pay", "amt": -5}))`,
+            expectedOutput: 'Charged 50 | Invalid amount',
+            whyItWorks: 'Dict patterns match required keys even if extra keys exist, and the `if amt > 0` guard rejects non-positive amounts cleanly.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'x := expr', meaning: 'Assigns expr into x inline inside if/while/comprehension conditions' },
           { symbol: 'match / case ... if', meaning: 'Destructures shape + checks optional guard condition' },
           { symbol: 'case _:', meaning: 'Wildcard default branch matching anything remaining' },
         ],
-        rememberHook: 'Beware in `match`: `case STATUS_OK:` WITHOUT a dot treats `STATUS_OK` as a wildcard variable name (`Status.OK` needs a dot!).',
+        rememberHook: 'Beware in `match`: `case STATUS_OK:` WITHOUT a dot treats `STATUS_OK` as a wildcard variable (`Code.OK` needs a dot!).',
+        checkQuestion: 'Why does `case OK:` match every input in `match/case` while `case Code.OK:` matches only that constant? Ready for Memory Trace & Lab 53?',
       },
     ],
     memoryHooks: [
@@ -663,10 +1121,17 @@ print(f"has_dict={any(hasattr(j, '__dict__') for j in jobs.values())}")
     conceptSteps: [
       {
         title: '1. Concurrency Mastery: threading vs multiprocessing vs asyncio',
+        subtopics: [
+          'GIL Impact on threading vs multiprocessing',
+          'Single-Threaded Cooperative asyncio Event Loop',
+          'async def, await & asyncio.gather()',
+          'Blocking Call Trap (time.sleep vs asyncio.sleep)',
+          'asyncio.Semaphore(k) Concurrency Cap',
+        ],
         analogy:
           '**Threads** swap cooks preemptively; **Multiprocessing** builds separate kitchens; **`asyncio`** uses ONE hyper-efficient chef who starts boiling pasta, hits `await` to hand off I/O, and immediately chops onions for Table 2!',
         explanation:
-          'Never call blocking `time.sleep(5)` or blocking `requests.get()` inside an `async def` coroutine — that freezes the entire single-threaded **Event Loop**! Use non-blocking `await asyncio.sleep(...)` / `httpx` + `await asyncio.gather(t1, t2)` (or `asyncio.Semaphore(k)` for rate limiting).',
+          'Choosing the right Python concurrency model starts with the **GIL (Global Interpreter Lock)**, which lets only one thread execute Python bytecode at a time. For CPU-heavy math, use **`multiprocessing`** (separate processes with separate GILs across CPU cores). For legacy blocking I/O pools, **`threading`** releases the GIL while waiting on sockets or disk. For high-concurrency networking (10,000+ sockets), **`asyncio`** runs cooperative single-threaded multitasking via `async def`, `await`, `asyncio.gather()`, and `asyncio.Semaphore(k)` for rate limiting. Never call blocking `time.sleep()` or synchronous `requests.get()` inside an `async def` coroutine — that freezes the entire Event Loop for every task!',
         snippet: `import asyncio
 
 async def fetch(name, delay):
@@ -677,19 +1142,78 @@ async def run_all():
     return await asyncio.gather(fetch("A", 0.01), fetch("B", 0.01))
 
 print("Coroutine factory:", callable(run_all))`,
+        examples: [
+          {
+            label: 'Normal: Concurrent Coroutines via asyncio.run & gather',
+            code: `import asyncio
+
+async def task(name):
+    await asyncio.sleep(0.001)
+    return f"ok:{name}"
+
+async def main():
+    return await asyncio.gather(task("A"), task("B"), task("C"))
+
+print(asyncio.run(main()))`,
+            expectedOutput: "['ok:A', 'ok:B', 'ok:C']",
+            whyItWorks: '`asyncio.gather` schedules all three coroutines concurrently on the Event Loop and returns their results in the original argument order.',
+          },
+          {
+            label: 'Edge/Trap: Forgetting await Returns an Unawaited Coroutine Object',
+            code: `import asyncio
+
+async def fetch_id():
+    return 99
+
+coro = fetch_id()  # Did NOT await!
+print("Is coroutine?", asyncio.iscoroutine(coro))
+print("Awaited result:", asyncio.run(coro))`,
+            expectedOutput: 'Is coroutine? True\nAwaited result: 99',
+            whyItWorks: 'Calling an `async def` function only creates a coroutine object without running its body until it is awaited or passed to `asyncio.run()`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Capping Max Concurrent Workers With Semaphore',
+            code: `import asyncio
+
+async def bounded_work():
+    sem = asyncio.Semaphore(2)
+    active, peak = 0, 0
+    async def job():
+        nonlocal active, peak
+        async with sem:
+            active += 1
+            peak = max(peak, active)
+            await asyncio.sleep(0.001)
+            active -= 1
+    await asyncio.gather(*(job() for _ in range(5)))
+    return peak
+
+print("Max concurrent inside semaphore:", asyncio.run(bounded_work()))`,
+            expectedOutput: 'Max concurrent inside semaphore: 2',
+            whyItWorks: 'Even with 5 queued tasks, `asyncio.Semaphore(2)` guarantees at most 2 coroutines enter the critical section simultaneously.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'async def / await', meaning: 'Pauses ONLY the current coroutine while Event Loop runs other tasks' },
           { symbol: 'asyncio.gather(...)', meaning: 'Schedules multiple coroutines concurrently and collects results' },
           { symbol: 'asyncio.Semaphore(k)', meaning: 'Caps max concurrent async workers cleanly (e.g., 10 HTTP calls)' },
         ],
-        rememberHook: 'I/O with 10k sockets -> `asyncio`; Legacy blocking I/O -> `threading`; Heavy CPU crunch -> `multiprocessing`!',
+        rememberHook: 'High-concurrency I/O -> `asyncio`; Blocking I/O -> `threading`; Heavy CPU crunch -> `multiprocessing`; never block the Event Loop!',
+        checkQuestion: 'Why does `time.sleep(2)` freeze every coroutine in `asyncio` while `await asyncio.sleep(2)` does not? Ready for Topic 2?',
       },
       {
         title: '2. Descriptors (__set_name__, __get__, __set__) — Inside @property & ORMs',
+        subtopics: [
+          'Data Descriptor (__get__ + __set__)',
+          '__set_name__(self, owner, name) Auto-Naming',
+          'Class Access (inst is None) Handling',
+          'Storing Values in instance.__dict__',
+          'How @property, Methods & ORM Fields Work',
+        ],
         analogy:
           'Writing 10 identical `@property` getters/setters repeats code; a **Descriptor** extracts validation (`BoundedInt(1, 16)`) into ONE reusable attribute guard shared across any class!',
         explanation:
-          'A **Data Descriptor** implements `__get__(self, instance, owner)` AND `__set__(self, instance, value)`. When Python evaluates `class Svc: workers = BoundedInt(1, 16)`, Python automatically invokes `BoundedInt.__set_name__(self, Svc, "workers")` so it knows its attribute name (`_workers`) to store values cleanly in `instance.__dict__` (preventing cross-instance collisions!). When accessed on the class itself (`Svc.workers`), `instance` is `None` -> return `self`!',
+          'A **Data Descriptor** is an object placed on a class attribute that defines `__get__(self, inst, owner)` and `__set__(self, inst, value)` to intercept dot access (`obj.attr`) across every instance. When Python builds `class Server: port = BoundedInt(1024, 65535)`, it automatically calls `__set_name__(self, Server, "port")` so the descriptor learns its attribute name without repeating strings. Inside `__get__`, if `inst is None` (class-level lookup like `Server.port`), return `self`! Crucially, store each instance\'s value inside `inst.__dict__` (not on `self`), otherwise all `Server` instances overwrite one shared descriptor variable! This exact protocol powers `@property`, `@classmethod`, method `self` binding, and Django/SQLAlchemy ORM columns.',
         snippet: `class BoundedInt:
     def __init__(self, lo, hi):
         self.lo, self.hi = lo, hi
@@ -706,19 +1230,77 @@ class Server:
     port = BoundedInt(1024, 65535)
 
 s = Server(); s.port = 8080; print(s.port)`,
+        examples: [
+          {
+            label: 'Normal: Reusable Descriptor Validating Bounds Across Instances',
+            code: `class Positive:
+    def __set_name__(self, owner, name): self.key = "_" + name
+    def __get__(self, inst, owner):
+        return self if inst is None else inst.__dict__.get(self.key, 0)
+    def __set__(self, inst, val):
+        if val <= 0: raise ValueError("must be > 0")
+        inst.__dict__[self.key] = val
+
+class Order:
+    qty = Positive(); price = Positive()
+
+o1, o2 = Order(), Order()
+o1.qty = 3; o2.qty = 7
+print("o1:", o1.qty, "| o2:", o2.qty, "| Class attr:", type(Order.qty).__name__)`,
+            expectedOutput: 'o1: 3 | o2: 7 | Class attr: Positive',
+            whyItWorks: 'Storing values in `inst.__dict__[self.key]` keeps `o1` and `o2` isolated, and `inst is None` returns the descriptor cleanly on `Order.qty`.',
+          },
+          {
+            label: 'Edge/Trap: Storing Value on Descriptor self Leaks Across Instances',
+            code: `class LeakyDesc:
+    def __init__(self): self.val = 0
+    def __get__(self, inst, owner): return self.val
+    def __set__(self, inst, val): self.val = val  # BUG: shared across ALL instances!
+
+class Box:
+    x = LeakyDesc()
+
+a, b = Box(), Box()
+a.x = 10; b.x = 99
+print("a.x silently overwritten:", a.x)`,
+            expectedOutput: 'a.x silently overwritten: 99',
+            whyItWorks: 'Because `Box.x` is a single class-level `LeakyDesc` instance, writing `self.val = val` causes `b.x = 99` to clobber `a.x`!',
+          },
+          {
+            label: 'Real Mini-Scenario: Functions Are Non-Data Descriptors Binding self',
+            code: `class Greeter:
+    def hi(self, name):
+        return f"Hi {name}"
+
+g = Greeter()
+# Greeter.hi.__get__(g, Greeter) produces the bound method!
+bound = Greeter.hi.__get__(g, Greeter)
+print("Same behavior:", bound("Asha") == g.hi("Asha"))`,
+            expectedOutput: 'Same behavior: True',
+            whyItWorks: 'Every Python function implements `__get__`, which automatically binds `g` as the first argument (`self`) whenever accessed via an instance.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '__set_name__', meaning: 'Tells descriptor its exact declared attribute name automatically' },
           { symbol: 'inst is None', meaning: 'Class-level access (Server.port) returns descriptor itself' },
           { symbol: 'inst.__dict__', meaning: 'Stores per-instance value safely without polluting shared descriptor' },
         ],
-        rememberHook: 'Every `@property`, method binding (`self`), and ORM `Column()` is powered by Descriptors (`__get__`/`__set__`)!',
+        rememberHook: 'Every `@property`, method binding (`self`), and ORM `Column()` is powered by Descriptors (`__get__`/`__set__`) storing state on `inst.__dict__`!',
+        checkQuestion: 'What breaks if a Descriptor stores its value on `self` instead of `instance.__dict__`, and what should `__get__` return when `instance is None`? Ready for Topic 3?',
       },
       {
         title: '3. Metaclasses (type, __new__ vs __init__) & Class Factories',
+        subtopics: [
+          'Classes as Instances of type',
+          'Dynamic Class Creation type(name, bases, ns)',
+          'Metaclass __new__(mcs, name, bases, ns)',
+          'Instance __new__(cls) vs __init__(self)',
+          'When to Prefer __init_subclass__ or Class Decorators',
+        ],
         analogy:
           'An instance is stamped by its **Class**; a **Class** itself (`class Foo:`) is stamped by its **Metaclass (`type`)**! Override `Meta.__new__` to inspect or auto-register plugins the moment a subclass is defined.',
         explanation:
-          'Writing `class Dog: pass` executes `Dog = type("Dog", (), {})` at import time! Subclassing `type` lets you intercept every subclass definition via `__new__(mcs, name, bases, namespace)` — ideal for plugin auto-registries, enforcing naming/method rules, or ORMs. Note on ordinary classes: `__new__(cls)` runs BEFORE `__init__(self)` and actually allocates & returns the object!',
+          'In Python, classes themselves are runtime objects manufactured by the root metaclass **`type`**: writing `class Dog: pass` executes `Dog = type("Dog", (), {})` at import time! Subclassing `type` (`class PluginMeta(type):`) lets you intercept every class definition in `__new__(mcs, name, bases, namespace)` — useful for plugin auto-registries, enforcing schema contracts, or ORM model construction. On ordinary classes, remember **`__new__(cls)`** allocates and returns the new instance BEFORE **`__init__(self)`** initializes its attributes. For simpler subclass hooks, prefer `__init_subclass__` or class decorators before reaching for full Metaclasses.',
         snippet: `class PluginMeta(type):
     registry = {}
     def __new__(mcs, name, bases, ns):
@@ -734,19 +1316,69 @@ class PdfPlugin(BasePlugin):
     pass
 
 print("Registered plugins:", list(PluginMeta.registry.keys()))  # ['PdfPlugin']`,
+        examples: [
+          {
+            label: 'Normal: Creating a Class Dynamically With 3-Arg type()',
+            code: `Point = type("Point", (), {"dims": 2, "describe": lambda self: f"{self.dims}D"})
+p = Point()
+print("Class of Point:", type(Point).__name__, "| Describe:", p.describe())`,
+            expectedOutput: 'Class of Point: type | Describe: 2D',
+            whyItWorks: 'Three-argument `type(name, bases, namespace)` is literally what Python\'s `class` statement executes under the hood.',
+          },
+          {
+            label: 'Edge/Trap: Forgetting to Return Instance From __new__ Returns None',
+            code: `class BrokenNew:
+    def __new__(cls):
+        _ = super().__new__(cls)
+        # Forgot 'return obj' -> returns None, so __init__ NEVER runs!
+    def __init__(self):
+        print("Init ran!")
+
+obj = BrokenNew()
+print("Result:", obj)`,
+            expectedOutput: 'Result: None',
+            whyItWorks: 'Python only invokes `__init__(self)` if `__new__(cls)` returns an instance of `cls`; omitting `return` yields `None`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Enforcing Required Method via Metaclass',
+            code: `class EnforceRunMeta(type):
+    def __new__(mcs, name, bases, ns):
+        if bases and "run" not in ns:
+            raise TypeError(f"{name} must implement run()")
+        return super().__new__(mcs, name, bases, ns)
+
+class BaseTask(metaclass=EnforceRunMeta):
+    pass
+
+try:
+    class BadTask(BaseTask): pass
+except TypeError as err:
+    print("Blocked at class definition:", err)`,
+            expectedOutput: 'Blocked at class definition: BadTask must implement run()',
+            whyItWorks: '`EnforceRunMeta.__new__` validates concrete subclasses immediately at class definition time before any instance is ever created.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'type(name, bases, dict)', meaning: 'Built-in root metaclass constructing EVERY class in Python' },
           { symbol: '__new__ vs __init__', meaning: '__new__ allocates & returns the object; __init__ mutates/initializes it' },
           { symbol: 'Auto-Registry Meta', meaning: 'Collects concrete subclasses automatically at class-definition time' },
         ],
-        rememberHook: 'Always prefer class decorators or `__init_subclass__` for simple hooks; use **Metaclasses** when enforcing full inheritance hierarchies!',
+        rememberHook: 'Always prefer class decorators or `__init_subclass__` for simple hooks; use **Metaclasses** when enforcing full class hierarchies!',
+        checkQuestion: 'What is the difference between `__new__` and `__init__`, and what happens if `__new__` forgets to return the new instance? Ready for Topic 4?',
       },
       {
         title: '4. CPython Memory (Refcount + gc), dis Bytecode & unittest.mock',
+        subtopics: [
+          'CPython Reference Counting & sys.getrefcount',
+          'Reference Cycles & Generational gc',
+          'dis.dis(fn) PVM Bytecode Inspection',
+          'unittest.mock.MagicMock & @patch',
+          'Modern Packaging (pyproject.toml / uv)',
+        ],
         analogy:
           'Reference counting frees `a = [1]; a = None` the exact millisecond refcount hits `0`, while generational **`gc`** sweeps circular islands (`a.next = a`)! And **`unittest.mock`** swaps real credit-card APIs with fast fake doubles during tests.',
         explanation:
-          'CPython uses primary **Reference Counting** (`sys.getrefcount(obj)` — note calling `getrefcount` adds +1 temp arg ref!) plus a **Cyclic Garbage Collector (`gc.collect()`)** for self-referencing cycles. Inspect compiled PVM stack instructions with `dis.dis(fn)`. In production test suites (`pytest` / `unittest`), replace slow/risky network calls with `unittest.mock.MagicMock` or `@patch("module.api_call", return_value=...)` and manage modern packages cleanly via `pyproject.toml` / `uv`.',
+          'CPython manages memory in two layers. Primary **Reference Counting** immediately deallocates an object the instant its count hits `0` (inspect via `sys.getrefcount(obj)`, noting that passing `obj` as an argument adds `+1` temporary reference!). Because reference counting cannot reclaim circular **reference cycles** (`a.other = b; b.other = a`), Python runs a generational cyclic **Garbage Collector (`gc`)** across generations 0, 1, and 2. You can inspect any function\'s PVM stack instructions with **`dis.dis(fn)`**. In automated tests (`pytest` or `unittest`), isolate external APIs and databases using **`unittest.mock.MagicMock`** or **`@patch`**, and manage modern dependencies via `pyproject.toml` and `uv`.',
         snippet: `import dis, gc
 from unittest.mock import MagicMock
 
@@ -755,13 +1387,60 @@ def add(a, b):
 
 mock_api = MagicMock(return_value={"status": "ok"})
 print("Mock:", mock_api("/pay"), "| GC thresholds:", gc.get_threshold())`,
+        examples: [
+          {
+            label: 'Normal: Inspecting Refcount (+1 Temp Arg) & dis Bytecode',
+            code: `import dis, sys
+
+obj = [1, 2, 3]
+print("Refcount (1 var + 1 arg):", sys.getrefcount(obj))
+def double(x): return x * 2
+ops = [ins.opname for ins in dis.get_instructions(double)]
+print("Opcodes:", ops[:3])`,
+            expectedOutput: "Refcount (1 var + 1 arg): 2\nOpcodes: ['RESUME', 'LOAD_FAST_BORROW', 'LOAD_CONST']",
+            whyItWorks: '`obj` has 1 reference in the local frame plus 1 temporary reference inside `getrefcount(obj)`, and `dis.get_instructions` exposes the PVM opcodes.',
+          },
+          {
+            label: 'Edge/Trap: Reference Cycle Needs gc.collect() to Reclaim',
+            code: `import gc, weakref
+
+class Node:
+    pass
+
+a, b = Node(), Node()
+a.peer, b.peer = b, a          # Cycle! Refcounts stay > 0!
+ref = weakref.ref(a)
+del a, b
+print("Before gc.collect:", ref() is not None)
+gc.collect()
+print("After gc.collect :", ref() is not None)`,
+            expectedOutput: 'Before gc.collect: True\nAfter gc.collect : False',
+            whyItWorks: 'Even after `del a, b`, each `Node` holds a reference to the other (`refcount == 1`), so only `gc.collect()` detects the unreachable cycle and frees both.',
+          },
+          {
+            label: 'Real Mini-Scenario: Mocking External Payment Gateway in Tests',
+            code: `from unittest.mock import MagicMock
+
+def process_order(gateway, amt):
+    res = gateway.charge(amt)
+    return res["ok"]
+
+fake_gw = MagicMock()
+fake_gw.charge.return_value = {"ok": True}
+print("Paid:", process_order(fake_gw, 499))
+fake_gw.charge.assert_called_once_with(499)`,
+            expectedOutput: 'Paid: True',
+            whyItWorks: '`MagicMock` stubs `.charge(499)` without hitting a real network API, and `.assert_called_once_with(499)` verifies the exact outgoing call argument.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'sys.getrefcount', meaning: 'Returns live CPython ref count (+1 from argument pass itself!)' },
           { symbol: 'gc module', meaning: 'Generational cycle detector breaking circular object graphs' },
           { symbol: 'dis.dis(fn)', meaning: 'Prints Python Virtual Machine stack bytecode instructions' },
           { symbol: 'MagicMock / @patch', meaning: 'Replaces external I/O dependencies cleanly in unit tests' },
         ],
-        rememberHook: 'Refcount frees immediately; `gc` breaks **reference cycles** (`a <-> b`); `mock` isolates tests from real network/DB!',
+        rememberHook: 'Refcount frees non-cyclic objects immediately; `gc` breaks **reference cycles** (`a <-> b`); `mock` isolates tests from real network/DB!',
+        checkQuestion: 'Why does `sys.getrefcount(x)` report at least `2`, and what kind of objects require `gc` instead of pure reference counting? Ready for Memory Trace & Lab 54?',
       },
     ],
     memoryHooks: [

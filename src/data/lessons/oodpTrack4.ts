@@ -19,10 +19,11 @@ export const OODP_TRACK4_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: 'Function Templates (`template <class T>`) & Multiple Parameters',
+        subtopics: ['DRY Principle & template <class T> vs <typename T>', 'Compile-Time Type Deduction', 'Explicit Type Argument (<double>)', 'Multiple Type Parameters (<class T1, class T2>)', 'Header Visibility Rule for Templates'],
         analogy:
           'Writing `swapInt(int&, int&)`, `swapDouble(double&, double&)`, and `swapChar(char&, char&)` violates DRY ("Don\'t Repeat Yourself"). A Function Template lets you write ONE `mySwap(T& a, T& b)` where the compiler substitutes `T` wherever you use it.',
         explanation:
-          'You can declare one placeholder `<class T>` or multiple placeholders `<class T1, class T2>`. The compiler deduces `T` automatically from arguments (`myMax(3, 8)` -> `int`), OR you can pass `<double>` explicitly (`myMax<double>(3, 4.5)`) whenever arguments have mixed types so deduction won\'t fail.',
+          'A **Function Template** starts with `template <class T>` (or identically `template <typename T>`) where `T` is a compile-time placeholder, NOT a runtime variant type. When you call `myMax(10, 25)`, the compiler inspects both arguments, deduces `T = int`, and secretly generates a full type-checked `int myMax(int, int)` function binary; calling `myMax(2.5, 9.1)` stamps out a second `double` version automatically! Watch out for mixed argument types: calling `myMax(3, 7.5)` fails deduction because `3` asks for `T = int` while `7.5` asks for `T = double`. You solve that either by forcing the type explicitly at the call site (`myMax<double>(3, 7.5)`) or by declaring multiple template parameters (`template <class T1, class T2>`). Unlike normal `.cpp` functions, template definitions must stay visible in headers because the compiler needs the full body at every call site to stamp out concrete versions.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -42,20 +43,81 @@ int main() {
     showPair(101, "Alice");                 // T1 = int, T2 = const char*
     return 0;
 }`,
+        examples: [
+          {
+            label: 'Normal: Generic Swap Working on Both int and string',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+template <typename T>
+void mySwap(T& a, T& b) {
+    T tmp = a; a = b; b = tmp;
+}
+
+int main() {
+    int x = 5, y = 9;
+    string s1 = "Hi", s2 = "Bye";
+    mySwap(x, y);
+    mySwap(s1, s2);
+    cout << x << "," << y << " | " << s1 << "," << s2 << "\\n";
+    return 0;
+}`,
+            expectedOutput: '9,5 | Bye,Hi',
+            whyItWorks: 'The compiler stamps out two separate functions (`mySwap<int>` and `mySwap<string>`) from one template blueprint, both modifying caller variables via references.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Mixed Argument Types Solved with Explicit <double>',
+            code: `#include <iostream>
+using namespace std;
+
+template <class T>
+T pickMax(T a, T b) { return (a > b) ? a : b; }
+
+int main() {
+    // pickMax(3, 7.5);         // ERROR: conflicting deduction (int vs double)!
+    cout << pickMax<double>(3, 7.5) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '7.5',
+            whyItWorks: 'Passing `<double>` explicitly turns off deduction and tells the compiler to instantiate `pickMax<double>`, cleanly promoting `3` to `3.0`.',
+          },
+          {
+            label: 'Practical Scenario: Heterogeneous Key-Value Printer with Two Type Params',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+template <class K, class V>
+void logEntry(const K& key, const V& val) {
+    cout << "[" << key << "] => " << val << "\\n";
+}
+
+int main() {
+    logEntry("CPU", 92.5);
+    logEntry(404, "Not Found");
+    return 0;
+}`,
+            expectedOutput: '[CPU] => 92.5\n[404] => Not Found',
+            whyItWorks: 'Using two independent placeholders `K` and `V` lets the first and second arguments deduce completely different types simultaneously.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'template <class T>', meaning: 'Declares a generic type placeholder T (identical to template <typename T>).' },
-          { symbol: 'myMax<double>(3, 7.5)', meaning: 'Explicit template specialization at call site when int & double otherwise conflict.' },
+          { symbol: 'template <class T>', meaning: 'Declares a generic type placeholder `T` (identical to `template <typename T>`).' },
+          { symbol: 'myMax<double>(3, 7.5)', meaning: 'Explicit template instantiation at call site when `int` & `double` otherwise conflict.' },
           { symbol: 'template <class T1, class T2>', meaning: 'Allows different types for parameters (e.g., key and value).' }
         ],
         rememberHook:
-          'Mixed arguments (`int`, `double`) break implicit deduction on a single `T`: write `fn<double>(a, b)` OR use two parameters `<class T1, class T2>`!'
+          'Mixed arguments (`int`, `double`) break implicit deduction on a single `T`: write `fn<double>(a, b)` OR use two parameters `<class T1, class T2>`!',
+        checkQuestion: 'Why does `myMax(3, 7.5)` fail to compile with a single `T`, and what are the two clean ways to fix it?'
       },
       {
         title: 'Class Templates (`Stack<T>`) & Out-of-Class Method Definitions',
+        subtopics: ['Generic Class Blueprints', 'Non-Type Template Parameters (int CAP = 50)', 'Default Template Arguments', 'Explicit <Type> Object Instantiation', 'Out-of-Class Method Syntax (template + Class<T>::)'],
         analogy:
           'A lunchbox factory can mold identical lunchboxes for `int` scores, `double` prices, or `string` names just by swapping the label on the blueprint: `Stack<int>` vs `Stack<string>`.',
         explanation:
-          'Inside `template <class T> class Stack`, every method can use `T`. Notice two Classic C++ syntax rules: (1) If you define a class-template method OUTSIDE the class body, you MUST repeat `template <class T>` and write `Stack<T>::push(...)`. (2) Template classes ALWAYS require `<Type>` when declaring objects (`Stack<int> s;`, NOT `Stack s;`).',
+          'A **Class Template** lets an entire data structure store any element type `T` with zero code duplication and full compile-time type safety. You can even mix type parameters with **non-type compile-time constants** (`template <class T, int CAP = 50>`) so `T arr[CAP]` lives directly inside the object without heap overhead, and supply default arguments (`= 50`) so `Stack<int>` uses capacity `50` automatically. Remember two strict syntax rules in classic C++: when declaring an object you MUST provide the type in angle brackets (`Stack<int> s;`, never `Stack s;`), and if you define any member method OUTSIDE the class body, you MUST repeat the full `template <class T, int CAP>` header above it AND qualify the class name as `Stack<T, CAP>::push(...)`.',
         snippet: `template <class T, int CAP = 50>
 class Stack {
     T arr[CAP];
@@ -72,20 +134,97 @@ template <class T, int CAP>
 void Stack<T, CAP>::push(const T& x) {
     if (topIdx + 1 < CAP) arr[++topIdx] = x;
 }`,
+        examples: [
+          {
+            label: 'Normal: Generic Stack<int> and Stack<string> from One Class Template',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+template <class T, int CAP = 10>
+class Stack {
+    T arr[CAP];
+    int topIdx = -1;
+public:
+    void push(const T& x) { if (topIdx + 1 < CAP) arr[++topIdx] = x; }
+    T pop() { return arr[topIdx--]; }
+};
+
+int main() {
+    Stack<int> nums;
+    Stack<string, 4> words;
+    nums.push(10); nums.push(20);
+    words.push("C++");
+    cout << nums.pop() << " " << words.pop() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '20 C++',
+            whyItWorks: '`Stack<int>` uses the default `CAP = 10` while `Stack<string, 4>` overrides `CAP = 4`, generating two distinct type-safe stack classes.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Out-of-Class Method Requires Full template + <T, CAP>::',
+            code: `#include <iostream>
+using namespace std;
+
+template <class T, int CAP>
+class Buffer {
+    T data[CAP];
+public:
+    void set(int i, T val);
+    T get(int i) const { return data[i]; }
+};
+
+template <class T, int CAP>
+void Buffer<T, CAP>::set(int i, T val) { data[i] = val; }
+
+int main() {
+    Buffer<double, 3> b;
+    b.set(0, 3.14);
+    cout << b.get(0) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '3.14',
+            whyItWorks: 'Omitting `template <class T, int CAP>` or writing `Buffer::set` instead of `Buffer<T, CAP>::set` fails to compile; repeating both links the definition cleanly.',
+          },
+          {
+            label: 'Practical Scenario: Fixed-Size Generic Ring/Pair Box with Default Type',
+            code: `#include <iostream>
+using namespace std;
+
+template <class T1 = int, class T2 = double>
+struct Pair {
+    T1 first;
+    T2 second;
+    void print() const { cout << first << ":" << second << "\\n"; }
+};
+
+int main() {
+    Pair<> def{7, 2.5};          // Uses default int, double
+    Pair<char, int> custom{'A', 99};
+    def.print();
+    custom.print();
+    return 0;
+}`,
+            expectedOutput: '7:2.5\nA:99',
+            whyItWorks: 'Default template type parameters let `Pair<>` fall back to `Pair<int, double>`, while `Pair<char, int>` overrides both cleanly.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'template <class T, int CAP = 50>', meaning: 'Mixes a type parameter T with a compile-time integer constant CAP (default 50).' },
-          { symbol: 'Stack<int> s;', meaning: 'Explicitly instantiates the Stack class template for int.' },
+          { symbol: 'template <class T, int CAP = 50>', meaning: 'Mixes a type parameter `T` with a compile-time integer constant `CAP` (default `50`).' },
+          { symbol: 'Stack<int> s;', meaning: 'Explicitly instantiates the `Stack` class template for `int`.' },
           { symbol: 'Stack<T, CAP>::push', meaning: 'Required scope qualification when writing a template method outside its class.' }
         ],
         rememberHook:
-          'Every Class Template method defined outside needs TWO tags: `template <class T>` above AND `ClassName<T>::` on the name!'
+          'Every Class Template method defined outside needs TWO tags: `template <class T>` above AND `ClassName<T>::` on the name!',
+        checkQuestion: 'What two pieces of syntax are mandatory whenever you define a class template method outside its class body?'
       },
       {
-        title: 'Separate `static` Members per Type & Overload Priority',
+        title: 'Separate `static` Members per Type, Overload Priority & Specialization',
+        subtopics: ['Separate Static Storage per Instantiation', 'Out-of-Class Static Template Definition', 'Non-Template Function Overload Priority', 'Forcing Template with fn<int>()', 'Explicit Template Specialization (template <>)'],
         analogy:
           'When `Counter<T>` is stamped for `int` and again for `double`, the compiler generates TWO completely distinct C++ classes (`Counter_int` and `Counter_double`). Therefore `Counter<int>::hits` and `Counter<double>::hits` have SEPARATE memory addresses!',
         explanation:
-          'This is a top exam & interview MCQ! Also remember overload resolution between templates and regular functions: if an exact non-template overload (`void f(int)`) exists, C++ prefers the normal function over `template <class T> void f(T)`. And if you need custom logic for one special type (e.g., `const char*`), write an explicit specialization: `template <> void show<const char*>(const char* s)`.',
+          'Because a template is a code generator, every unique type argument produces an independent compiled class with its own `static` variables—so incrementing `Tracker<int>::created` never touches `Tracker<double>::created`, and the external static definition itself needs `template <class T> int Tracker<T>::created = 0;`. When resolving calls, C++ obeys a strict priority rule: if BOTH a regular non-template function (`void show(int)`) and a function template (`template <class T> void show(T)`) match equally well, the compiler picks the **exact non-template function** first (unless you explicitly force the template with `show<int>(5)`). Finally, when one specific type needs special logic—such as comparing `const char*` C-strings with `strcmp` instead of comparing pointer addresses—you write an **Explicit Template Specialization** starting with `template <>`.',
         snippet: `template <class T>
 class Tracker {
 public:
@@ -97,12 +236,77 @@ int Tracker<T>::created = 0;
 
 // Tracker<int> a, b;   -> Tracker<int>::created == 2
 // Tracker<double> c;   -> Tracker<double>::created == 1 (SEPARATE static var!)`,
+        examples: [
+          {
+            label: 'Normal: Independent static Counters per Instantiated Type',
+            code: `#include <iostream>
+using namespace std;
+
+template <class T>
+struct Tracker {
+    static int count;
+    Tracker() { count++; }
+};
+template <class T> int Tracker<T>::count = 0;
+
+int main() {
+    Tracker<int> a, b;
+    Tracker<double> c;
+    cout << Tracker<int>::count << " " << Tracker<double>::count << "\\n";
+    return 0;
+}`,
+            expectedOutput: '2 1',
+            whyItWorks: '`Tracker<int>` and `Tracker<double>` compile into two separate classes, so `a` and `b` share `Tracker<int>::count` (`2`) while `c` increments `Tracker<double>::count` (`1`).',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Non-Template Overload Beats Template by Default',
+            code: `#include <iostream>
+using namespace std;
+
+void show(int x) { cout << "Exact int: " << x << "\\n"; }
+
+template <class T>
+void show(T x) { cout << "Template: " << x << "\\n"; }
+
+int main() {
+    show(5);       // Calls non-template!
+    show<int>(5);  // Forces template!
+    show(3.5);     // Calls template (T = double)
+    return 0;
+}`,
+            expectedOutput: 'Exact int: 5\nTemplate: 5\nTemplate: 3.5',
+            whyItWorks: 'Overload resolution prefers an exact non-template match (`void show(int)`) over generating a template instance, unless `<int>` explicitly requests the template.',
+          },
+          {
+            label: 'Practical Scenario: Explicit Specialization (template <>) for const char*',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+template <class T>
+bool sameVal(T a, T b) { return a == b; }
+
+template <>
+bool sameVal<const char*>(const char* a, const char* b) {
+    return strcmp(a, b) == 0;
+}
+
+int main() {
+    char s1[] = "hi", s2[] = "hi";
+    cout << sameVal(4, 4) << " " << sameVal<const char*>(s1, s2) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '1 1',
+            whyItWorks: 'Generic `a == b` on `const char*` would compare two different array addresses (`0`), whereas `template <>` swaps in `strcmp` for C-strings while keeping `==` for numbers.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Tracker<int>::created', meaning: 'Each instantiated type T allocates its own independent static variable.' },
+          { symbol: 'Tracker<int>::created', meaning: 'Each instantiated type `T` allocates its own independent `static` variable.' },
           { symbol: 'template <>', meaning: 'Explicit template specialization overriding behavior for one specific concrete type.' }
         ],
         rememberHook:
-          'One blueprint -> N separate generated classes (`int` != `double`), so N separate `static` variables!'
+          'One blueprint -> N separate generated classes (`int` != `double`), so N separate `static` variables!',
+        checkQuestion: 'If both `void f(int)` and `template <class T> void f(T)` exist, which runs for `f(10)`, and why do `Tracker<int>::count` and `Tracker<double>::count` not share memory?'
       }
     ],
     memoryHooks: [
@@ -381,10 +585,11 @@ void Box<T>::set(T v) { x = v; }
     conceptSteps: [
       {
         title: '`try / throw / catch`, Stack Unwinding & Custom `<exception>`',
+        subtopics: ['try / throw / catch Control Flow', 'Stack Unwinding & RAII Destructors', 'Catching Specific-First & Catch-All (...) Last', 'Catch by const Reference & Bare throw; Rethrow', 'Custom std::exception & what()'],
         analogy:
           'Imagine juggling balls on the 3rd floor (`helper()`): if one ball catches fire, you `throw` it straight into the safety net waiting on the 1st floor (`catch` in `main()`), and every staircase door (`}` destructors) slams shut cleanly along the way (Stack Unwinding)! Put small targeted nets ABOVE the giant catch-all net `catch (...)`, or the catch-all steals everything.',
         explanation:
-          'Classic C++ handles Synchronous errors (divide-by-zero checks, out-of-range indices, `bad_alloc`). Avoid `catch (BaseEx e)` by value (causes object slicing!)—always catch by `const` reference (`catch (const exception& e)`). To rethrow without losing the real derived exception, write `throw;`. Note: Java uses `throws` or `finally`—in standard C++, `finally` is replaced cleanly by RAII destructors that run automatically when scope unwinds!',
+          'C++ exception handling isolates normal execution inside `try { ... }`, signals synchronous runtime failures (`bad_alloc`, `out_of_range`, invalid input) with `throw`, and handles them inside `catch` blocks up the call stack. The instant `throw` executes, C++ walks backward out of active function frames (**Stack Unwinding**), automatically running destructors (`~Class()`) for every local stack object along the way—which is why C++ uses **RAII** destructors instead of Java\'s `finally` block or `throws` declarations! Always order `catch` blocks from most specific derived class down to `catch (const exception& e)` and place `catch (...)` strictly LAST so the catch-all doesn\'t swallow earlier handlers. Always catch objects by `const` reference (`const exception& e`) to prevent **Object Slicing**, and if a handler needs to pass the error upward, write bare `throw;` (NOT `throw e;`, which re-throws a sliced copy!). Custom exceptions inherit `public exception` and override `const char* what() const noexcept override`.',
         snippet: `#include <iostream>
 #include <exception>
 using namespace std;
@@ -411,21 +616,97 @@ int main() {
     }
     return 0;
 }`,
+        examples: [
+          {
+            label: 'Normal: Custom std::exception Subclass & Ordered Catch Handlers',
+            code: `#include <iostream>
+#include <stdexcept>
+using namespace std;
+
+int safeDiv(int a, int b) {
+    if (b == 0) throw runtime_error("Division by zero");
+    return a / b;
+}
+
+int main() {
+    try {
+        cout << safeDiv(10, 0) << "\\n";
+    } catch (const runtime_error& e) {
+        cout << "Handled: " << e.what() << "\\n";
+    } catch (...) {
+        cout << "Fallback\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: 'Handled: Division by zero',
+            whyItWorks: '`safeDiv` throws `runtime_error`; control jumps straight to `catch (const runtime_error& e)` before reaching `catch (...)`, printing `e.what()` without slicing.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Stack Unwinding Runs RAII Destructors & Bare throw; Preserves Type',
+            code: `#include <iostream>
+#include <stdexcept>
+using namespace std;
+
+struct FileGuard {
+    ~FileGuard() { cout << "RAII closed!\\n"; }
+};
+
+void inner() {
+    FileGuard fg;
+    throw out_of_range("bad index");
+}
+
+int main() {
+    try {
+        try { inner(); }
+        catch (const exception&) { cout << "Logged\\n"; throw; } // Bare rethrow!
+    } catch (const out_of_range& e) {
+        cout << "Outer caught: " << e.what() << "\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: 'RAII closed!\nLogged\nOuter caught: bad index',
+            whyItWorks: 'Unwinding out of `inner()` runs `~FileGuard()` automatically (replacing `finally`), and bare `throw;` preserves the true `out_of_range` type for the outer `catch`.',
+          },
+          {
+            label: 'Practical Scenario: Catching Primitive & Fallback Errors Safely',
+            code: `#include <iostream>
+using namespace std;
+
+void checkPin(int pin) {
+    if (pin < 0) throw 401;
+    if (pin == 0) throw "Zero PIN forbidden";
+}
+
+int main() {
+    for (int p : {-1, 0}) {
+        try { checkPin(p); }
+        catch (int err) { cout << "Code " << err << "\\n"; }
+        catch (...) { cout << "Catch-all triggered\\n"; }
+    }
+    return 0;
+}`,
+            expectedOutput: 'Code 401\nCatch-all triggered',
+            whyItWorks: 'Integer `-1` matches `catch (int err)` cleanly, while the `const char*` thrown for `0` falls through to `catch (...)` at the end.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'try { ... }', meaning: 'Protected block where thrown exceptions can jump directly to matching catch blocks.' },
-          { symbol: 'catch (const NegAmountEx& e)', meaning: 'Catches by const reference to prevent object slicing and avoid extra copies.' },
-          { symbol: 'catch (...)', meaning: 'Wildcard catch-all handler; MUST appear as the final catch block or it shadows later catches.' },
-          { symbol: 'throw;', meaning: 'Inside a catch block, rethrows the exact active exception preserving its true type.' }
+          { symbol: 'try { ... }', meaning: 'Protected block where thrown exceptions can jump directly to matching `catch` blocks.' },
+          { symbol: 'catch (const NegAmountEx& e)', meaning: 'Catches by `const` reference to prevent object slicing and avoid extra copies.' },
+          { symbol: 'catch (...)', meaning: 'Wildcard catch-all handler; MUST appear as the final `catch` block or it shadows later catches.' },
+          { symbol: 'throw;', meaning: 'Inside a `catch` block, rethrows the exact active exception preserving its true type.' }
         ],
         rememberHook:
-          'Catch SPECIFIC first, BASE next, `catch(...)` LAST. Always catch exceptions by `const&`, and never worry about `finally` because C++ destructors unwind automatically!'
+          'Catch SPECIFIC first, BASE next, `catch(...)` LAST. Always catch exceptions by `const&`, and never worry about `finally` because C++ destructors unwind automatically!',
+        checkQuestion: 'Why is `throw;` better than `throw e;` inside a `catch (const exception& e)` block, and how does C++ replace Java\'s `finally`?'
       },
       {
         title: 'File Streams (`<fstream>`), Open Modes & Error State Flags',
+        subtopics: ['ofstream / ifstream / fstream (<fstream>)', 'Open Modes (in, out, app, ate, trunc, binary)', 'is_open() Validation & Safe Read Loop (while (fin >> x))', 'Why while (!fin.eof()) Repeats Last Record', 'Stream Flags (good, eof, fail, bad) & clear()'],
         analogy:
           '`cin` and `cout` are streams bolted to the keyboard and terminal; `ifstream` and `ofstream` from `<fstream>` are the EXACT SAME pipes plugged into a disk file instead! You even use `<<` and `>>` and `getline()` the exact same way.',
         explanation:
-          'Check `if (!fin.is_open())` (or `if (!fin)`) right after opening! Know the open flags: `ios::in` (read), `ios::out` (write/truncate by default), `ios::app` (always append at EOF), `ios::ate` (open at end, can still `seekp` backward), `ios::binary` (raw unformatted `read((char*)&obj, sizeof(obj))` and `write(...)`), `ios::trunc` (wipe existing content). Remember the Golden Loop Rule: NEVER write `while (!fin.eof())` before reading—use `while (fin >> val)` so you don\'t duplicate the last line on EOF!',
+          'Modern C++ uses `<fstream>` (never legacy `<fstream.h>`): `ofstream` writes to files (`ios::out` default), `ifstream` reads from files (`ios::in` default), and `fstream` supports both. Always verify `if (!fin.is_open())` immediately after opening so you don\'t silently read from a missing file. Master the mode flags: `ios::app` forces EVERY write to the end of the file, `ios::ate` starts at the end once yet lets you seek backward, `ios::trunc` wipes existing content (default for `ofstream`), and `ios::binary` disables newline translation for raw byte I/O. Most importantly, NEVER write `while (!fin.eof())` before extracting data: `eofbit` only turns `true` AFTER a read hits past the end of the file, causing your loop to process the previous variable a second time! Writing `while (fin >> val)` or `while (getline(fin, line))` attempts the read first and enters the body only when it succeeds; afterward, call `fin.clear()` to reset `eofbit`/`failbit` before re-seeking.',
         snippet: `#include <fstream>
 using namespace std;
 
@@ -443,21 +724,81 @@ while (fin >> name >> sc) {
     // Process each valid record
 }
 fin.clear(); // Resets eofbit/failbit before re-seeking!`,
+        examples: [
+          {
+            label: 'Normal: Reading Records Safely with StringStream / Stream Pattern',
+            code: `#include <iostream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+int main() {
+    istringstream fin("Alice 95\\nBob 88\\n"); // Same istream extraction as ifstream!
+    string name; int sc;
+    while (fin >> name >> sc) {
+        cout << name << ":" << sc << "\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: 'Alice:95\nBob:88',
+            whyItWorks: '`while (fin >> name >> sc)` tests the stream state AFTER attempting extraction, so when EOF is reached after `88`, the loop exits cleanly without printing `Bob` twice.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Why while (!fin.eof()) Duplicates the Last Value',
+            code: `#include <iostream>
+#include <sstream>
+using namespace std;
+
+int main() {
+    istringstream fin("10 20");
+    int x = 0;
+    while (!fin.eof()) {
+        fin >> x; // After reading 20, eof() is STILL false! Next >> fails & leaves x=20!
+        cout << x << " ";
+    }
+    return 0;
+}`,
+            expectedOutput: '10 20 20',
+            whyItWorks: 'Reading `20` stops right at the end without triggering `eofbit` yet, so the loop runs one extra time, `fin >> x` fails leaving `x == 20`, and `20` prints twice!',
+          },
+          {
+            label: 'Practical Scenario: Resetting Stream Error Flags with clear()',
+            code: `#include <iostream>
+#include <sstream>
+using namespace std;
+
+int main() {
+    istringstream fin("42");
+    int x;
+    while (fin >> x) cout << "Read=" << x << " ";
+    cout << "eof=" << fin.eof() << " ";
+    fin.clear(); // Must clear eofbit/failbit before seeking back!
+    fin.seekg(0, ios::beg);
+    fin >> x;
+    cout << "ReRead=" << x << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Read=42 eof=1 ReRead=42',
+            whyItWorks: 'Once the `while` loop hits EOF, `eofbit` and `failbit` are set; calling `fin.clear()` restores `good()` state so `seekg(0, ios::beg)` and a second read succeed.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'ofstream / ifstream / fstream', meaning: 'Output (write), Input (read), and Bidirectional file streams in <fstream>.' },
-          { symbol: 'ios::app vs ios::ate', meaning: 'app forces EVERY write to the end; ate only positions initially at end (allows seeking back).' },
-          { symbol: 'while (fin >> x)', meaning: 'Safe read loop checking stream state AFTER attempting extraction (never !fin.eof() alone).' },
-          { symbol: 'fin.clear()', meaning: 'Clears eofbit/failbit flags so an already-open stream can seekg() and read again.' }
+          { symbol: 'ofstream / ifstream / fstream', meaning: 'Output (write), Input (read), and Bidirectional file streams in `<fstream>`.' },
+          { symbol: 'ios::app vs ios::ate', meaning: '`app` forces EVERY write to the end; `ate` only positions initially at end (allows seeking back).' },
+          { symbol: 'while (fin >> x)', meaning: 'Safe read loop checking stream state AFTER attempting extraction (never `!fin.eof()` alone).' },
+          { symbol: 'fin.clear()', meaning: 'Clears `eofbit`/`failbit` flags so an already-open stream can `seekg()` and read again.' }
         ],
         rememberHook:
-          'Use `while (fin >> x)`—NEVER `while (!fin.eof())` (`eof()` only flips AFTER a failed read past the end!).'
+          'Use `while (fin >> x)`—NEVER `while (!fin.eof())` (`eof()` only flips AFTER a failed read past the end!).',
+        checkQuestion: 'What is the difference between `ios::app` and `ios::ate`, and why does `while (!fin.eof())` often duplicate the last item?'
       },
       {
         title: 'Random File Access (`seekg`/`seekp`, `tellg`/`tellp`) & Binary Records',
+        subtopics: ['Get Pointer (seekg / tellg) vs Put Pointer (seekp / tellp)', 'Anchors: ios::beg, ios::cur, ios::end', 'Measuring File Size via seekg(0, ios::end) + tellg()', 'Binary Record I/O (write / read + reinterpret_cast)', 'Fixing Byte-Offset Jumps'],
         analogy:
           'Text streams read sequentially like a cassette tape. Binary random-access streams work like a vinyl record needle: `tellg()` tells you which byte groove the read needle is on, and `seekg(offset, origin)` lifts and drops the needle directly at the byte you want!',
         explanation:
-          'Remember `g` = **get** (input/reading: `seekg`, `tellg`) and `p` = **put** (output/writing: `seekp`, `tellp`). Three base anchors: `ios::beg` (start of file, default), `ios::cur` (current cursor), `ios::end` (end of file). To measure total file size in bytes: `fin.seekg(0, ios::end); long bytes = fin.tellg();`. Remember: if you read until EOF first, call `fin.clear()` BEFORE calling `fin.seekg(0, ios::beg)`!',
+          'Sequential files force you to scan every byte from the start, whereas random-access binary streams jump straight to any record in `O(1)` time. Remember the letter mnemonic: **`g` = get** (the input/read cursor: `seekg`, `tellg`) and **`p` = put** (the output/write cursor: `seekp`, `tellp`). `seekg(offset, dir)` moves the cursor relative to one of three anchors: `ios::beg` (byte `0` at file start), `ios::cur` (current cursor position, supporting negative offsets like `-4`), or `ios::end` (one byte past the end, great for computing file size with `seekg(0, ios::end); long bytes = tellg();`). For fixed-size binary structs or arrays (`ios::binary`), use `write(reinterpret_cast<const char*>(&rec), sizeof(rec))` and `read(reinterpret_cast<char*>(&rec), sizeof(rec))` so record `k` sits cleanly at byte offset `k * sizeof(rec)`.',
         snippet: `// Binary random-access example:
 fstream bio("data.bin", ios::out | ios::in | ios::binary | ios::trunc);
 int nums[3] = {10, 20, 30};
@@ -466,31 +807,154 @@ bio.write((char*)nums, sizeof(nums));
 bio.seekg(1 * sizeof(int), ios::beg); // Jump directly to index 1!
 int mid = 0;
 bio.read((char*)&mid, sizeof(mid));   // mid == 20!`,
+        examples: [
+          {
+            label: 'Normal: Jumping Directly to Record Index via seekg(idx * sizeof, ios::beg)',
+            code: `#include <iostream>
+#include <sstream>
+using namespace std;
+
+int main() {
+    stringstream bio(ios::in | ios::out | ios::binary);
+    int nums[3] = {10, 20, 30};
+    bio.write(reinterpret_cast<const char*>(nums), sizeof(nums));
+    bio.seekg(2 * sizeof(int), ios::beg); // Jump straight to index 2!
+    int third = 0;
+    bio.read(reinterpret_cast<char*>(&third), sizeof(third));
+    cout << "Index 2 = " << third << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Index 2 = 30',
+            whyItWorks: 'Multiplying index `2` by `sizeof(int)` lands the get cursor directly on the 3rd integer in the binary stream without reading `10` or `20`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Computing Total Byte Length & Overwriting with seekp',
+            code: `#include <iostream>
+#include <sstream>
+using namespace std;
+
+int main() {
+    stringstream ss("HelloWorld");
+    ss.seekg(0, ios::end);
+    cout << "Bytes=" << ss.tellg() << " ";
+    ss.seekp(5, ios::beg); // Move put pointer over 'W'
+    ss << "C++!!";
+    cout << ss.str() << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Bytes=10 HelloC++!!',
+            whyItWorks: '`seekg(0, ios::end)` plus `tellg()` reports `10` bytes, and `seekp(5, ios::beg)` moves the write cursor to byte `5` to overwrite `"World"` in place with `"C++!!"`.',
+          },
+          {
+            label: 'Practical Scenario: Relative Backward Jump with ios::cur',
+            code: `#include <iostream>
+#include <sstream>
+using namespace std;
+
+int main() {
+    istringstream iss("ABCDE");
+    char a, b;
+    iss.seekg(3, ios::beg);  // At 'D' (pos 3)
+    iss.get(a);              // Reads 'D', pos becomes 4
+    iss.seekg(-2, ios::cur); // Step back 2 bytes -> pos 2 ('C')
+    iss.get(b);
+    cout << a << " " << b << " pos=" << iss.tellg() << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'D C pos=3',
+            whyItWorks: '`ios::cur` anchors relative to the current get cursor (`4 + (-2) = 2`), reading `C` and leaving `tellg()` at `3`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'seekg / tellg', meaning: 'Move or query the GET (read) pointer inside an input stream.' },
           { symbol: 'seekp / tellp', meaning: 'Move or query the PUT (write) pointer inside an output stream.' },
           { symbol: 'ios::beg / cur / end', meaning: 'Reference anchor for positive/negative byte offsets (beginning, current, end).' }
         ],
         rememberHook:
-          '`g` = Get (Read cursor). `p` = Put (Write cursor). Always `clear()` EOF flags before rewinding with `seekg(0, ios::beg)`!'
+          '`g` = Get (Read cursor). `p` = Put (Write cursor). Always `clear()` EOF flags before rewinding with `seekg(0, ios::beg)`!',
+        checkQuestion: 'How do you jump directly to record `k` of a binary file of `Student` structs, and how do you compute a file\'s size in bytes using `seekg` and `tellg`?'
       },
       {
-        title: 'UML Package, Component & Deployment Diagrams (Unit 4)',
+        title: 'UML Package, Component & Deployment Diagrams',
+        subtopics: ['Package Diagram Folders & Visibility (+, -)', '<<import>> (Public) vs <<access>> (Private) Dependencies', 'Component Diagram (<<component>> Tabbed Box)', 'Lollipop Provided (O-) vs Socket Required (C-) Interfaces', 'Deployment Diagram 3D Nodes (Device vs Execution Env) & Artifacts'],
         analogy:
           'When an app grows to 500 classes, Class Diagrams become unreadable spaghetti. **Package Diagrams** put classes into labeled folders (`GUI`, `Database`) linked by `<<import>>` or `<<access>>`. **Component Diagrams** show plug-and-play executable modules plugging balls into sockets (interfaces). **Deployment Diagrams** draw 3D physical cubes (`WebServer`, `CloudDB`) showing which computer hardware runs which component!',
         explanation:
-          'Exam quick checks for Unit 4 UML: (1) Package visibility `+` public, `-` private; `<<import>>` pulls contents into target public namespace whereas `<<access>>` keeps them private. (2) Component notation uses a tabbed rectangle or `<<component>>` icon, with a **lollipop** circle (`O-`) for a *provided* interface and a **half-moon socket** (`C-`) for a *required* interface. (3) Deployment Diagram connects 3D **Nodes** (Device hardware vs Execution Environment like JVM/Docker) via communication path lines containing deployed **Artifacts** (`app.exe`, `lib.dll`).',
+          'Large systems require architectural UML views beyond individual classes. **Package Diagrams** group related classes or sub-packages into tabbed folders representing logical namespaces, marking members `+` (`public`) or `-` (`private`); a dashed `<<import>>` dependency merges imported public names into the target\'s public namespace (transitive), whereas `<<access>>` lets the package use them privately without re-exporting them. **Component Diagrams** model replaceable modular software units (`<<component>>` or a rectangle with two small tabs), exposing a **lollipop** circle (`O-`) for every interface the component *provides* and a **half-moon socket** (`C-`) for every interface it *requires*—connecting lollipop to socket represents assembly wiring. Finally, **Deployment Diagrams** map software to real-world infrastructure using 3D **Node** cubes—either physical hardware **Devices** (`<<device>>` Server) or nested **Execution Environments** (`<<executionEnvironment>>` Docker/OS)—hosting deployed binary **Artifacts** (`app.exe`, `lib.so`) linked by communication paths.',
         snippet: `// Unit 4 Architectural UML Summary:
 //   - Package Diagram   : Folders organizing logical namespaces (<<import>> vs <<access>>)
 //   - Component Diagram : Logical modular blocks + Lollipop (Provided) / Socket (Required)
 //   - Deployment Diagram: Physical 3D Node cubes (Servers/Devices) + deployed Artifacts`,
+        examples: [
+          {
+            label: 'Normal: Mapping C++ Namespaces to Package <<import>> vs <<access>>',
+            code: `#include <iostream>
+using namespace std;
+
+namespace CoreMath { int add(int a, int b) { return a + b; } }
+namespace PublicAPI {
+    using namespace CoreMath; // Like <<import>>: exposes add() publicly
+}
+namespace InternalSvc {
+    int run() { return CoreMath::add(4, 6); } // Like <<access>>: private usage only
+}
+
+int main() {
+    cout << PublicAPI::add(2, 3) << " " << InternalSvc::run() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '5 10',
+            whyItWorks: '`PublicAPI` re-exports `CoreMath` symbols (`<<import>>` behavior), while `InternalSvc` uses `CoreMath` internally without exposing it to callers (`<<access>>` behavior).',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Component Lollipop (Provided) + Socket (Required) Wiring',
+            code: `#include <iostream>
+using namespace std;
+
+struct IPayment { virtual int charge(int cents) = 0; virtual ~IPayment() {} }; // Interface
+struct StripeComp : IPayment { // Lollipop (O-): PROVIDES IPayment
+    int charge(int c) override { return c; }
+};
+struct CartComp {              // Socket (C-): REQUIRES IPayment
+    IPayment* svc;
+    explicit CartComp(IPayment* p) : svc(p) {}
+    void checkout(int c) { cout << "Charged " << svc->charge(c) << "\\n"; }
+};
+
+int main() {
+    StripeComp provider;
+    CartComp consumer(&provider); // Wires Lollipop into Socket!
+    consumer.checkout(500);
+    return 0;
+}`,
+            expectedOutput: 'Charged 500',
+            whyItWorks: '`StripeComp` provides `IPayment` (lollipop), and `CartComp` requires `IPayment*` (socket), allowing modular replacement without coupling `CartComp` to Stripe.',
+          },
+          {
+            label: 'Practical Scenario: Deployment Mapping (Node -> Execution Env -> Artifact)',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+struct Node { string hw, env, artifact; };
+
+int main() {
+    Node web{"CloudVM-01", "Ubuntu-24.04", "api_server.bin"};
+    cout << "[" << web.hw << "] runs [" << web.env << "] hosting " << web.artifact << "\\n";
+    return 0;
+}`,
+            expectedOutput: '[CloudVM-01] runs [Ubuntu-24.04] hosting api_server.bin',
+            whyItWorks: 'In a UML Deployment Diagram, physical Device nodes contain Execution Environments which in turn host concrete deployed Artifacts.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: '<<import>> vs <<access>>', meaning: 'Package dependency: public import (transitive) vs private access (non-transitive).' },
+          { symbol: '`<<import>>` vs `<<access>>`', meaning: 'Package dependency: public import (transitive) vs private access (non-transitive).' },
           { symbol: 'Lollipop O- vs Socket C-', meaning: 'Component Diagram: Provided interface (ball) matches Required interface (socket).' },
           { symbol: '3D Node Cube', meaning: 'Deployment Diagram physical hardware or execution runtime hosting software artifacts.' }
         ],
         rememberHook:
-          'Package = Folders (Logical code). Component = Plug-in Modules (Ball & Socket). Deployment = 3D Hardware Cubes (Where binaries run!).'
+          'Package = Folders (Logical code). Component = Plug-in Modules (Ball & Socket). Deployment = 3D Hardware Cubes (Where binaries run!).',
+        checkQuestion: 'What is the difference between `<<import>>` and `<<access>>` in a Package Diagram, and which UML symbol represents a Provided vs Required Component interface?'
       }
     ],
     memoryHooks: [
@@ -757,10 +1221,11 @@ int main() {
     conceptSteps: [
       {
         title: 'Sequence Containers (`vector`, `deque`, `list`) & Container Adaptors',
+        subtopics: ['vector Contiguous O(1) Random Access & Reallocation', 'deque Double-Ended push_front/push_back', 'list Doubly-Linked O(1) Splice/Erase & .sort()', 'forward_list & Fixed array<T, N>', 'Adaptors (stack, queue, priority_queue) & Void pop()'],
         analogy:
-          'Pick the crate that fits the job: `vector` is a row of numbered lockers (instant `v[5]`, fast `push_back`, slow front-insert). `deque` is a train open at BOTH ends (`push_front` AND `push_back`). `list` is a paperchain where snipping/adding in the middle is instant ($O(1)$) using an iterator, though you can\'t jump straight to `l[5]`. `stack` (plates: LIFO) and `queue` (ticket line: FIFO) hide iterators completely so you obey strict order!',
+          'Pick the crate that fits the job: `vector` is a row of numbered lockers (instant `v[5]`, fast `push_back`, slow front-insert). `deque` is a train open at BOTH ends (`push_front` AND `push_back`). `list` is a paperchain where snipping/adding in the middle is instant (`O(1)`) using an iterator, though you can\'t jump straight to `l[5]`. `stack` (plates: LIFO) and `queue` (ticket line: FIFO) hide iterators completely so you obey strict order!',
         explanation:
-          'Watch out for iterator invalidation on `vector`: when `v.push_back()` exceeds `capacity()`, `vector` allocates a bigger block and moves elements, invalidating old pointers/iterators! Also remember `stack`, `queue`, and `priority_queue` are **Adaptors** built on top of `deque` or `vector`—you interact strictly through `push`, `pop`, `top`/`front`, `empty`, and `size`.',
+          'STL sequence containers store elements linearly in insertion order, trading off random indexing against front/middle edits. `std::vector<T>` stores elements contiguously in one heap buffer (`O(1)` `v[i]` and amortized `O(1)` `push_back`), but exceeding `capacity()` reallocates a larger buffer and invalidates existing pointers and iterators! `std::deque<T>` supports `O(1)` `push_front`, `push_back`, and `dq[i]`. `std::list<T>` is a doubly-linked list (`forward_list` is singly-linked) with `O(1)` middle insert/erase given an iterator, NO `[]` indexing, and its own `.sort()` member because `std::sort` requires random-access iterators; `std::array<T, N>` wraps fixed-size stack arrays safely. Finally, `stack` (LIFO), `queue` (FIFO), and `priority_queue` (max-heap) are **Container Adaptors** wrapping `deque`/`vector`: they expose NO iterators, and remember `pop()` returns `void` so always read `top()`/`front()` BEFORE calling `pop()`!',
         snippet: `#include <vector>
 #include <list>
 #include <deque>
@@ -779,21 +1244,79 @@ lst.sort();                             // Note: list has its OWN .sort()!
 
 stack<int> st;                          // LIFO adaptor: push / top / pop (void!)
 st.push(99); int topVal = st.top(); st.pop();`,
+        examples: [
+          {
+            label: 'Normal: vector, deque & list.sort() Working Together',
+            code: `#include <iostream>
+#include <vector>
+#include <deque>
+#include <list>
+using namespace std;
+
+int main() {
+    vector<int> v{10, 20};
+    deque<int> dq{5}; dq.push_front(1); dq.push_back(9);
+    list<int> lst{30, 10, 20}; lst.sort();
+    cout << v[1] << " | " << dq.front() << "," << dq.back() << " | " << lst.front() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '20 | 1,9 | 10',
+            whyItWorks: '`vector` indexes directly with `v[1]`, `deque` inserts at both ends (`1` and `9`), and `list` uses its built-in `lst.sort()` to put `10` first.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: stack::pop() Returns void & priority_queue Is Max-Heap',
+            code: `#include <iostream>
+#include <stack>
+#include <queue>
+using namespace std;
+
+int main() {
+    stack<int> st; st.push(10); st.push(25);
+    int topEl = st.top(); st.pop(); // Read top() BEFORE pop()!
+    priority_queue<int> pq;
+    pq.push(5); pq.push(40); pq.push(12);
+    cout << "stack=" << topEl << " pq_top=" << pq.top() << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'stack=25 pq_top=40',
+            whyItWorks: '`st.pop()` returns `void` so `int x = st.pop();` fails to compile; `priority_queue<int>` keeps the largest element (`40`) on top by default.',
+          },
+          {
+            label: 'Practical Scenario: Reserving vector Capacity to Prevent Reallocation',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> v;
+    v.reserve(4); // Pre-allocate space for 4 ints so pointers stay valid!
+    v.push_back(7); v.push_back(8);
+    int* p = &v[0];
+    v.push_back(9); v.push_back(10);
+    cout << "size=" << v.size() << " cap=" << v.capacity() << " *p=" << *p << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'size=4 cap=4 *p=7',
+            whyItWorks: 'Calling `v.reserve(4)` allocates capacity `4` upfront so subsequent `push_back` calls do not reallocate the buffer or dangle `p`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'vector<T>', meaning: 'Contiguous dynamic array; O(1) v[i], fast push_back, supports random-access iterators.' },
-          { symbol: 'deque<T>', meaning: 'Double-ended queue; O(1) push_front AND push_back, plus v[i] access.' },
-          { symbol: 'list<T>', meaning: 'Doubly-linked list; O(1) insert/erase anywhere via iterator, NO v[i], uses lst.sort().' },
-          { symbol: 'stack<T> / queue<T>', meaning: 'Container adaptors restricting access to LIFO/FIFO; st.pop() returns void!' }
+          { symbol: '`vector<T>`', meaning: 'Contiguous dynamic array; `O(1)` `v[i]`, fast `push_back`, supports random-access iterators.' },
+          { symbol: '`deque<T>`', meaning: 'Double-ended queue; `O(1)` `push_front` AND `push_back`, plus `dq[i]` access.' },
+          { symbol: '`list<T>`', meaning: 'Doubly-linked list; `O(1)` insert/erase anywhere via iterator, NO `v[i]`, uses `lst.sort()`.' },
+          { symbol: '`stack<T>` / `queue<T>`', meaning: 'Container adaptors restricting access to LIFO/FIFO; `st.pop()` returns `void`!' }
         ],
         rememberHook:
-          '`std::sort(lst.begin(), lst.end())` FAILS on `list` because `list` lacks random-access iterators—call `lst.sort()`! And `stack::pop()` returns `void` (read `top()` FIRST!).'
+          '`std::sort(lst.begin(), lst.end())` FAILS on `list` because `list` lacks random-access iterators—call `lst.sort()`! And `stack::pop()` returns `void` (read `top()` FIRST!).',
+        checkQuestion: 'Why does `std::sort(lst.begin(), lst.end())` fail on `std::list`, and why must you call `st.top()` before `st.pop()` on a `stack`?'
       },
       {
         title: 'Associative Containers (`set`, `multiset`, `map`, `multimap`)',
+        subtopics: ['Red-Black Tree O(log n) Sorted Storage', 'set (Unique) vs multiset (Duplicates Allowed)', 'map<K, V> Auto-Insertion Trap with m[key]', 'Safe Read-Only Lookup with m.find(key) != m.end()', 'multimap Using insert(make_pair(k, v)) (No [])'],
         analogy:
           'A `set` is a self-alphabetizing guest list that quietly ignores duplicates (`insert(5)` twice keeps one `5`). A `map<string, int>` is a sorted phonebook (`name -> number`) where `freq[word]++` automatically inserts `0` on first sight and increments it!',
         explanation:
-          'Classic associative containers (`set`, `multiset`, `map`, `multimap`) keep keys AUTOMATICALLY SORTED in ascending order using a Red-Black Tree ($O(\\log n)$ insert/find/erase). Beware two classic traps: (1) `m[key]` inserts a default entry if `key` doesn\'t exist yet—use `m.find(key) != m.end()` to check safely without mutating the map! (2) `multimap` allows duplicate keys so it does NOT support `mm[key]`—use `mm.insert(make_pair(k, v))`.',
+          'STL associative containers (`set`, `multiset`, `map`, `multimap`) store keys inside balanced Red-Black Trees, keeping every element **automatically sorted in ascending order** with `O(log n)` insertion, lookup, and erasure. `set` and `map` enforce unique keys (inserting a duplicate key into a `set` is ignored), whereas `multiset` and `multimap` allow duplicate keys. Watch out for two classic traps: first, `m[key]` on a `map` inserts a default-initialized entry (`0` or `""`) if `key` was missing—so for read-only checks or `const` maps, ALWAYS write `m.find(key) != m.end()` (or `m.count(key)`) instead! Second, `multimap` allows multiple values per key so it does NOT support `mm[key]` at all—insert entries with `mm.insert(make_pair(k, v))` or `mm.emplace(k, v)`.',
         snippet: `#include <set>
 #include <map>
 #include <string>
@@ -809,20 +1332,81 @@ counts["banana"] = 5;
 if (counts.find("cherry") == counts.end()) {
     // Safe lookup: does NOT accidentally insert "cherry" -> 0!
 }`,
+        examples: [
+          {
+            label: 'Normal: Sorted Unique set & Word Frequency map',
+            code: `#include <iostream>
+#include <set>
+#include <map>
+#include <string>
+using namespace std;
+
+int main() {
+    set<int> s{30, 10, 30, 20};
+    for (int x : s) cout << x << " ";
+    map<string, int> freq;
+    freq["hi"]++; freq["hi"]++; freq["bye"]++;
+    cout << "| hi=" << freq["hi"] << " bye=" << freq["bye"] << "\\n";
+    return 0;
+}`,
+            expectedOutput: '10 20 30 | hi=2 bye=1',
+            whyItWorks: '`set` discards the duplicate `30` and iterates in sorted order (`10 20 30`); `map` auto-creates `"hi"` at `0` on first `[]` access and increments it twice to `2`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: m[missing] Mutates the Map Size vs m.find()',
+            code: `#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main() {
+    map<string, int> m{{"a", 1}};
+    bool found = (m.find("ghost") != m.end());
+    cout << "After find size=" << m.size() << " found=" << found << " ";
+    int val = m["ghost"]; // Mutates map by inserting {"ghost", 0}!
+    cout << "After [] size=" << m.size() << " val=" << val << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'After find size=1 found=0 After [] size=2 val=0',
+            whyItWorks: '`m.find("ghost")` leaves `m.size()` at `1`, whereas reading `m["ghost"]` silently inserts a default `0` entry and increases `m.size()` to `2`.',
+          },
+          {
+            label: 'Practical Scenario: multimap Grouping Duplicate Keys with equal_range',
+            code: `#include <iostream>
+#include <map>
+#include <string>
+using namespace std;
+
+int main() {
+    multimap<string, int> scores;
+    scores.insert(make_pair("Ana", 85));
+    scores.insert(make_pair("Ana", 92));
+    auto range = scores.equal_range("Ana");
+    for (auto it = range.first; it != range.second; ++it) {
+        cout << it->first << ":" << it->second << " ";
+    }
+    return 0;
+}`,
+            expectedOutput: 'Ana:85 Ana:92 ',
+            whyItWorks: '`multimap` forbids `[]` because one key maps to multiple values; `equal_range("Ana")` returns the `[first, second)` iterator pair covering all entries for `"Ana"`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'set<T> / multiset<T>', meaning: 'Sorted collection of keys (set = unique only; multiset = duplicates allowed).' },
-          { symbol: 'map<K, V> / multimap<K, V>', meaning: 'Sorted key->value pairs (pair.first = key, pair.second = value).' },
-          { symbol: 'm.find(k) != m.end()', meaning: 'Safe O(log n) lookup returning an iterator without inserting missing keys.' }
+          { symbol: '`set<T>` / `multiset<T>`', meaning: 'Sorted collection of keys (`set` = unique only; `multiset` = duplicates allowed).' },
+          { symbol: '`map<K, V>` / `multimap<K, V>`', meaning: 'Sorted `key -> value` pairs (`pair.first` = key, `pair.second` = value).' },
+          { symbol: 'm.find(k) != m.end()', meaning: 'Safe `O(log n)` lookup returning an iterator without inserting missing keys.' }
         ],
         rememberHook:
-          '`map[k]` CREATES a key if missing (`0`)! Use `map.find(k)` when only peeking. `set` and `map` ALWAYS stay sorted!'
+          '`map[k]` CREATES a key if missing (`0`)! Use `map.find(k)` when only peeking. `set` and `map` ALWAYS stay sorted!',
+        checkQuestion: 'Why does checking `if (m["x"] == 0)` accidentally change `m.size()`, and why does `multimap` not provide `operator[]`?'
       },
       {
         title: 'Iterators (`begin`/`end`, `advance`, `next`, `inserter`)',
+        subtopics: ['Half-Open Range [begin(), end())', 'Why Dereferencing *end() Is Undefined Behavior', 'Reverse Iterators (rbegin() / rend())', 'Iterator Helpers (advance, next, prev)', 'Stream/Insert Adapters (back_inserter, inserter)'],
         analogy:
           'An iterator is a universal bookmark finger pointing into ANY container. `begin()` points to item #0; `end()` points to an invisible wall ONE STEP PAST the last item (`[begin, end)` half-open range), which is why `it != c.end()` stops right after the final real element!',
         explanation:
-          'Algorithms don\'t know whether you gave them a `vector`, `deque`, or `set`—they ONLY talk through `[first, last)` iterators. Use `<iterator>` helpers `advance(it, n)` (moves `it` in place), `next(it, n)` / `prev(it, n)` (returns shifted iterator), `rbegin()`/`rend()` (walk backward), and `inserter(dest, pos)` (automatically grows `dest` during `copy` or `merge` instead of writing out-of-bounds!).',
+          'Iterators decouple STL containers from STL algorithms so one `find` or `copy` works identically across `vector`, `list`, and `set`. Every range `[first, last)` is **half-open**: `begin()` points to the first real element (or equals `end()` if empty), while `end()` is a sentinel pointing **one past the last element**—NEVER dereference `*c.end()`! Reverse traversal uses `rbegin()` (last element) and `rend()` (before first), advancing with `++rit`. The `<iterator>` header adds `advance(it, n)` (mutates `it` in place, working even on `list` iterators that lack `it + n`), `next(it, n)` / `prev(it, n)` (returns a new shifted iterator without altering `it`), and output adapters `back_inserter(dest)` / `inserter(dest, pos)` so algorithms like `copy` and `merge` grow `dest` instead of overflowing.',
         snippet: `vector<int> v; v.push_back(10); v.push_back(20); v.push_back(30);
 
 for (vector<int>::iterator it = v.begin(); it != v.end(); ++it) {
@@ -831,20 +1415,76 @@ for (vector<int>::iterator it = v.begin(); it != v.end(); ++it) {
 
 vector<int>::iterator second = next(v.begin(), 1); // Points to 20
 // Reverse walk: v.rbegin() -> 30, 20, 10 -> v.rend()`,
+        examples: [
+          {
+            label: 'Normal: Forward Iteration & Reverse rbegin()/rend() Walk',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> v{10, 20, 30};
+    for (auto it = v.begin(); it != v.end(); ++it) cout << *it << " ";
+    cout << "| ";
+    for (auto rit = v.rbegin(); rit != v.rend(); ++rit) cout << *rit << " ";
+    return 0;
+}`,
+            expectedOutput: '10 20 30 | 30 20 10 ',
+            whyItWorks: 'Notice `++rit` moves backward from `30` to `10` because `rbegin()`/`rend()` invert increment direction automatically.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Using advance()/next() on list (Which Lacks it + 2)',
+            code: `#include <iostream>
+#include <list>
+#include <iterator>
+using namespace std;
+
+int main() {
+    list<int> lst{100, 200, 300, 400};
+    auto it = lst.begin();
+    // it + 2; // ERROR: list has Bidirectional iterators, not Random-Access!
+    advance(it, 2);
+    cout << *it << " prev=" << *prev(it, 1) << " next=" << *next(it, 1) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '300 prev=200 next=400',
+            whyItWorks: '`advance(it, 2)` steps `it` forward twice in place to `300`, while `prev(it, 1)` and `next(it, 1)` return shifted copies without moving `it`.',
+          },
+          {
+            label: 'Practical Scenario: Growing an Empty Container via back_inserter & inserter',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iterator>
+using namespace std;
+
+int main() {
+    vector<int> src{1, 2, 3}, dst;
+    copy(src.begin(), src.end(), back_inserter(dst)); // Safe push_back!
+    inserter(dst, next(dst.begin(), 1)) = 99;
+    for (int x : dst) cout << x << " ";
+    return 0;
+}`,
+            expectedOutput: '1 99 2 3 ',
+            whyItWorks: 'Writing into an empty `dst.begin()` would crash out of bounds; `back_inserter(dst)` turns each assignment inside `copy` into `dst.push_back(...)`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'v.begin() / v.end()', meaning: 'Half-open range [begin, end): NEVER dereference *v.end()!' },
-          { symbol: 'v.rbegin() / v.rend()', meaning: 'Reverse iterators: ++rit walks backward from last element to first.' },
-          { symbol: 'advance(it, n) / next(it, n)', meaning: 'Shifts any iterator safely; next returns a new iterator without mutating it.' }
+          { symbol: 'v.begin() / v.end()', meaning: 'Half-open range `[begin, end)`: NEVER dereference `*v.end()`!' },
+          { symbol: 'v.rbegin() / v.rend()', meaning: 'Reverse iterators: `++rit` walks backward from last element to first.' },
+          { symbol: 'advance(it, n) / next(it, n)', meaning: 'Shifts any iterator safely; `next` returns a new iterator without mutating `it`.' }
         ],
         rememberHook:
-          '`[begin(), end())` is HALF-OPEN: `begin()` is the first element, `end()` is the SENTINEL AFTER the last (never `*end()`!).'
+          '`[begin(), end())` is HALF-OPEN: `begin()` is the first element, `end()` is the SENTINEL AFTER the last (never `*end()`!).',
+        checkQuestion: 'Why does `it + 2` work on `vector` yet fail on `list`, and how do `advance`/`next` fix it?'
       },
       {
         title: 'STL Algorithms (`<algorithm>`, `<numeric>`) & Functors (`operator()`)',
+        subtopics: ['sort, reverse, find, count & max_element/min_element', 'accumulate in <numeric> (0 vs 0LL Type Trap)', 'merge & transform with Output Iterators', 'Functors (Callable struct with operator())', 'Built-in Functors (<functional>: greater<T>())'],
         analogy:
           'An STL **Functor** (Function Object) is simply a tiny `struct` that overloads `operator()`, turning an object into something you can call like a function (`Multiplier times2(2); times2(5) -> 10`)! Even better: unlike plain function pointers, a functor can carry state inside fields (`int factor`) and the compiler can `inline` it effortlessly inside `transform` or `sort`!',
         explanation:
-          'Essential `<algorithm>` & `<numeric>` tools from Unit 5:\n- `sort(b, e)` (or `sort(b, e, greater<int>())` for descending!)\n- `reverse(b, e)`\n- `*max_element(b, e)` / `*min_element(b, e)` (don\'t forget `*`—they return iterators!)\n- `count(b, e, val)` / `count_if(b, e, pred)`\n- `find(b, e, val)` / `find_if(b, e, pred)` (returns `end()` if not found)\n- `accumulate(b, e, 0)` (lives in `<numeric>`—remember matching `0LL` for 64-bit sums!)\n- `merge(b1, e1, b2, e2, back_inserter(out))` and `transform(b, e, out, functor)`.',
+          'STL algorithms operate on `[begin, end)` iterator pairs cleanly without knowing the underlying container. In `<algorithm>`, know `sort(b, e)` (or `sort(b, e, greater<int>())` for descending), `reverse(b, e)`, `find(b, e, val)` / `find_if(b, e, pred)` (returns `end()` if missing), `count(b, e, val)` / `count_if(b, e, pred)`, `*max_element(b, e)` / `*min_element(b, e)` (remember they return **iterators**, so dereference with `*`!), `merge(b1, e1, b2, e2, back_inserter(out))` (merges two already-sorted ranges), and `transform(b, e, out, functor)`. Meanwhile, `accumulate(b, e, init)` lives in `<numeric>`—crucially, the type of `init` determines the accumulator type, so pass `0LL` instead of `0` for 64-bit sums! Finally, a **Functor** is any `struct`/`class` overloading `operator()`, giving algorithms stateful, inlineable callbacks alongside `<functional>` helpers like `greater<int>()`.',
         snippet: `#include <algorithm>
 #include <numeric>
 #include <functional>
@@ -859,14 +1499,76 @@ struct AddOffset {
 // sort(v.begin(), v.end(), greater<int>()); // Built-in functor from <functional>
 // int total = accumulate(v.begin(), v.end(), 0); // Lives in <numeric>!
 // transform(v.begin(), v.end(), v.begin(), AddOffset(10));`,
+        examples: [
+          {
+            label: 'Normal: sort Descending with greater<int>(), *max_element & count_if',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <functional>
+using namespace std;
+
+int main() {
+    vector<int> v{4, 1, 9, 3, 9};
+    sort(v.begin(), v.end(), greater<int>());
+    int mx = *max_element(v.begin(), v.end());
+    int nines = count(v.begin(), v.end(), 9);
+    cout << "top=" << v[0] << " mx=" << mx << " count9=" << nines << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'top=9 mx=9 count9=2',
+            whyItWorks: '`greater<int>()` reverses `sort` into descending order (`9,9,4,3,1`), `*max_element` dereferences the iterator to `9`, and `count` counts `2` occurrences.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: accumulate(b, e, 0) Overflows 64-Bit Sums Without 0LL',
+            code: `#include <iostream>
+#include <vector>
+#include <numeric>
+using namespace std;
+
+int main() {
+    vector<long long> big{1500000000LL, 1500000000LL};
+    long long okSum = accumulate(big.begin(), big.end(), 0LL); // 0LL forces 64-bit!
+    cout << okSum << "\\n";
+    return 0;
+}`,
+            expectedOutput: '3000000000',
+            whyItWorks: '`accumulate` uses the type of its 3rd argument (`init`) for internal addition; passing `0` (`int`) overflows at ~2.14B even when stored in a `long long`, whereas `0LL` keeps 64-bit precision.',
+          },
+          {
+            label: 'Practical Scenario: Stateful Functor Inside transform & merge',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iterator>
+using namespace std;
+
+struct AddOffset {
+    int k;
+    explicit AddOffset(int off) : k(off) {}
+    int operator()(int x) const { return x + k; }
+};
+
+int main() {
+    vector<int> a{1, 5}, b{2, 4}, merged;
+    merge(a.begin(), a.end(), b.begin(), b.end(), back_inserter(merged));
+    transform(merged.begin(), merged.end(), merged.begin(), AddOffset(10));
+    for (int x : merged) cout << x << " ";
+    return 0;
+}`,
+            expectedOutput: '11 12 14 15 ',
+            whyItWorks: '`merge` combines two sorted ranges into `{1, 2, 4, 5}`, and `transform` applies the stateful functor `AddOffset(10)` in place to yield `11 12 14 15`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'operator()(int x)', meaning: 'Makes any struct/class callable as a Functor (f(x)) while holding state.' },
-          { symbol: 'greater<int>()', meaning: 'Standard binary functor from <functional> sorting descending.' },
-          { symbol: '*max_element(b, e)', meaning: 'Returns an iterator to max element—dereference with * to read the value.' },
-          { symbol: 'accumulate(b, e, init)', meaning: 'In <numeric>; sums elements starting from init (type of init sets return type!).' }
+          { symbol: 'operator()(int x)', meaning: 'Makes any `struct`/`class` callable as a Functor (`f(x)`) while holding state.' },
+          { symbol: '`greater<int>()`', meaning: 'Standard binary functor from `<functional>` sorting descending.' },
+          { symbol: '`*max_element(b, e)`', meaning: 'Returns an iterator to max element—dereference with `*` to read the value.' },
+          { symbol: 'accumulate(b, e, init)', meaning: 'In `<numeric>`; sums elements starting from `init` (type of `init` sets return type!).' }
         ],
         rememberHook:
-          '`sort`, `find`, `count`, `max_element` -> `<algorithm>`. `accumulate` -> `<numeric>`. `greater<T>()` -> `<functional>`. Functor = struct with `operator()`!'
+          '`sort`, `find`, `count`, `max_element` -> `<algorithm>`. `accumulate` -> `<numeric>`. `greater<T>()` -> `<functional>`. Functor = `struct` with `operator()`!',
+        checkQuestion: 'Which header owns `accumulate`, why does `accumulate(v.begin(), v.end(), 0)` fail on sums above 2.14 billion, and why must you dereference `*max_element`?'
       }
     ],
     memoryHooks: [

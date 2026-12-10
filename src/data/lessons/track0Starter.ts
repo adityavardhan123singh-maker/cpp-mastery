@@ -18,27 +18,78 @@ export const TRACK0_STARTER_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. Inside a Computer: Brain (CPU), Desk (RAM) & 0s/1s',
+        subtopics: ['0s and 1s (Bits & Bytes)', 'CPU (The Brain)', 'RAM vs SSD Storage', 'High-Level Languages', 'Compiler vs Interpreter'],
         analogy:
-          'Imagine solving homework at a desk: your Brain (CPU) does the thinking, the scratchpad right in front of you (RAM) holds numbers while you work, and your backpack (SSD) saves files even after power turns off.',
+          'Imagine doing math homework at a desk: your **Brain (CPU)** does the thinking, the scratchpad on your desk **(RAM)** holds numbers while you work, and your **backpack (SSD)** keeps notebooks safe even after you turn off the lights!',
         explanation:
-          'Deep down, a computer chip only understands electricity **OFF (`0`)** and **ON (`1`)**. Because typing millions of `01001000` switches would drive humans crazy, we write readable words like `cout << "Hi";` and let a helper program called a **Compiler** (for C++) or **Interpreter** (for Python) translate them into `0`s and `1`s automatically.',
-        snippet: `// You write human-friendly words:
-cout << "Hello, Coder!" << endl;
+          'Deep down, computer chips only understand tiny electrical switches: **OFF (`0`)** and **ON (`1`)**, called **Bits** (8 bits make 1 **Byte**). Your **CPU (Central Processing Unit)** is the brain that executes billions of simple steps every second, while **RAM (Random Access Memory)** is fast, temporary desk space that holds variables only while the program runs (everything in RAM vanishes when power turns off or the program exits). Your **SSD / Hard Drive** is permanent storage where `.cpp` files live. Because writing millions of `01001000` switches by hand is impossible for humans, we write readable English-like C++ code and let a **Compiler** translate the whole file into CPU machine instructions before running it (unlike Python’s **Interpreter**, which translates line-by-line live).',
+        snippet: `#include <iostream>
+using namespace std;
 
-// Translator converts it behind the scenes into CPU electrical instructions!`,
-        symbolBreakdown: [
-          { symbol: 'CPU', meaning: 'The processor ("Brain") executing one instruction at a time' },
-          { symbol: 'RAM', meaning: 'Fast temporary desk memory where your variables live while running' },
-          { symbol: 'Translator', meaning: 'C++ Compiler (translates whole file first) or Python Interpreter (line-by-line)' },
+int main() {
+    // You write human-friendly words:
+    cout << "Hello, Coder!" << endl;
+    cout << "2 + 3 = " << (2 + 3) << endl;
+    return 0;
+}`,
+        examples: [
+          {
+            label: 'Normal Case: Human Code Translated to Screen Output',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Step 1: Booting up!" << endl;
+    cout << "Step 2: 10 + 5 = " << (10 + 5) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Step 1: Booting up!\nStep 2: 10 + 5 = 15',
+            whyItWorks: 'The C++ compiler translates both `cout` lines into machine code so the CPU executes Step 1 first and Step 2 second.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Comments Are Ignored by CPU',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // cout << "This line NEVER runs!" << endl;
+    cout << "Only uncommented lines run." << endl;
+    return 0;
+}`,
+            expectedOutput: 'Only uncommented lines run.',
+            whyItWorks: 'Anything after `//` on a line is stripped out before compilation, so the CPU never sees or runs commented-out code.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Cafe Receipt Calculator',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int coffee = 120;
+    int muffin = 80;
+    cout << "Cafe Bill: " << (coffee + muffin) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Cafe Bill: 200',
+            whyItWorks: 'RAM holds `120` and `80` temporarily, the CPU adds them to get `200`, and `cout` prints the final receipt total.',
+          },
         ],
-        rememberHook: 'You never write 0s and 1s — you write clear C++/Python steps and the translator handles the rest!',
+        symbolBreakdown: [
+          { symbol: 'CPU', meaning: 'The processor ("Brain") executing one machine instruction at a time' },
+          { symbol: 'RAM', meaning: 'Fast temporary desk memory where variables live while the program runs' },
+          { symbol: 'Compiler', meaning: 'Translates your entire C++ file into fast 0s and 1s before running' },
+          { symbol: '// comment', meaning: 'Human note completely ignored when building the program' },
+        ],
+        rememberHook: 'You never write 0s and 1s — write clear C++ steps, RAM holds your numbers, and the Compiler translates for the CPU!',
+        checkQuestion: 'Can you explain the difference between CPU, RAM, and SSD, and why we use a C++ compiler instead of typing 0s and 1s? Need any clarification before Topic 2?',
       },
       {
         title: '2. Why Every Weird Symbol Exists (;  { }  <<  //)',
+        subtopics: ['#include <iostream> & std', 'int main() Entry Door', 'Curly Braces { } & Blocks', 'Semicolon ; Statement End', 'cout << & Quotes "..."', 'return 0; Exit Signal'],
         analogy:
-          'English uses `.` to end a sentence and quotes `"..."` around speech. C++ simply uses `;` as its period and `{ ... }` as folders grouping steps together!',
+          'English uses a period `.` to end a sentence and quotes `"..."` around spoken words. C++ simply uses `;` as its period, `{ ... }` as folders grouping lines together, and `<<` as arrows pushing text onto your screen!',
         explanation:
-          'New programmers get scared when they see `#include <iostream>`, `{`, `}`, `;`, and `<<`. You do NOT need to memorize magic — each symbol has one tiny job: `#include <iostream>` plugs in the screen/keyboard cable, `int main() { ... }` marks the **Start Here** door, `;` marks the end of each line, and `//` writes human notes the computer skips.',
+          'New coders often feel intimidated by `#include <iostream>`, `{`, `}`, `;`, and `<<`, yet every symbol has one tiny job. `#include <iostream>` plugs in the keyboard (`cin`) and screen (`cout`) tools so C++ knows how to talk to you. `using namespace std;` saves you from typing `std::` in front of `cout` and `endl` every time. `int main()` is the mandatory **Start Here** door where every C++ program begins executing from top to bottom. Curly braces `{ ... }` wrap statements into one group (open `{` enters the room, close `}` leaves it). Every single instruction ends with a semicolon `;` (forgetting `;` confuses the compiler about where a line ends). Double quotes `"..."` print exact text literally, while `<<` pushes items to `cout`, and `return 0;` tells the operating system your program finished cleanly with zero errors.',
         snippet: `#include <iostream>     // Plug in Screen (cout) & Keyboard (cin)
 using namespace std;    // Use standard names cleanly
 
@@ -47,53 +98,215 @@ int main() {            // <-- Computer starts executing RIGHT HERE
     cout << "Step 1 done!" << endl;
     return 0;           // Finished cleanly!
 }                       // <-- End of main folder`,
+        examples: [
+          {
+            label: 'Normal Case: Chaining Multiple Items with <<',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Score: " << 95 << " / " << 100 << endl;
+    return 0;
+}`,
+            expectedOutput: 'Score: 95 / 100',
+            whyItWorks: 'You can chain multiple `<<` arrows on one `cout` line to print text and numbers side-by-side cleanly.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Quoted Text vs Calculated Math',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "5 + 3" << endl;
+    cout << 5 + 3 << endl;
+    return 0;
+}`,
+            expectedOutput: '5 + 3\n8',
+            whyItWorks: 'Anything inside `"..."` is treated as literal letters (`5 + 3`), whereas unquoted `5 + 3` is evaluated by the CPU into `8`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: ATM Welcome Screen',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "=== BANK ATM ===" << endl;
+    cout << "Insert card to begin." << endl;
+    return 0;
+}`,
+            expectedOutput: '=== BANK ATM ===\nInsert card to begin.',
+            whyItWorks: 'Each `cout` statement ends with `endl` (a newline) and `;` (statement terminator), printing a clean two-line interface.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: ';', meaning: 'Period at the end of a C++ instruction (forgetting it = syntax error)' },
-          { symbol: '{  }', meaning: 'Curly braces: open/close folder saying which lines belong together' },
-          { symbol: '<<', meaning: 'Arrows pushing text OUT onto your screen via cout' },
-          { symbol: '"..."', meaning: 'Quotes say "print these exact letters, do NOT treat them as code"' },
+          { symbol: '#include <iostream>', meaning: 'Plugs in standard screen (`cout`) and keyboard (`cin`) capabilities' },
+          { symbol: 'int main() { }', meaning: 'Mandatory starting block where C++ begins executing top-to-bottom' },
+          { symbol: ';', meaning: 'Period at the end of a C++ instruction (forgetting it causes a syntax error)' },
+          { symbol: '<<', meaning: 'Stream insertion arrows pushing text or values OUT to `cout`' },
+          { symbol: '"..."', meaning: 'Double quotes tell C++ to print exact characters instead of running them as math' },
         ],
         rememberHook: 'Read `;` as "period.", `{ }` as "start/end group", and `cout <<` as "send to screen!"',
+        checkQuestion: 'Does every symbol in `#include <iostream>`, `int main()`, `{ }`, `;`, and `cout <<` make sense now? Ready for Topic 3?',
       },
       {
         title: '3. Variables: Labeled Boxes Inside RAM (= means Store!)',
+        subtopics: ['Variables as Typed RAM Boxes', 'Core Types (int, double, char, string, bool)', 'Right-to-Left Assignment (=)', 'Updating Boxes (x = x + 3)', 'Keyboard Input (cin >>)'],
         analogy:
-          'Suppose you put `5` coins inside a jar labeled `coins`. Later you add `3` more (`coins = coins + 3;`). The old `5` gets replaced by `8`!',
+          'Suppose you put `5` coins inside a glass jar labeled `coins`. Later you add `3` more (`coins = coins + 3;`). You take the `5` out, add `3`, and put `8` back inside the exact same `coins` jar!',
         explanation:
-          'To remember anything while a program runs, you create a **Variable** — a named box in RAM. First say *what fits inside* (`int` = whole numbers like `5`, `double` = decimals like `4.5`, `string` = text like `"Asha"`), give it a name (`age`), and put a value in with `=`. Warning for absolute beginners: `x = x + 1;` means **"take old value in box x, add 1, store result back into box x"**!',
-        snippet: `int coins = 5;          // Create whole-number box named 'coins', put 5 inside
-coins = coins + 3;      // Update box: 5 + 3 -> 8 is now inside!
+          'To remember data while a program runs, you create a **Variable** — a labeled storage box in RAM. Because C++ checks types strictly, you first state **what kind of value fits inside**: `int` holds whole numbers (`5`, `-12`), `double` holds decimals (`4.5`, `3.14`), `char` holds one character inside single quotes (`\'A\'`), `bool` holds `true` or `false`, and `string` (with `#include <string>`) holds text (`"Asha"`). Put a value inside with single `=`. Crucial beginner rule: `=` in coding means **"Compute the RIGHT side first, then store that answer into the LEFT-side box"** — NEVER mathematical equality! That is why `coins = coins + 3;` works smoothly. When waiting for user input, `cin >> box;` pulls typed data from the keyboard into your variable.',
+        snippet: `#include <iostream>
+using namespace std;
 
-int inputNum;           // Empty box waiting for user input
-cin >> inputNum;        // Keyboard types a number -> stored into inputNum
-cout << coins + inputNum << endl;`,
-        symbolBreakdown: [
-          { symbol: 'int name = 5;', meaning: 'Make a whole-number box in RAM holding 5' },
-          { symbol: '=', meaning: 'Store RIGHT-side answer into LEFT-side box (NOT math equals!)' },
-          { symbol: 'cin >> box;', meaning: 'Wait for keyboard typing and store it into box' },
+int main() {
+    int coins = 5;          // Create whole-number box named 'coins', put 5 inside
+    coins = coins + 3;      // Update box: 5 + 3 -> 8 is now inside!
+
+    double bonus = 1.5;     // Decimal box
+    cout << "Coins=" << coins << " Bonus=" << bonus << endl;
+    return 0;
+}`,
+        examples: [
+          {
+            label: 'Normal Case: Creating & Updating Multiple Types',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string player = "Asha";
+    int level = 1;
+    level = level + 2;
+    double health = 95.5;
+    cout << player << " Lv." << level << " HP=" << health << endl;
+    return 0;
+}`,
+            expectedOutput: 'Asha Lv.3 HP=95.5',
+            whyItWorks: '`string` stores `"Asha"`, `int` stores `1` and updates to `3`, and `double` keeps the `.5` decimal intact.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Integer Box Chops Decimals',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int whole = 7 / 2;
+    double exact = 7.0 / 2;
+    cout << "int=" << whole << " double=" << exact << endl;
+    return 0;
+}`,
+            expectedOutput: 'int=3 double=3.5',
+            whyItWorks: 'Dividing two `int`s (`7 / 2`) throws away `.5` immediately (`3`), whereas `7.0 / 2` keeps the decimal in a `double` (`3.5`).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Online Cart Total',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int qty = 3;
+    double price = 149.50;
+    double total = qty * price;
+    total = total - 50.0; // Apply 50 off coupon
+    cout << "Payable: " << total << endl;
+    return 0;
+}`,
+            expectedOutput: 'Payable: 398.5',
+            whyItWorks: 'Variables store the quantity and unit price, compute `3 * 149.50 = 448.5`, then overwrite `total` after subtracting the `50.0` discount.',
+          },
         ],
-        rememberHook: 'Variables are RAM jars! Always read `a = b;` right-to-left: "compute `b`, put it inside `a`."',
+        symbolBreakdown: [
+          { symbol: 'int / double / string', meaning: 'Box types: whole numbers, decimals, and text respectively' },
+          { symbol: '=', meaning: 'Assignment: compute RIGHT side first, store result into LEFT-side variable' },
+          { symbol: 'x = x + 3;', meaning: 'Reads old value of `x`, adds `3`, and overwrites `x` with the new sum' },
+          { symbol: 'cin >> box;', meaning: 'Waits for keyboard typing and stores it into `box`' },
+        ],
+        rememberHook: 'Variables are typed RAM jars! Always read `a = b;` right-to-left: "compute `b`, put it inside `a`."',
+        checkQuestion: 'Why is `x = x + 1;` valid in C++ even though it looks weird in math, and why do we choose `int` vs `double`? Ready for Topic 4?',
       },
       {
         title: '4. Your First Real Logic: Decisions (if / else)',
+        subtopics: ['3 Pillars: Sequence, Decision, Loop', 'if / else Branching', 'Comparison Operators (==, !=, <, >=)', 'Trap: = (Assign) vs == (Compare)', 'Multi-Way else if Decisions'],
         analogy:
-          'You make `if / else` decisions every morning: **IF** it is raining -> take umbrella, **ELSE** -> wear sunglasses!',
+          'You make `if / else` decisions every morning: **IF** it is raining, carry an umbrella; **ELSE**, wear sunglasses!',
         explanation:
-          'Every app — from games to Instagram to calculators — is built from just 3 simple building blocks: **Sequence** (steps top-to-bottom), **Decisions** (`if` condition is true, do X, `else` do Y), and **Loops** (repeat steps). Notice we test math equality with **double equals `==`**, while single `=` stores a value!',
-        snippet: `int marks;
-cin >> marks;
+          'Every app in the world — from video games to banking — is built from just 3 simple building blocks: **Sequence** (running lines top-to-bottom), **Decisions** (`if` a condition is true run one block, `else` run the other), and **Loops** (repeating steps). Inside `if (condition)`, we ask Yes/No questions using comparison operators: `>` (greater), `<` (less), `>=` (greater or equal), `<=` (less or equal), `!=` (not equal), and double equals `==` (equal to). Warning: single `=` overwrites a variable, whereas double `==` checks equality without changing anything! When you have 3 or more mutually exclusive choices, chain `if ... else if ... else` so only the first matching branch runs.',
+        snippet: `#include <iostream>
+using namespace std;
 
-if (marks >= 50) {
-    cout << "PASS" << endl;
-} else {
-    cout << "TRY AGAIN" << endl;
+int main() {
+    int marks = 65;
+
+    if (marks >= 50) {
+        cout << "PASS" << endl;
+    } else {
+        cout << "TRY AGAIN" << endl;
+    }
+    return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'if (cond) { }', meaning: 'Runs braces ONLY when condition inside () is True' },
-          { symbol: 'else { }', meaning: 'Fallback path when the if condition was False' },
-          { symbol: '== vs =', meaning: '`=` stores a value in RAM; `==` asks "are these equal?"' },
+        examples: [
+          {
+            label: 'Normal Case: Pass vs Retry Decision',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int marks = 42;
+    if (marks >= 50) {
+        cout << "PASS" << endl;
+    } else {
+        cout << "TRY AGAIN" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'TRY AGAIN',
+            whyItWorks: '`42 >= 50` is false, so C++ skips the `if` braces and runs the `else` block instead.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Boundary >= vs == Check',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int pin = 1234;
+    if (pin == 1234) {
+        cout << "Unlocked!" << endl;
+    } else {
+        cout << "Locked!" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Unlocked!',
+            whyItWorks: 'Using double equals `==` tests whether `pin` equals `1234` without overwriting `pin` (single `=` would assign `1234` instead of testing!).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Movie Ticket Tier by Age',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int age = 65;
+    if (age < 12) {
+        cout << "Child Ticket: 100" << endl;
+    } else if (age >= 60) {
+        cout << "Senior Ticket: 150" << endl;
+    } else {
+        cout << "Adult Ticket: 250" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Senior Ticket: 150',
+            whyItWorks: '`65 < 12` is false, then `65 >= 60` is true, so C++ prints the Senior rate and skips the final `else`.',
+          },
         ],
-        rememberHook: 'Every huge app is just Sequence + `if/else` Decisions + Loops!',
+        symbolBreakdown: [
+          { symbol: 'if (cond) { }', meaning: 'Runs the `{ }` block ONLY when `cond` inside `()` is true' },
+          { symbol: 'else if / else', meaning: 'Checked only when all earlier `if` conditions above were false' },
+          { symbol: '== vs =', meaning: '`=` stores a value in RAM; `==` compares two values without changing them' },
+          { symbol: '>= / <= / !=', meaning: 'Greater-or-equal, less-or-equal, and not-equal comparisons' },
+        ],
+        rememberHook: 'Every huge app is just Sequence + `if / else` Decisions + Loops — and always use `==` to compare!',
+        checkQuestion: 'Can you explain why `if (x == 10)` uses two equals signs while `x = 10;` uses one, and how `else if` picks only one branch? Ready for the Memory Trace & Lab?',
       },
     ],
     memoryHooks: [

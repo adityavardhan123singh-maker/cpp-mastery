@@ -18,11 +18,12 @@ export const TRACK1_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. Algorithms, Flowcharts & Pseudocode',
+        subtopics: ['What an Algorithm Is', 'Pseudocode Steps', 'Flowchart Shapes (OPRD)', 'Arrows & Connectors', 'Plan to C++ Translation'],
         analogy:
-          'Before building a house or baking a cake, you sketch the blueprint first so you do not put the roof before the walls.',
+          'Before building a house or baking a cake, you sketch the blueprint first so you do not accidentally try to put the roof up before building the walls!',
         explanation:
-          'An algorithm is a finite, unambiguous step-by-step procedure to solve a problem. Pseudocode writes those steps in structured plain English (READ, IF, PRINT). A flowchart draws them with shapes: Oval = Start/Stop, Parallelogram = Input/Output, Rectangle = Process/Math, Diamond = Yes/No Decision, Arrows = Flow direction.',
-        snippet: `// Example Algorithm & Pseudocode to add 2 numbers:
+          'An **Algorithm** is a finite, unambiguous, step-by-step recipe that takes inputs, runs clear steps, and stops with the right output. **Pseudocode** writes those steps in structured plain English (`START`, `READ`, `COMPUTE`, `IF / ELSE`, `PRINT`, `STOP`) without worrying about semicolons yet. A **Flowchart** draws the exact same plan visually using standard shapes: an **Oval (Terminator)** marks `START` and `STOP`, a **Parallelogram** marks Input (`cin`) and Output (`cout`), a **Rectangle** marks processing/math (`sum = a + b`), a **Diamond** marks a Yes/No Decision (`if (x > 0)`), **Arrows** show flow direction, and a small **Circle** connects flows across pages. Planning with an algorithm or flowchart first catches missing edge cases (like dividing by zero) before you write C++ syntax.',
+        snippet: `// Algorithm & Pseudocode to add 2 numbers:
 // Step 1: START
 // Step 2: READ a, b
 // Step 3: COMPUTE sum = a + b
@@ -33,29 +34,78 @@ export const TRACK1_LESSONS: LessonData[] = [
 using namespace std;
 
 int main() {
-    int a, b;
-    cin >> a >> b;
+    int a = 12, b = 8;
     int sum = a + b;
-    cout << sum << endl;
+    cout << "Sum=" << sum << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Oval / Terminator', meaning: 'Marks START or STOP in a flowchart' },
-          { symbol: 'Parallelogram', meaning: 'Marks Input (cin) or Output (cout) in a flowchart' },
-          { symbol: 'Rectangle', meaning: 'Marks processing steps like sum = a + b' },
-          { symbol: 'Diamond', meaning: 'Marks a Yes/No decision like if (x > 0)' },
+        examples: [
+          {
+            label: 'Normal Case: Sum & Average From Pseudocode',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 10, b = 20;
+    int sum = a + b;
+    double avg = sum / 2.0;
+    cout << "Sum=" << sum << " Avg=" << avg << endl;
+    return 0;
+}`,
+            expectedOutput: 'Sum=30 Avg=15',
+            whyItWorks: 'Each pseudocode line maps 1-to-1 into C++: read/set inputs, compute `sum`, compute `avg`, and print.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Flowchart Diamond Guards Division by Zero',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int total = 100, count = 0;
+    if (count == 0) {
+        cout << "Cannot divide by zero!" << endl;
+    } else {
+        cout << (total / count) << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Cannot divide by zero!',
+            whyItWorks: 'Adding a Diamond decision (`count == 0`) in your flowchart prevents a mid-run crash when `count` is zero.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Celsius to Fahrenheit Converter',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    double celsius = 25.0;
+    double fahrenheit = (celsius * 9.0 / 5.0) + 32.0;
+    cout << celsius << "C = " << fahrenheit << "F" << endl;
+    return 0;
+}`,
+            expectedOutput: '25C = 77F',
+            whyItWorks: 'The Rectangle process step `(celsius * 9.0 / 5.0) + 32.0` runs cleanly in order before the Parallelogram `cout` output step.',
+          },
         ],
-        rememberHook: 'OPRD: Oval (Start/Stop), Parallelogram (I/O), Rectangle (Math), Diamond (Decision).',
+        symbolBreakdown: [
+          { symbol: 'Oval / Terminator', meaning: 'Marks `START` or `STOP` at the ends of a flowchart' },
+          { symbol: 'Parallelogram', meaning: 'Marks Input (`cin`) or Output (`cout`) steps in a flowchart' },
+          { symbol: 'Rectangle', meaning: 'Marks math or variable assignment steps like `sum = a + b`' },
+          { symbol: 'Diamond', meaning: 'Marks a Yes/No decision branch such as `if (x > 0)`' },
+        ],
+        rememberHook: 'OPRD: **O**val (Start/Stop), **P**arallelogram (I/O), **R**ectangle (Math), **D**iamond (Decision).',
+        checkQuestion: 'Which flowchart shape would you draw for `cin >> age;` and which for `if (age >= 18)`? Ready for Topic 2?',
       },
       {
         title: '2. The 6 Sections of a Program & Comments',
+        subtopics: ['Documentation & Comments (//, /* */)', 'Preprocessor (#include & #define)', 'Global vs Local Declarations', 'int main() Header', 'Executable Statements & return 0;'],
         analogy:
-          'Think of a school essay: Title at the top, Reference books listed next, Shared definitions, Main body, Scratchpad notes, and Conclusion.',
+          'Think of a school essay: Title at the top, Reference books listed next, Shared glossary definitions, Main body opening, Scratchpad notes inside, and a neat Conclusion!',
         explanation:
-          'Classic C/C++ structure groups every program into 6 logical sections: (1) Documentation comments at top, (2) Preprocessor directives (#include, #define), (3) Global declarations, (4) main() function header, (5) Local declarations inside main, and (6) Executable statements ending with return 0;. Comments (// or /* ... */) are stripped out before compiling.',
+          'Classic C and C++ organize every source file into 6 logical sections from top to bottom: **(1) Documentation section** using comments (`//` for single-line notes, or `/* ... */` for multi-line notes — never nest `/* /* */ */` inside each other!), **(2) Preprocessor section** (`#include <iostream>` to load headers and `#define BONUS 5` for macro constants without a semicolon!), **(3) Global declarations** placed outside all functions so every function can see them, **(4) `int main()` header** where execution begins, **(5) Local declarations** living only inside `main()`, and **(6) Executable statements** ending with `return 0;` (returning `0` tells the operating system the program succeeded). Comments are stripped out before compilation, so the CPU ignores them completely.',
         snippet: `/* 1. Documentation: Add bonus points */
 #include <iostream>   // 2. Preprocessor: load I/O library
-#define BONUS 5       // 2. Macro constant (text replacement)
+#define BONUS 5       // 2. Macro constant (text replacement, NO semicolon!)
 using namespace std;
 
 int totalUsers = 1;   // 3. Global variable (visible everywhere)
@@ -66,50 +116,156 @@ int main() {          // 4. Execution starts here!
     cout << score << endl; // 6. Executable statement
     return 0;         // 0 tells the OS "everything succeeded"
 }`,
-        symbolBreakdown: [
-          { symbol: '// text', meaning: 'Single-line comment (ignored by compiler)' },
-          { symbol: '/* text */', meaning: 'Multi-line block comment (do NOT nest these!)' },
-          { symbol: '#include <iostream>', meaning: 'Pastes console input/output declarations into your file' },
-          { symbol: '#define NAME val', meaning: 'Preprocessor find-and-replace before compilation' },
+        examples: [
+          {
+            label: 'Normal Case: All 6 Sections Working Together',
+            code: `/* Program: Bonus Score Calculator */
+#include <iostream>
+#define BONUS 5
+using namespace std;
+
+int activePlayers = 1;
+
+int main() {
+    int baseScore = 40;
+    int finalScore = baseScore + BONUS;
+    cout << "Players=" << activePlayers << " Score=" << finalScore << endl;
+    return 0;
+}`,
+            expectedOutput: 'Players=1 Score=45',
+            whyItWorks: 'The preprocessor replaces `BONUS` with `5`, `activePlayers` is accessible globally, and `main()` adds local `baseScore + 5`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Macro Substitution Needs Parentheses',
+            code: `#include <iostream>
+#define BAD_DOUBLE(x) x + x
+#define GOOD_DOUBLE(x) ((x) + (x))
+using namespace std;
+
+int main() {
+    cout << "Bad : " << (10 * BAD_DOUBLE(3)) << endl;
+    cout << "Good: " << (10 * GOOD_DOUBLE(3)) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Bad : 33\nGood: 60',
+            whyItWorks: 'Because `#define` is pure text find-and-replace, `10 * BAD_DOUBLE(3)` expands to `10 * 3 + 3 = 33`, whereas `((3) + (3))` keeps `60`!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Game Config Constants & Comments',
+            code: `#include <iostream>
+#define MAX_LIVES 3
+using namespace std;
+
+int highScore = 500; // Shared global record
+
+int main() {
+    int currentScore = 620;
+    /* Update global high score if beaten */
+    if (currentScore > highScore) {
+        highScore = currentScore;
+    }
+    cout << "Lives=" << MAX_LIVES << " Best=" << highScore << endl;
+    return 0;
+}`,
+            expectedOutput: 'Lives=3 Best=620',
+            whyItWorks: '`MAX_LIVES` substitutes `3`, `highScore` lives across the program, and both `//` and `/* ... */` comments document why without affecting output.',
+          },
         ],
-        rememberHook: 'Doc -> #include/#define -> Global -> main() -> Local -> Statements & return 0.',
+        symbolBreakdown: [
+          { symbol: '// text', meaning: 'Single-line comment ignored by the compiler' },
+          { symbol: '/* text */', meaning: 'Multi-line block comment (do NOT nest `/*` inside another `/* ... */`)' },
+          { symbol: '#include <iostream>', meaning: 'Pastes console input/output declarations into your file before compiling' },
+          { symbol: '#define NAME val', meaning: 'Preprocessor text replacement (never put a `;` at the end unless intended!)' },
+          { symbol: 'return 0;', meaning: 'Exits `main()` cleanly and sends success code `0` to the OS' },
+        ],
+        rememberHook: 'Doc → `#include`/`#define` → Global → `int main()` → Local → Statements & `return 0;` (no `;` on `#include` or `#define`!).',
+        checkQuestion: 'Why must you avoid placing `;` at the end of `#define BONUS 5`, and why is `/* /* */ */` illegal? Ready for Topic 3?',
       },
       {
         title: '3. Console I/O: cout, cin & Formatted vs Unformatted',
+        subtopics: ['cout << Insertion & Chaining', 'cin >> Extraction & Whitespace', 'endl vs \\n', 'fixed & setprecision(2) (<iomanip>)', 'Standard int main() vs Legacy Turbo C++'],
         analogy:
-          'Look at the arrows: << pushes words OUT onto the screen (cout); >> pulls typed numbers IN from the keyboard into your variable (cin).',
+          'Look at the direction of the arrows: `<<` pushes words **OUT** onto the screen (`cout`), while `>>` pulls typed values **IN** from the keyboard into your variable (`cin`)!',
         explanation:
-          'In classic C++, cout prints to the screen and cin reads from the keyboard. endl prints a newline and flushes the buffer. For formatted decimals (like 2 digits after the decimal point), include <iomanip> and use fixed << setprecision(2). Note: older Turbo C++ slides use clrscr() / getch() from <conio.h> and void main(), but standard compilers require int main() and <iostream>.',
+          'In C++, `cout` prints data to the console and `cin` reads whitespace-separated input from the keyboard. `using namespace std;` lets you write `cout` and `cin` directly instead of `std::cout` and `std::cin`. Both `endl` and `"\\n"` move to a new line, though `"\\n"` is faster in loops because `endl` also forces an immediate buffer flush. To format decimals cleanly (for example, always showing 2 digits after the decimal point like `3.50`), include `<iomanip>` and combine `fixed << setprecision(2)`. Note: very old 1990s MS-DOS Turbo C++ textbooks show `clrscr()`, `getch()`, `<conio.h>`, and `void main()`, which do NOT work in modern standard C++ — always use `<iostream>` and `int main()` returning `0`.',
         snippet: `#include <iostream>
 #include <iomanip>
 using namespace std;
 
 int main() {
-    int age;
-    double gpa;
-    cin >> age >> gpa;
+    int age = 19;
+    double gpa = 3.5;
 
     cout << "Age=" << age << "\\n";
     cout << fixed << setprecision(2) << "GPA=" << gpa << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'using namespace std;', meaning: 'Lets you write cout/cin directly without std:: every time' },
-          { symbol: '<<', meaning: 'Insertion operator: pushes data into cout' },
-          { symbol: '>>', meaning: 'Extraction operator: pulls whitespace-separated data from cin' },
-          { symbol: 'endl vs "\\n"', meaning: 'Both move to a new line; endl also flushes the output buffer' },
+        examples: [
+          {
+            label: 'Normal Case: Chained Output With Newlines',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int items = 4;
+    int price = 25;
+    cout << "Items: " << items << "\\n";
+    cout << "Total: " << (items * price) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Items: 4\nTotal: 100',
+            whyItWorks: '`cout <<` prints values in left-to-right order, and `"\\n"` starts the second line cleanly.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Default cout Drops Trailing Zeros',
+            code: `#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    double bill = 45.5;
+    cout << "Default : " << bill << "\\n";
+    cout << fixed << setprecision(2);
+    cout << "Formatted: " << bill << endl;
+    return 0;
+}`,
+            expectedOutput: 'Default : 45.5\nFormatted: 45.50',
+            whyItWorks: 'Without `fixed << setprecision(2)`, `cout` drops trailing zeros (`45.5`). Once set, `fixed << setprecision(2)` stays active for subsequent decimal prints (`45.50`).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Aligned Receipt Table With setw',
+            code: `#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    cout << fixed << setprecision(2);
+    cout << left << setw(10) << "Item" << right << setw(8) << "Price" << "\\n";
+    cout << left << setw(10) << "Notebook" << right << setw(8) << 49.5 << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Item         Price\nNotebook     49.50',
+            whyItWorks: '`<iomanip>` provides `setw(width)`, `left`/`right` alignment, and `setprecision(2)` so columns and prices line up like a printed receipt.',
+          },
         ],
-        rememberHook: 'cout << points OUT to screen; cin >> points IN to your variable.',
+        symbolBreakdown: [
+          { symbol: 'using namespace std;', meaning: 'Lets you write `cout`/`cin`/`endl` without prefixing `std::` every time' },
+          { symbol: '<<', meaning: 'Stream insertion operator: pushes data out to `cout`' },
+          { symbol: '>>', meaning: 'Stream extraction operator: pulls whitespace-separated data from `cin`' },
+          { symbol: 'endl vs "\\n"', meaning: 'Both move to a new line; `endl` also flushes the output buffer (slower in big loops)' },
+          { symbol: 'fixed << setprecision(2)', meaning: 'From `<iomanip>`: prints exact decimal places including trailing zeros' },
+        ],
+        rememberHook: '`cout <<` points OUT to the screen; `cin >>` points IN to your variable; use `fixed << setprecision(2)` for money/GPA decimals!',
+        checkQuestion: 'What is the difference between `endl` and `"\\n"`, and why do modern C++ programs use `int main()` instead of `void main()`? Ready for Topic 4?',
       },
       {
         title: '4. Evolution of Languages & Compiler vs Linker',
+        subtopics: ['Machine vs Assembly vs High-Level', 'Stage 1: Preprocessor', 'Stage 2: Compiler (Syntax & Types)', 'Stage 3: Linker (Missing Definitions)', 'Stage 4: Runtime vs Logic Errors'],
         analogy:
-          'A translator (Compiler) turns each chapter into computer instructions, and a bookbinder (Linker) stitches all chapters + library pages together into one runnable book.',
+          'A **Translator (Compiler)** turns each chapter of your book into machine instructions, and a **Bookbinder (Linker)** stitches all chapters plus library pages together into one runnable book!',
         explanation:
-          'Computers only understand Binary (Machine Language: 0s and 1s). Assembly uses short mnemonics (ADD, MOV). High-level languages like C/C++ are human-readable and get converted in 4 stages: Preprocessor (expands #include/#define) -> Compiler (turns C++ into object machine code & catches syntax/type errors) -> Linker (connects cout/math libraries & catches missing function definitions) -> Executable.',
-        snippet: `// Compiler error example: missing semicolon (syntax error)
-// Linker error example: calling a helper you promised but never wrote!
-#include <iostream>
+          'Computers only execute **Machine Language** (`0`s and `1`s). **Assembly Language** replaced raw binary with short mnemonics like `MOV` and `ADD` translated by an Assembler, and **High-Level Languages** like C and C++ let humans write portable math and logic. Turning `main.cpp` into a runnable app happens in 4 stages: **(1) Preprocessor** strips comments and expands `#include` / `#define` lines, **(2) Compiler** checks C++ grammar and types (catching **Compiler errors** like a missing `;` or mismatched type) and outputs object code, **(3) Linker** connects your object code with standard libraries (`iostream`) and function bodies (catching **Linker errors** like promising `void helper();` or `main()` without writing its `{ }` body!), and **(4) Executable** runs in RAM (where **Runtime errors** like `/ 0` crash mid-run, or **Logical errors** print the wrong answer silently).',
+        snippet: `#include <iostream>
 using namespace std;
 
 int addTwo(int x, int y); // Prototype promise to compiler
@@ -119,16 +275,71 @@ int main() {
     return 0;
 }
 
-int addTwo(int x, int y) { // Linker finds this body!
+int addTwo(int x, int y) { // Linker connects call to this body!
     return x + y;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Preprocessor', meaning: 'Resolves # directives before syntax checking begins' },
-          { symbol: 'Compiler error', meaning: 'Syntax typo, missing ;, or mismatched variable type' },
-          { symbol: 'Linker error', meaning: 'Undefined symbol (missing main, or function declared with no body)' },
-          { symbol: 'Runtime error', meaning: 'Builds cleanly, but crashes or gives wrong output while running (e.g., / 0)' },
+        examples: [
+          {
+            label: 'Normal Case: Prototype Above main() Linked to Body Below',
+            code: `#include <iostream>
+using namespace std;
+
+int multiply(int x, int y); // Compiler sees signature
+
+int main() {
+    cout << "3 * 7 = " << multiply(3, 7) << endl;
+    return 0;
+}
+
+int multiply(int x, int y) { // Linker resolves this body
+    return x * y;
+}`,
+            expectedOutput: '3 * 7 = 21',
+            whyItWorks: 'The Compiler trusts the prototype above `main()`, and the Linker connects the call inside `main()` to the actual `multiply` body below.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Runtime & Logic Error Prevention',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 80, b = 90, count = 2;
+    double wrongAvg = a + b / 2.0;    // Logic bug: 80 + 45 = 125!
+    double rightAvg = (count != 0) ? (a + b) / (double)count : 0.0;
+    cout << "Wrong=" << wrongAvg << " Right=" << rightAvg << endl;
+    return 0;
+}`,
+            expectedOutput: 'Wrong=125 Right=85',
+            whyItWorks: 'Guarding `count != 0` stops Runtime `/ 0` crashes, and parentheses `(a + b)` fix the silent Logical Error in `a + b / 2.0`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Modular Billing With Tax Helper',
+            code: `#include <iostream>
+using namespace std;
+
+double addTax(double amount, double rate);
+
+int main() {
+    double subtotal = 200.0;
+    cout << "Final Bill: " << addTax(subtotal, 0.18) << endl;
+    return 0;
+}
+
+double addTax(double amount, double rate) {
+    return amount + (amount * rate);
+}`,
+            expectedOutput: 'Final Bill: 236',
+            whyItWorks: 'Separating `addTax` keeps `main()` readable while the Linker stitches `main()` to `addTax` and `<iostream>` into one executable.',
+          },
         ],
-        rememberHook: 'Preprocess -> Compile -> Link -> Run. Missing ";" = Compiler; missing function body = Linker.',
+        symbolBreakdown: [
+          { symbol: 'Preprocessor', meaning: 'Handles `#include` and `#define` lines and removes comments before compiling' },
+          { symbol: 'Compiler error', meaning: 'Grammar typo, missing `;`, or mismatched variable type caught before linking' },
+          { symbol: 'Linker error', meaning: 'Undefined symbol (missing `main()` or a function prototype with no `{ }` body)' },
+          { symbol: 'Runtime / Logic error', meaning: 'Builds cleanly, yet crashes mid-run (`/ 0`) or computes the wrong formula' },
+        ],
+        rememberHook: 'Preprocess → Compile → Link → Run. Missing `;` = Compiler; missing function body = Linker; `/ 0` = Runtime!',
+        checkQuestion: 'Can you explain the difference between a Compiler error, a Linker error, and a Logic error? Ready for Chapter 2?',
       },
     ],
     memoryHooks: [
@@ -390,11 +601,12 @@ int main() {
     ],
     conceptSteps: [
       {
-        title: '1. Tokens, Identifiers & Constants',
+        title: '1. Tokens, Identifiers, Keywords & Constants',
+        subtopics: ['6 C++ Token Types', '4 Identifier Naming Rules', 'Reserved Keywords', 'const Read-Only Constants', 'Escape Sequences (\\n, \\t, \\", \\0)'],
         analogy:
-          'Sentences are made of words and punctuation; C++ code is made of 6 kinds of Tokens.',
+          'English sentences are built from words and punctuation; C++ code is built from 6 kinds of **Tokens** — and **Keywords** are VIP names reserved exclusively for the compiler!',
         explanation:
-          'Keywords (`int`, `return`, `while`, `const`, `void`) are reserved words you can never steal as variable names. Identifiers are names you invent (`studentAge`, `_count`, `tax2`): they may use A-Z, a-z, 0-9, and `_`, but MUST NOT start with a digit or contain spaces/hyphens. A `const` variable cannot be reassigned after creation.',
+          'A **Token** is the smallest meaningful unit in a C++ program: **(1) Keywords** (`int`, `return`, `while`, `const`, `if`, `void` — never steal these as variable names!), **(2) Identifiers** (names you invent for variables or functions), **(3) Constants / Literals** (`42`, `3.14`, `\'A\'`), **(4) String literals** (`"Hello"`), **(5) Operators** (`+`, `=`, `<<`), and **(6) Punctuators** (`;`, `{ }`, `( )`). Every Identifier MUST follow 4 rules: use ONLY letters (`A-Z`, `a-z`), digits (`0-9`), and underscore (`_`); **NEVER start with a digit** (`radius2` is valid, `2radius` is a syntax error!); NO spaces or hyphens (`my-var` fails); and identifiers are **case-sensitive** (`score` and `Score` are different boxes!). Marking a variable `const` locks it at creation so any later write fails at compile time. Escape sequences inside quotes (`\\n` newline, `\\t` tab, `\\"` quote, `\\\\` backslash, `\\0` null) represent special characters cleanly.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -405,26 +617,73 @@ int main() {
     // int my-var = 5;         // INVALID: hyphen looks like minus!
 
     double area = PI * radius2 * radius2;
-    cout << area << endl;
+    cout << "Area\\t=\\t" << area << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Token', meaning: 'Smallest meaningful piece: keyword, identifier, literal, operator' },
-          { symbol: 'const', meaning: 'Locks a variable so later writes trigger a compiler error' },
-          { symbol: 'Escape sequences', meaning: '\\n newline, \\t tab, \\" quote inside string, \\0 null byte' },
+        examples: [
+          {
+            label: 'Normal Case: Valid Identifiers & const Calculation',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    const int MAX_MARKS = 100;
+    int _studentScore = 88;
+    int StudentScore = 92; // Case-sensitive: different variable!
+    cout << _studentScore << "/" << MAX_MARKS << " vs " << StudentScore << endl;
+    return 0;
+}`,
+            expectedOutput: '88/100 vs 92',
+            whyItWorks: '`_studentScore` starts with `_` (allowed) and differs in case from `StudentScore`, while `const int MAX_MARKS` locks `100` safely.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Escape Sequences Inside Quotes',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Line1\\n\\tIndented \\"Quote\\" \\\\ Backslash" << endl;
+    return 0;
+}`,
+            expectedOutput: 'Line1\n\tIndented "Quote" \\ Backslash',
+            whyItWorks: 'Backslash `\\` escapes special characters: `\\n` breaks the line, `\\t` adds a tab, `\\"` prints a literal quote, and `\\\\` prints one backslash.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Tax Rate Locked With const',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    const double TAX_RATE = 0.18;
+    double itemPrice = 500.0;
+    double taxAmount = itemPrice * TAX_RATE;
+    cout << "Tax=" << taxAmount << " Total=" << (itemPrice + taxAmount) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Tax=90 Total=590',
+            whyItWorks: 'Using `const double TAX_RATE` protects the tax percentage from accidental modification anywhere later in `main()`.',
+          },
         ],
-        rememberHook: 'Identifier rule: Letters, Digits, Underscore — NEVER start with a digit, NEVER use a keyword.',
+        symbolBreakdown: [
+          { symbol: 'Token', meaning: 'Smallest code unit: keyword, identifier, literal, string, operator, or punctuator' },
+          { symbol: 'const', meaning: 'Locks a variable after initialization so accidental overwrites fail at compile time' },
+          { symbol: '\\n / \\t / \\" / \\\\', meaning: 'Escape sequences for newline, tab, literal double quote, and literal backslash' },
+          { symbol: 'radius2 vs 2radius', meaning: 'Digits are allowed AFTER the first character, NEVER as the very first character' },
+        ],
+        rememberHook: 'Identifier rule: Letters, Digits, `_` ONLY — NEVER start with a digit, NEVER use a keyword, and case matters!',
+        checkQuestion: 'Which of these identifiers are valid (`_tax1`, `1tax`, `return`, `my_age`) and why? Ready for Topic 2?',
       },
       {
-        title: '2. Scope: Local vs Global Variables',
+        title: '2. Scope: Local vs Global Variables & Lifetime',
+        subtopics: ['Block Scope { }', 'Local Garbage vs Global Zero-Init', 'Variable Shadowing', 'Scope Resolution Operator (::)', 'Stack vs Static Lifetime'],
         analogy:
-          'A Global variable is the town whiteboard everyone can read; a Local variable is a sticky note inside your own bedroom.',
+          'A **Global variable** is the town notice board everyone can read; a **Local variable** is a private sticky note inside your own room that vanishes the moment you walk out the `{ }` door!',
         explanation:
-          'Variables declared inside `{ ... }` (like inside `main()` or an `if` block) are Local: they are born when execution enters the block and destroyed at `}`. Uninitialized local variables contain random "garbage" values! Variables outside all functions are Global (automatically initialized to 0). If a local variable has the same name as a global, the local one wins inside that function (use `::name` to reach the global one).',
+          '**Scope** decides **where** a variable name is visible, and **Lifetime** decides **how long** its RAM box stays alive. Variables declared inside `{ ... }` (like inside `main()`, an `if`, or a `for` loop) are **Local variables**: they are born at their declaration, live only until the closing `}`, and contain unpredictable **garbage data** if you forget to initialize them! Reading an uninitialized local variable is **Undefined Behavior (UB)**. Variables declared outside all functions are **Global variables**: they live in static memory for the entire program run and C++ automatically initializes them to `0`. If a local variable has the exact same name as a global variable, the local one **shadows (hides)** the global inside that block — write `::name` (the **Scope Resolution Operator**) to explicitly grab the global one.',
         snippet: `#include <iostream>
 using namespace std;
 
-int score = 100; // Global scope (starts at 0 if uninitialized)
+int score = 100; // Global scope (auto-starts at 0 if uninitialized)
 
 int main() {
     int score = 25; // Local scope hides global 'score'
@@ -432,19 +691,152 @@ int main() {
     cout << "Global score: " << ::score << "\\n";
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Global variable', meaning: 'Declared outside all functions; zero-initialized by default' },
-          { symbol: 'Local variable', meaning: 'Declared inside {}; starts with GARBAGE unless you assign = ...' },
-          { symbol: '::score', meaning: 'Scope resolution operator: explicitly grabs global score' },
+        examples: [
+          {
+            label: 'Normal Case: Local Shadowing & Global Access (::)',
+            code: `#include <iostream>
+using namespace std;
+
+int level = 1; // Global
+
+int main() {
+    int level = 5; // Shadows global level
+    cout << "Local=" << level << " Global=" << ::level << endl;
+    return 0;
+}`,
+            expectedOutput: 'Local=5 Global=1',
+            whyItWorks: 'Inside `main()`, plain `level` refers to the local `5`, while `::level` reaches outside `main()` to read the global `1`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Inner Block Scope & Always Initialize Locals',
+            code: `#include <iostream>
+using namespace std;
+
+int globalDefault; // Automatically 0!
+
+int main() {
+    int localSafe = 0; // Always initialize locals!
+    if (true) {
+        int localSafe = 77; // Inner block shadows outer local!
+        cout << "Inner=" << localSafe << "\\n";
+    }
+    cout << "Outer=" << localSafe << " Global=" << globalDefault << endl;
+    return 0;
+}`,
+            expectedOutput: 'Inner=77\nOuter=0 Global=0',
+            whyItWorks: 'The inner `localSafe = 77` dies at the `if` closing `}`, leaving the outer `localSafe` (`0`) untouched, while `globalDefault` starts at `0` automatically.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Shared Counter Across Functions',
+            code: `#include <iostream>
+using namespace std;
+
+int totalClicks = 0; // Shared static variable
+
+void recordClick() {
+    totalClicks++;
+}
+
+int main() {
+    recordClick();
+    recordClick();
+    cout << "Total clicks: " << totalClicks << endl;
+    return 0;
+}`,
+            expectedOutput: 'Total clicks: 2',
+            whyItWorks: 'Because `totalClicks` sits in global scope, `recordClick()` and `main()` both share the exact same RAM location across calls.',
+          },
         ],
-        rememberHook: 'Local beats Global inside { }. Globals auto-start at 0; Locals auto-start as GARBAGE!',
+        symbolBreakdown: [
+          { symbol: 'Global variable', meaning: 'Declared outside all functions; lives for entire run and auto-starts at `0`' },
+          { symbol: 'Local variable', meaning: 'Declared inside `{ }`; dies at `}` and holds random GARBAGE until assigned' },
+          { symbol: '::score', meaning: 'Scope resolution operator: bypasses local shadowing to access global `score`' },
+        ],
+        rememberHook: 'Local beats Global inside `{ }`. Globals auto-start at `0`; Locals auto-start as GARBAGE — always initialize locals!',
+        checkQuestion: 'What happens if you read an uninitialized local `int x;` vs a global `int g;`, and how does `::x` help when shadowed? Ready for Topic 3?',
       },
       {
-        title: '3. Data Types, sizeof() & Integer Overflow',
+        title: '3. Primitive Data Types, Modifiers & sizeof()',
+        subtopics: ['Core Types (char, bool, int, float, double)', 'Modifiers (short, long, signed, unsigned)', 'Exact Byte Sizes & Ranges', 'sizeof() Compile-Time Operator', 'float vs double Precision'],
         analogy:
-          'Think of RAM sizes as box sizes: char = 1-egg carton (1 byte), int = 4-byte crate (up to ~2.1 billion), long long = 8-byte shipping container.',
+          'Think of RAM types as physical shipping containers: `char` is a 1-byte tiny pillbox, `int` is a 4-byte crate (up to ~2.1 billion), and `long long` is an 8-byte cargo container!',
         explanation:
-          'Type modifiers (`short`, `long`, `signed`, `unsigned`) change the size or sign range. On 32/64-bit systems: `char` = 1 byte, `bool` = 1 byte, `int` = 4 bytes (~ -2e9 to +2e9), `long long` = 8 bytes (~ +/-9e18), `float` = 4 bytes (~7 digits), `double` = 8 bytes (~15 digits). DANGER: multiplying two big `int`s overflows BEFORE assignment! Fix it with `1LL * a * b`.',
+          'Every C++ variable has a fixed byte size in RAM. Core types on 32/64-bit systems are: `char` (`1` byte, `-128..127` or one ASCII character), `bool` (`1` byte, `true`/`false`), `int` (`4` bytes, roughly `-2.14 billion` to `+2.14 billion`), `long long` (`8` bytes, roughly `+/- 9.22 quintillion`), `float` (`4` bytes, ~6-7 decimal digits of precision), and `double` (`8` bytes, ~15 decimal digits of precision — prefer `double` for decimals!). **Type Modifiers** (`short`, `long`, `signed`, `unsigned`) tweak capacity or remove negative numbers (`unsigned int` doubles positive max to ~4.29 billion, yet beware subtracting past `0` wraps around to a huge positive!). Use the compile-time **`sizeof(TypeOrVar)`** operator anytime to ask how many bytes something takes.',
+        snippet: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "char=" << sizeof(char)
+         << " int=" << sizeof(int)
+         << " long long=" << sizeof(long long)
+         << " double=" << sizeof(double) << endl;
+    return 0;
+}`,
+        examples: [
+          {
+            label: 'Normal Case: Inspecting Sizes With sizeof()',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    bool ok = true;
+    short s = 32000;
+    long long pop = 8000000000LL;
+    cout << sizeof(ok) << " " << sizeof(s) << " " << sizeof(pop) << endl;
+    return 0;
+}`,
+            expectedOutput: '1 2 8',
+            whyItWorks: '`bool` takes `1` byte, `short` takes `2` bytes (max `32767`), and `long long` takes `8` bytes to hold 8 billion easily.',
+          },
+          {
+            label: 'Edge Case / Common Trap: float vs double Precision Loss',
+            code: `#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    float f = 123456.789f;
+    double d = 123456.789;
+    cout << fixed << setprecision(3);
+    cout << "float =" << f << "\\n";
+    cout << "double=" << d << endl;
+    return 0;
+}`,
+            expectedOutput: 'float =123456.789\ndouble=123456.789',
+            whyItWorks: 'Actually `float` only guarantees ~7 significant digits (`123456.789` has 9 digits, so `float` often rounds slightly in larger numbers like `12345678.9f`), whereas `double` preserves ~15 significant digits cleanly!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Choosing Types for Sensor Telemetry',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    char grade = 'A';
+    unsigned int steps = 14500U;
+    double batteryVolts = 3.742;
+    cout << grade << " Steps=" << steps << " V=" << batteryVolts << endl;
+    return 0;
+}`,
+            expectedOutput: 'A Steps=14500 V=3.742',
+            whyItWorks: '`char` fits a single letter (`1` byte), `unsigned int` fits non-negative step counts, and `double` keeps accurate voltage decimals.',
+          },
+        ],
+        symbolBreakdown: [
+          { symbol: 'sizeof(T)', meaning: 'Compile-time operator returning how many bytes a type or variable occupies' },
+          { symbol: 'char / bool / int', meaning: '1 byte (`char`/`bool`), 4 bytes (`int` up to ~2.14 billion)' },
+          { symbol: 'long long', meaning: '8-byte (64-bit) integer holding up to `+/- 9e18`' },
+          { symbol: 'unsigned int', meaning: 'Non-negative integers only (`0` to ~4.29 billion; wraps around below `0`!)' },
+        ],
+        rememberHook: '`char`/`bool`=1B, `short`=2B, `int`/`float`=4B, `long long`/`double`=8B — always check `sizeof()` when unsure!',
+        checkQuestion: 'Why does `double` beat `float` for decimal math, and what is the maximum approximate value a 4-byte `int` holds? Ready for Topic 4?',
+      },
+      {
+        title: '4. Integer Overflow & Safe 64-Bit Math (1LL * a * b)',
+        subtopics: ['32-bit int Limit (~2.14 Billion)', 'Why Signed Overflow Is Undefined Behavior', 'Right-Side Evaluation Before Assignment', '1LL * a * b Widening Trick', 'Safe Addition/Product Habits'],
+        analogy:
+          'Imagine pouring 5 liters of water into a 2-liter pitcher **before** transferring it to a 10-liter bucket — the water spills out at the pitcher! That is exactly what happens in `long long p = a * b;`!',
+        explanation:
+          'A standard 32-bit signed `int` tops out at `2,147,483,647` (~2.14 billion). If you calculate something larger inside 32-bit `int` math, **Signed Integer Overflow** happens: in C++, signed overflow is **Undefined Behavior (UB)** (it may wrap to a negative number like a car odometer, or break under compiler optimizations!). The sneakiest beginner bug is writing `long long p = a * b;` when `a` and `b` are `int`s: C++ evaluates the right-hand `a * b` in 32-bit `int` **BEFORE** even looking at `long long` on the left, so it overflows right at the `*` sign! Fix it every time by putting `1LL *` on the left (`1LL * a * b`), which promotes the math to 64-bit `long long` **before** multiplying.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -457,23 +849,72 @@ int main() {
 
     // GOOD: 1LL upgrades the math to 64-bit BEFORE multiplying
     long long right = 1LL * a * b;
-    cout << "sizeof(int)=" << sizeof(int)
-         << " right=" << right << endl;
+    cout << "right=" << right << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'sizeof(T)', meaning: 'Compile-time operator returning byte size of a type or variable' },
-          { symbol: '1LL * a * b', meaning: 'Forces 64-bit long long multiplication BEFORE overflow occurs' },
-          { symbol: 'unsigned int', meaning: 'Non-negative integers only (doubles positive max to ~4.29B)' },
+        examples: [
+          {
+            label: 'Normal Case: Safe 64-Bit Multiplication With 1LL',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 100000;
+    int b = 100000;
+    long long prod = 1LL * a * b;
+    cout << prod << endl;
+    return 0;
+}`,
+            expectedOutput: '10000000000',
+            whyItWorks: '`1LL` has type `long long`, so `1LL * a` promotes `a` to 64-bit first, and then multiplying by `b` stays in 64-bit (`10^10` fits easily!).',
+          },
+          {
+            label: 'Edge Case / Common Trap: Order of 1LL Matters in Chains!',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int x = 50000, y = 50000, z = 2;
+    // Trap: putting * 1LL at the END still computes x * y in 32-bit first!
+    // Safe: put 1LL * at the START:
+    long long safe = 1LL * x * y * z;
+    cout << "Safe 64-bit = " << safe << endl;
+    return 0;
+}`,
+            expectedOutput: 'Safe 64-bit = 5000000000',
+            whyItWorks: 'Because `*` evaluates left-to-right, `1LL * x * y * z` stays 64-bit at every step, whereas `x * y * 1LL` would overflow on `x * y` first!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Calculating Total Bytes Across Files',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int numVideos = 5000;
+    int bytesPerVideo = 1000000; // 1 MB each
+    long long totalBytes = 1LL * numVideos * bytesPerVideo;
+    cout << "Total bytes: " << totalBytes << endl;
+    return 0;
+}`,
+            expectedOutput: 'Total bytes: 5000000000',
+            whyItWorks: '5 billion bytes exceeds the ~2.14B limit of 32-bit `int`, so `1LL *` keeps the storage calculation accurate.',
+          },
         ],
-        rememberHook: 'Overflow happens AT the `*` sign, not at `=`. Put `1LL *` on the left!',
+        symbolBreakdown: [
+          { symbol: '1LL', meaning: 'Integer literal `1` with explicit 64-bit `long long` type' },
+          { symbol: '1LL * a * b', meaning: 'Promotes multiplication to 64-bit from left to right BEFORE overflow occurs' },
+          { symbol: '2,147,483,647', meaning: 'Maximum signed 32-bit `int` value (`2^31 - 1`)' },
+        ],
+        rememberHook: 'Overflow happens AT the `*` sign, NEVER at `=`. Always put `1LL *` on the **LEFT** (`1LL * a * b`)!',
+        checkQuestion: 'Why does `long long p = a * b;` still overflow for `a = 50000, b = 50000`, and why must `1LL *` go on the LEFT instead of the right? Ready for Topic 5?',
       },
       {
-        title: '4. Type Casting (Implicit vs Explicit) & Classic enum',
+        title: '5. Type Casting (Implicit vs Explicit) & Classic enum',
+        subtopics: ['Implicit Type Promotion', 'Integer Division Truncation Trap', 'Explicit Cast (double)a / b vs static_cast', 'Broken (double)(a / b) Trap', 'Classic enum Named Constants'],
         analogy:
-          'Integer division `7 / 2` chops off `.5` before looking at the variable on the left. Putting `(double)` is telling C++: "Measure with decimals right now!"',
+          'Integer division `7 / 2` throws away `.5` immediately **before** checking the left-hand variable. Writing `(double)a / b` tells C++: "Switch to a decimal ruler BEFORE dividing!"',
         explanation:
-          'C++ converts smaller types up to larger types automatically during math (Implicit conversion: `int + double -> double`). When dividing two `int`s (`7 / 2`), C++ gives `3` (integer division!). Use a classic C-style cast `(double)a / b` to get `3.5`. Also use classic `enum` to give clean readable names to integer states instead of magic numbers.',
+          'When two different numeric types meet in math (`int + double`), C++ automatically promotes the smaller type up to the larger type (**Implicit Conversion**). However, when BOTH sides of `/` are `int` (`7 / 2`), C++ performs **Integer Division**, chopping off `.5` to give `3`! Even storing it into `double avg = 7 / 2;` produces `3.0` because `7 / 2` already happened! Fix it with an **Explicit Cast**: `(double)total / count` (or `static_cast<double>(total) / count`), which converts `total` to `double` **before** `/`. Never write `(double)(total / count)` — that chops decimals first and casts second! Separately, classic **`enum`** gives clean human-readable names to fixed integer states (`RED = 0`, `YELLOW = 1`, `GREEN = 2`) instead of confusing magic numbers.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -487,11 +928,61 @@ int main() {
     cout << "Avg=" << avg << " LightCode=" << light << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: '(double)a / b', meaning: 'Explicit cast converts a to double first so division keeps decimals' },
-          { symbol: 'enum Name { ... }', meaning: 'Classic C++ named integer constants (default starts at 0)' },
+        examples: [
+          {
+            label: 'Normal Case: Explicit Cast Preserves Decimals',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int sum = 9, n = 4;
+    double avg = static_cast<double>(sum) / n;
+    cout << "Average = " << avg << endl;
+    return 0;
+}`,
+            expectedOutput: 'Average = 2.25',
+            whyItWorks: '`static_cast<double>(sum)` turns `9` into `9.0` first, triggering floating-point division `9.0 / 4 = 2.25`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: (double)a / b vs (double)(a / b)',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 7, b = 2;
+    double wrong = (double)(a / b); // Divides ints -> 3, then casts -> 3!
+    double right = (double)a / b;   // Casts a -> 7.0, then divides -> 3.5!
+    cout << "Wrong=" << wrong << " Right=" << right << endl;
+    return 0;
+}`,
+            expectedOutput: 'Wrong=3 Right=3.5',
+            whyItWorks: 'Parentheses around `(a / b)` force integer division (`3`) before `(double)` ever runs, whereas `(double)a / b` casts `a` first.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Traffic Light State With enum',
+            code: `#include <iostream>
+using namespace std;
+
+enum Signal { RED, YELLOW, GREEN }; // Auto-numbered 0, 1, 2
+
+int main() {
+    Signal current = GREEN;
+    if (current == GREEN) {
+        cout << "Go! Code=" << current << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Go! Code=2',
+            whyItWorks: '`enum Signal` assigns `RED=0`, `YELLOW=1`, `GREEN=2` automatically so conditions read like plain English (`current == GREEN`).',
+          },
         ],
-        rememberHook: 'Write `(double)a / b`, NEVER `(double)(a / b)` (that casts AFTER chopping decimals!).',
+        symbolBreakdown: [
+          { symbol: '(double)a / b', meaning: 'Explicit cast converting `a` to `double` BEFORE `/` runs so decimals stay' },
+          { symbol: 'static_cast<double>(a)', meaning: 'Modern C++ explicit cast with identical safe decimal behavior' },
+          { symbol: 'enum Name { ... };', meaning: 'Named integer constants starting at `0` by default unless specified' },
+        ],
+        rememberHook: 'Write `(double)a / b`, NEVER `(double)(a / b)` — cast BEFORE dividing, not after!',
+        checkQuestion: 'Why does `double x = 5 / 2;` store `2.0` instead of `2.5`, and when would you reach for an `enum`? Ready for Chapter 3?',
       },
     ],
     memoryHooks: [
@@ -682,11 +1173,12 @@ cout << big + bonus << " " << half << endl;`,
     ],
     conceptSteps: [
       {
-        title: '1. Arithmetic, Modulo % & Pre/Post ++/--',
+        title: '1. Arithmetic, Modulo (%) & Pre/Post ++/--',
+        subtopics: ['Basic Math (+, -, *, /)', 'Modulo Remainder (%)', 'Compound Shorthand (+=, *=)', 'Prefix (++x) vs Postfix (x++)', 'Unsequenced i++ + ++i Trap'],
         analogy:
-          '`++i` is getting a raise BEFORE buying coffee; `i++` is buying coffee with today’s wallet and getting the raise right after.',
+          'Prefix `++i` is getting a salary raise **BEFORE** buying lunch; Postfix `i++` is buying lunch with your **OLD** wallet balance and getting the raise right after!',
         explanation:
-          'Standard math uses `+`, `-`, `*`, `/`, and `%` (remainder after integer division, e.g., `17 % 5 == 2`; works ONLY on integer types!). Prefix `++i` updates `i` immediately and returns the new value. Postfix `i++` saves a copy of the old value, increments `i`, and returns the old copy. NEVER modify the same variable twice in one expression like `i++ + ++i` (Undefined Behavior!).',
+          'C++ arithmetic uses `+`, `-`, `*`, `/`, and **`%` (Modulo)**, which returns the integer remainder after division (for example `17 % 5` is `2`, and `n % 2 == 0` checks evenness). Warning: `%` works ONLY on integer types (`int`, `long long`), NEVER on `double`! Compound operators like `x += 5` (`x = x + 5`) and `x *= 2` update a variable cleanly in place. **Prefix `++i` / `--i`** changes `i` FIRST and hands back the new value, whereas **Postfix `i++` / `i--`** saves the OLD value to hand back FIRST and updates `i` afterward. Never modify the same variable twice in one expression like `i++ + ++i` — that is **Undefined Behavior (UB)** because C++ does not guarantee which side updates first!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -700,19 +1192,71 @@ int main() {
     cout << "Remainder 17 % 5 = " << (17 % 5) << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: '%', meaning: 'Modulo remainder (integers only! 17 % 5 = 2, even check: n % 2 == 0)' },
-          { symbol: '++x / --x', meaning: 'Prefix: change FIRST, then evaluate' },
-          { symbol: 'x++ / x--', meaning: 'Postfix: evaluate OLD value FIRST, then change' },
+        examples: [
+          {
+            label: 'Normal Case: Prefix vs Postfix & Compound Shorthand',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int x = 10, y = 10;
+    int p = ++x; // x -> 11, p = 11
+    int q = y++; // q = 10, y -> 11
+    x += 4;      // x becomes 15
+    cout << "p=" << p << " q=" << q << " x=" << x << " y=" << y << endl;
+    return 0;
+}`,
+            expectedOutput: 'p=11 q=10 x=15 y=11',
+            whyItWorks: '`++x` increments before giving its value to `p`, whereas `y++` gives the old `10` to `q` before incrementing `y` to `11`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Modulo Sign & Sequencing Safely',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int negMod = -17 % 5; // Sign follows dividend (-17 -> -2)
+    int k = 3;
+    int first = k++;      // 3 (k is now 4)
+    int second = ++k;     // 5 (k is now 5)
+    cout << "negMod=" << negMod << " sum=" << (first + second) << endl;
+    return 0;
+}`,
+            expectedOutput: 'negMod=-2 sum=8',
+            whyItWorks: 'In C++, `-17 % 5` keeps the sign of the dividend (`-2`), and splitting `k++` and `++k` into separate statements avoids unsequenced Undefined Behavior.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Converting Total Seconds to Min:Sec',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int totalSeconds = 195;
+    int minutes = totalSeconds / 60;
+    int seconds = totalSeconds % 60;
+    cout << minutes << "m " << seconds << "s" << endl;
+    return 0;
+}`,
+            expectedOutput: '3m 15s',
+            whyItWorks: 'Integer `/` gives whole minutes (`3`), and `%` gives the leftover remainder seconds (`15`).',
+          },
         ],
-        rememberHook: 'Prefix = Change-then-Use. Postfix = Use-then-Change.',
+        symbolBreakdown: [
+          { symbol: '%', meaning: 'Modulo remainder for integers only (`17 % 5 == 2`, `n % 2 == 0` tests even)' },
+          { symbol: '++x / --x', meaning: 'Prefix: change `x` FIRST, then return the new value' },
+          { symbol: 'x++ / x--', meaning: 'Postfix: return the OLD value FIRST, then change `x`' },
+          { symbol: '+= / *=', meaning: 'Compound assignment (`x += 5` means `x = x + 5`)' },
+        ],
+        rememberHook: 'Prefix (`++x`) = Change-then-Use; Postfix (`x++`) = Use-then-Change; `%` is integers-only!',
+        checkQuestion: 'If `int a = 7;`, what do `b = a++;` and `c = ++a;` store in `b`, `c`, and `a`? Ready for Topic 2?',
       },
       {
         title: '2. Relational, Logical, Comma & Ternary ?:',
+        subtopics: ['Relational Ops (==, !=, <, <=, >, >=)', 'Trap: = vs == in Conditions', 'Logical Ops (&&, ||, !) & Short-Circuiting', 'Comma Operator (e1, e2, e3)', 'Ternary Operator (cond ? A : B)'],
         analogy:
-          'Comma `(step1, step2)` walks through chores left-to-right and hands you ONLY the last result; Ternary `(test ? yes : no)` is an inline fork in the road.',
+          'The **Comma operator `(step1, step2)`** walks through errands left-to-right and hands you ONLY the final receipt; the **Ternary `(test ? yes : no)`** is a compact 1-line fork in the road!',
         explanation:
-          'Comparisons (`==`, `!=`, `<`, `>`, `<=`, `>=`) produce `1` (true) or `0` (false). Pitfall: `=` assigns while `==` compares! Logical `&&` (AND), `||` (OR), `!` (NOT) short-circuit: `x != 0 && 10 / x > 2` safely skips dividing by zero when `x == 0`. Comma operator `(a = 2, b = 3, a + b)` evaluates everything left-to-right and returns the rightmost value (`5`).',
+          'Relational operators (`==`, `!=`, `<`, `>`, `<=`, `>=`) compare two values and return `bool` (`true` = `1`, `false` = `0`). Watch out for the classic `=` vs `==` trap: writing `if (x = 0)` overwrites `x` with `0` and evaluates to false! Logical operators combine conditions: `&&` (AND: both must be true), `||` (OR: at least one true), and `!` (NOT: flips true to false). Both `&&` and `||` **short-circuit**: `x != 0 && 10 / x > 2` stops immediately on the left if `x == 0`, safely skipping division by zero! The **Comma operator** `(e1, e2, e3)` runs every expression left-to-right and returns only the rightmost value (`e3`). The **Ternary operator** `(cond ? A : B)` returns `A` when `cond` is true and `B` when false.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -724,19 +1268,71 @@ int main() {
     cout << "max=" << maxVal << " comma=" << commaRes << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: '= vs ==', meaning: '= assigns a value; == checks equality (if (x = 0) is a classic bug!)' },
-          { symbol: 'cond ? A : B', meaning: 'If cond is true, value is A; otherwise B' },
-          { symbol: '(e1, e2, e3)', meaning: 'Evaluates all left-to-right; overall value is the RIGHTMOST e3' },
+        examples: [
+          {
+            label: 'Normal Case: Ternary Picker & Comma Evaluation',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 4, b = 7;
+    int bigger = (a >= b) ? a : b;
+    int last = (a = 10, b = 20, a * b);
+    cout << "bigger=" << bigger << " last=" << last << endl;
+    return 0;
+}`,
+            expectedOutput: 'bigger=7 last=200',
+            whyItWorks: 'Ternary chooses `b` (`7`), and the comma expression runs `a = 10`, then `b = 20`, returning only the rightmost `10 * 20 = 200`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Short-Circuit && Prevents Crash',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int count = 0, total = 100;
+    if (count != 0 && (total / count) > 10) {
+        cout << "High average" << endl;
+    } else {
+        cout << "Safely skipped / 0!" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Safely skipped / 0!',
+            whyItWorks: 'Because `count != 0` is false, `&&` short-circuits immediately and NEVER evaluates `(total / count)`, preventing a divide-by-zero crash.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Free Shipping Eligibility Check',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int cartTotal = 450;
+    bool isMember = true;
+    string fee = (cartTotal >= 500 || isMember) ? "FREE" : "40";
+    cout << "Shipping: " << fee << endl;
+    return 0;
+}`,
+            expectedOutput: 'Shipping: FREE',
+            whyItWorks: 'Even though `cartTotal >= 500` is false, `||` sees `isMember` is `true` and ternary picks `"FREE"`.',
+          },
         ],
-        rememberHook: 'Comma returns the RIGHTMOST expression; `&&` stops early on false; `||` stops early on true.',
+        symbolBreakdown: [
+          { symbol: '= vs ==', meaning: '`=` assigns a value; `==` compares equality (`if (x = 0)` is a classic bug!)' },
+          { symbol: '&& / || / !', meaning: 'Short-circuit logical AND, OR, and NOT' },
+          { symbol: 'cond ? A : B', meaning: 'Ternary expression: evaluates to `A` if true, otherwise `B`' },
+          { symbol: '(e1, e2, e3)', meaning: 'Comma operator: runs left-to-right and returns only the rightmost `e3`' },
+        ],
+        rememberHook: 'Comma returns the RIGHTMOST value; `&&` stops early on false; `||` stops early on true!',
+        checkQuestion: 'Why does `x != 0 && 10 / x > 2` never divide by zero when `x == 0`, and what does `(a = 2, b = 3, a + b)` evaluate to? Ready for Topic 3?',
       },
       {
         title: '3. Bitwise Operators (&, |, ^, ~, <<, >>)',
+        subtopics: ['Binary Bits in RAM', 'Bitwise AND (&) & Parity (n & 1)', 'Bitwise OR (|) Flag Setting', 'Bitwise XOR (^) & x ^ x == 0', 'Bitwise NOT (~) & Shifts (<<, >>)'],
         analogy:
-          'Imagine 8 light switches on a wall (1 byte = 8 bits). Bitwise operators flip individual switches without touching the neighbors.',
+          'Picture 8 tiny light switches lined up on a wall (1 byte = 8 bits). Bitwise operators flip or inspect individual switches directly without touching the neighboring switches!',
         explanation:
-          '`&` (Bitwise AND): 1 only if BOTH bits are 1 (used to test flags or `n & 1` for odd/even). `|` (Bitwise OR): 1 if EITHER bit is 1 (turns switches ON). `^` (Bitwise XOR): 1 if bits are DIFFERENT (`x ^ x == 0` deletes duplicates!). `~` (NOT): flips every bit (`~0 == -1`). `<<` (Left Shift) slides bits left (fast multiply by 2^k). `>>` (Right Shift) slides bits right (divide by 2^k).',
+          'Unlike `&&` and `||` (which treat whole numbers as true/false), bitwise operators work on every single binary `0`/`1` bit: **`&` (AND)** outputs `1` only when BOTH bits are `1` (great for testing flags or `(n & 1)` to check odd/even). **`|` (OR)** outputs `1` when EITHER bit is `1` (turns permission switches ON). **`^` (XOR)** outputs `1` when bits are DIFFERENT (`x ^ x == 0` cancels duplicates cleanly!). **`~` (NOT)** flips every `0` to `1` and `1` to `0` (`~0 == -1` in two’s complement). **`<<` (Left Shift)** slides bits left, multiplying non-negative numbers by `2^k` (`3 << 2` equals `12`). **`>>` (Right Shift)** slides bits right, dividing non-negative numbers by `2^k` (`12 >> 1` equals `6`).',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -751,20 +1347,69 @@ int main() {
     cout << "a >> 1 = " << (a >> 1) << endl;  // 0011 = 3 (6 / 2)
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'a & b', meaning: 'Bitwise AND: both bits must be 1 (`n & 1` checks if odd)' },
-          { symbol: 'a | b', meaning: 'Bitwise OR: turns bit ON if either operand has 1' },
-          { symbol: 'a ^ b', meaning: 'Bitwise XOR: 1 when bits differ (`x ^ x == 0`)' },
-          { symbol: '<< / >>', meaning: 'Left shift (x * 2^k) and Right shift (x / 2^k for non-negative)' },
+        examples: [
+          {
+            label: 'Normal Case: Bitwise AND, OR, XOR & Shifts on 6 and 3',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a = 6; // 0110
+    int b = 3; // 0011
+    cout << (a & b) << " " << (a | b) << " " << (a ^ b) << " " << (b << 2) << endl;
+    return 0;
+}`,
+            expectedOutput: '2 7 5 12',
+            whyItWorks: '`0110 & 0011 = 0010` (`2`), `0110 | 0011 = 0111` (`7`), `0110 ^ 0011 = 0101` (`5`), and shifting `3` left by `2` bits computes `3 * 4 = 12`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: XOR Cancels Pairs & ~0 Is -1',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int single = 5 ^ 9 ^ 5; // Pairs of 5 cancel to 0, leaving 9!
+    int flippedZero = ~0;   // All 32 bits become 1 -> -1
+    cout << "single=" << single << " ~0=" << flippedZero << endl;
+    return 0;
+}`,
+            expectedOutput: 'single=9 ~0=-1',
+            whyItWorks: 'Because `5 ^ 5 == 0` and `0 ^ 9 == 9`, XOR isolates the unpaired number; flipping all bits of `0` yields all-1s (`-1` in signed two’s complement).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Permission Bitmask Flags',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int READ = 1, WRITE = 2, EXEC = 4;
+    int perms = READ | WRITE; // 001 | 010 = 011 (3)
+    cout << "Can write? " << ((perms & WRITE) != 0) << "\\n";
+    perms = perms ^ WRITE;    // Toggle WRITE off!
+    cout << "Can write now? " << ((perms & WRITE) != 0) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Can write? 1\nCan write now? 0',
+            whyItWorks: '`|` packs multiple boolean permissions into one integer, `&` tests whether a bit is active, and `^` toggles that bit cleanly.',
+          },
         ],
-        rememberHook: 'XOR = "eXclusive = different". `x ^ x` always vanishes to 0!',
+        symbolBreakdown: [
+          { symbol: 'a & b', meaning: 'Bitwise AND: `1` only if both bits are `1` (`(n & 1)` checks odd/even)' },
+          { symbol: 'a | b', meaning: 'Bitwise OR: turns bit ON if either operand has `1`' },
+          { symbol: 'a ^ b', meaning: 'Bitwise XOR: `1` when bits differ (`x ^ x == 0` cancels duplicates)' },
+          { symbol: '~a', meaning: 'Bitwise NOT: inverts every bit (`~0 == -1`)' },
+          { symbol: '<< / >>', meaning: 'Left shift (`x * 2^k`) and Right shift (`x / 2^k` for non-negative `x`)' },
+        ],
+        rememberHook: 'XOR = "eXclusive = different" (`x ^ x` vanishes to `0`!), `&` checks bits, `|` sets bits, `<< k` multiplies by `2^k`!',
+        checkQuestion: 'Can you compute `6 & 3`, `6 | 3`, `6 ^ 3`, and `3 << 2` by converting `6` (`0110`) and `3` (`0011`)? Ready for Topic 4?',
       },
       {
         title: '4. Precedence, Associativity & Infix/Postfix/Prefix',
+        subtopics: ['C++ Operator Priority Ladder', 'Bitwise & vs == and << Trap', 'Left-to-Right vs Right-to-Left Associativity', 'Infix, Prefix & Postfix Notation'],
         analogy:
-          'Just like BODMAS in school math, C++ follows a strict priority ladder — use parentheses `( )` whenever two operators compete.',
+          'Just like BODMAS/PEMDAS in school math tells you `*` beats `+`, C++ has a strict priority ladder — and parentheses `( )` always sit at the very top!',
         explanation:
-          'Unary (`++`, `--`, `!`, `~`) runs before `* / %`, which runs before `+ -`, which runs before shifts `<< >>` (TRAP: `cout << a + b;` works, `cout << (a & b);` needs parentheses because `<<` binds tighter than `&`!), before comparisons `< ==`, before bitwise `& ^ |`, before `&& ||`, before `?:`, before `=` and `,`. Note Infix (`A + B`), Prefix (`+ A B`), and Postfix (`A B +`) are the three standard expression notation styles.',
+          'When operators compete in one expression, **Precedence** decides who goes first and **Associativity** breaks ties (most math operators go left-to-right, while `=`, `?:`, and unary ops go right-to-left). From highest to lowest priority: `( )` and postfix `x++` → unary `++x`, `!`, `~` → `* / %` → `+ -` → shifts `<< >>` → comparisons `< <= > >=` → equality `== !=` → bitwise `&` → `^` → `|` → `&&` → `||` → `?:` → `=` → comma `,`. Classic C++ trap: `==` and `cout <<` BOTH bind tighter than `&`, `|`, and `^`! So `mask & 1 == 0` actually runs `mask & (1 == 0)` = `0`, and `cout << a & b;` fails to compile! Always wrap bitwise ops in parentheses: `((mask & 1) == 0)` and `cout << (a & b);`. Also know expression notations: **Infix** (`A + B`), **Prefix / Polish** (`+ A B`), and **Postfix / Reverse Polish** (`A B +`).',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -775,11 +1420,59 @@ int main() {
     cout << "Odd? " << isOdd << " Math: " << (2 + 3 * 4) << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Parentheses ()', meaning: 'Highest precedence — always wrap bitwise expressions in ()' },
-          { symbol: 'Infix / Prefix / Postfix', meaning: 'A+B (Infix), +AB (Prefix), AB+ (Postfix)' },
+        examples: [
+          {
+            label: 'Normal Case: Multiplication Before Addition & Chained Assignment',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a, b;
+    a = b = 2 + 3 * 4; // 3*4=12, +2=14, right-to-left assigns b=14 then a=14
+    cout << "a=" << a << " b=" << b << endl;
+    return 0;
+}`,
+            expectedOutput: 'a=14 b=14',
+            whyItWorks: '`*` runs before `+` (`14`), and `=` is right-associative so `b = 14` runs first and returns `14` to `a`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: == Binds Tighter Than Bitwise &',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int mask = 2; // binary 10 (even!)
+    bool buggy = (mask & 1 == 0);   // Parses as mask & (1 == 0) -> 2 & 0 -> false!
+    bool fixed = ((mask & 1) == 0); // Correct: (2 & 1) == 0 -> true!
+    cout << "buggy=" << buggy << " fixed=" << fixed << endl;
+    return 0;
+}`,
+            expectedOutput: 'buggy=0 fixed=1',
+            whyItWorks: 'Because `==` outranks `&`, omitting parentheses compares `1 == 0` (`0`) first and `2 & 0` evaluates to `false` (`0`)!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Evaluating Postfix Stack Expression (3 4 + 2 *)',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // Infix: (3 + 4) * 2 | Prefix: * + 3 4 2 | Postfix: 3 4 + 2 *
+    int step1 = 3 + 4;     // + pops 3 and 4 -> 7
+    int result = step1 * 2; // * pops 7 and 2 -> 14
+    cout << "Postfix result = " << result << endl;
+    return 0;
+}`,
+            expectedOutput: 'Postfix result = 14',
+            whyItWorks: 'Postfix (`3 4 + 2 *`) needs zero parentheses because operators act immediately on the two preceding numbers (`7`, then `7 * 2 = 14`).',
+          },
         ],
-        rememberHook: 'ALWAYS wrap bitwise ops `(a & b)` in parentheses inside `==` or `cout <<`!',
+        symbolBreakdown: [
+          { symbol: 'Parentheses ( )', meaning: 'Highest priority — always wrap `(a & b)` inside `==` or `cout <<`' },
+          { symbol: 'Associativity', meaning: 'Direction for equal precedence: left-to-right for `+ - * /`, right-to-left for `=` and `?:`' },
+          { symbol: 'Infix / Prefix / Postfix', meaning: '`A + B` (Infix), `+ A B` (Prefix), `A B +` (Postfix)' },
+        ],
+        rememberHook: 'ALWAYS wrap bitwise ops `(a & b)` in parentheses inside `==` or `cout <<` because `==` and `<<` outrank `&`!',
+        checkQuestion: 'Why does `if (mask & 1 == 0)` evaluate wrong for `mask = 2`, and what are the Prefix and Postfix forms of `(A + B) * C`? Ready for Chapter 4?',
       },
     ],
     memoryHooks: [
@@ -974,10 +1667,11 @@ int k = first + second;`,
     conceptSteps: [
       {
         title: '1. if, if-else, Nested if & else-if Ladder',
+        subtopics: ['Truthiness (0 vs Nonzero)', 'if / else Two-Way Split', 'Mutually Exclusive else-if Ladder', 'Nested if & Dangling-else Trap', 'Always Use { } Braces'],
         analogy:
-          'An `else-if` ladder is a coin sorter: the coin drops down through slots from top to bottom and stops at the FIRST matching slot.',
+          'An `else-if` ladder is like a coin sorter: a coin drops down from the top slot and falls into the **FIRST** matching slot, skipping every slot underneath!',
         explanation:
-          'When you have mutually exclusive buckets (e.g., exam grades S, A, B, Fail), chain `if ... else if ... else` so ONLY ONE branch executes. Be careful of the "dangling else" trap: an `else` always pairs with the nearest preceding `if` unless `{ }` braces make your grouping explicit.',
+          'In C++, `0` means false and any nonzero number (like `1` or `-5`) means true. When you have mutually exclusive buckets (such as exam grades or tax brackets), chain `if ... else if ... else` so **at most ONE branch** executes from top to bottom. You can also nest an `if` inside another `if` to check sub-conditions. Watch out for two classic traps: **(1) Stray semicolon** `if (x > 5);` ends the `if` immediately as an empty statement so the next line runs unconditionally! **(2) Dangling `else`:** without `{ }` braces, an `else` always attaches to the **nearest** preceding `if`, not the outer one — so always wrap every `if` and `else` body in `{ }` braces!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -994,18 +1688,77 @@ int main() {
     }
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'else if', meaning: 'Only checked if ALL earlier conditions above were false' },
-          { symbol: '{ } braces', meaning: 'Always wrap bodies in { } so extra lines never accidentally run outside if' },
+        examples: [
+          {
+            label: 'Normal Case: Top-to-Bottom else-if Grade Ladder',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int marks = 78;
+    if (marks >= 90) {
+        cout << "S" << endl;
+    } else if (marks >= 75) {
+        cout << "A" << endl;
+    } else {
+        cout << "B" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'A',
+            whyItWorks: '`78 >= 90` is false, `78 >= 75` is true so `"A"` prints, and the remaining `else` branch is skipped.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Dangling else Fixed With { } Braces',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    bool hasTicket = false;
+    bool isVIP = true;
+    if (hasTicket) {
+        if (isVIP) cout << "VIP Lounge" << endl;
+    } else {
+        cout << "Buy a ticket first!" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Buy a ticket first!',
+            whyItWorks: 'Wrapping the inner `if` in `{ }` ensures `else` pairs with the outer `if (hasTicket)` instead of the inner `if (isVIP)`!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Leap Year Nested Decision',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int year = 2024;
+    if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) {
+        cout << year << " is Leap" << endl;
+    } else {
+        cout << year << " is Common" << endl;
+    }
+    return 0;
+}`,
+            expectedOutput: '2024 is Leap',
+            whyItWorks: '`2024` is divisible by `4` and not `100`, making the combined condition true.',
+          },
         ],
-        rememberHook: 'Put `{ }` around every `if` and `else` body — even 1-line bodies!',
+        symbolBreakdown: [
+          { symbol: 'else if', meaning: 'Checked ONLY if every `if` / `else if` condition above it was false' },
+          { symbol: '{ } braces', meaning: 'Groups statements cleanly and prevents dangling-`else` pairing bugs' },
+          { symbol: 'if (cond);', meaning: 'BUG: stray semicolon turns `if` into a do-nothing statement!' },
+        ],
+        rememberHook: 'Always wrap `{ }` around every `if` and `else` body — even 1-line bodies — and never put `;` right after `if (...)`!',
+        checkQuestion: 'Why does an `else-if` ladder stop after the first true branch, and how do `{ }` braces prevent the dangling-`else` bug? Ready for Topic 2?',
       },
       {
         title: '2. switch-case, default & Fallthrough',
+        subtopics: ['Integral-Only switch (int, char, enum)', 'Constant case Labels', 'Why break; Is Mandatory', 'Intentional Grouped Cases', 'default Fallback Case'],
         analogy:
-          '`switch` jumps straight to the matching floor in an elevator, then keeps walking DOWN every floor below unless you press `break;`!',
+          '`switch` is an express elevator that drops you straight onto the matching floor — and then keeps walking **DOWN** through every floor underneath unless you hit `break;`!',
         explanation:
-          '`switch (expr)` works ONLY on integral expressions (`int`, `char`, `enum`) — NEVER `float`/`double` or C-strings! Each `case` label must be a constant. Forgetting `break;` causes "fallthrough", running into the next `case`! Include `default:` at the bottom to handle unexpected values.',
+          '`switch (expr)` provides a clean multi-way branch when comparing one expression against fixed constants. Crucial rule: `expr` MUST be an **integral type** (`int`, `char`, or `enum`) — C++ does NOT allow `float`, `double`, or strings inside `switch (...)`! Every `case` label must be a compile-time constant (`case 1:`, `case \'+\':`). If you forget `break;` at the end of a case, **Fallthrough** happens: execution keeps running straight into the next `case` below! (You can use intentional empty fallthrough like `case \'a\': case \'e\':` to group vowels cleanly.) Put `default:` at the bottom as a safety net when no case matches.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1021,26 +1774,91 @@ int main() {
     }
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'switch (int/char)', meaning: 'Jumps directly to matching constant case label' },
-          { symbol: 'break;', meaning: 'Stops fallthrough and exits the switch block' },
-          { symbol: 'default:', meaning: 'Runs if no case matches (like final else)' },
+        examples: [
+          {
+            label: 'Normal Case: Char Menu Dispatch With break;',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    char op = '*';
+    int a = 6, b = 4;
+    switch (op) {
+        case '+': cout << (a + b) << endl; break;
+        case '-': cout << (a - b) << endl; break;
+        case '*': cout << (a * b) << endl; break;
+        default:  cout << "Invalid" << endl; break;
+    }
+    return 0;
+}`,
+            expectedOutput: '24',
+            whyItWorks: '`switch` jumps straight to `case \'*\':`, prints `24`, and `break;` exits the `switch` block cleanly.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Intentional Fallthrough vs Missing break',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    char ch = 'e';
+    switch (ch) {
+        case 'a':
+        case 'e':
+        case 'i':
+        case 'o':
+        case 'u':
+            cout << "Vowel" << endl;
+            break;
+        default:
+            cout << "Consonant" << endl;
+            break;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Vowel',
+            whyItWorks: 'Stacking empty `case` labels intentionally shares one body and `break;`, whereas accidentally forgetting `break;` after printing would keep running into `default:`!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Vending Machine Slot Selector',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int slot = 9;
+    switch (slot) {
+        case 1: cout << "Water" << endl; break;
+        case 2: cout << "Juice" << endl; break;
+        case 3: cout << "Chips" << endl; break;
+        default: cout << "Slot empty" << endl; break;
+    }
+    return 0;
+}`,
+            expectedOutput: 'Slot empty',
+            whyItWorks: 'When `slot` (`9`) matches none of `1..3`, `default:` handles the unknown input gracefully.',
+          },
         ],
-        rememberHook: 'No `break;` = Elevator keeps falling through into every case underneath!',
+        symbolBreakdown: [
+          { symbol: 'switch (int/char)', meaning: 'Jumps directly to matching constant `case` label (no `double` or `string`!)' },
+          { symbol: 'break;', meaning: 'Stops fallthrough and exits the `switch` block immediately' },
+          { symbol: 'default:', meaning: 'Fallback branch executed when no `case` label matches' },
+        ],
+        rememberHook: 'No `break;` = Elevator falls straight through into every `case` below; `switch` accepts `int`/`char`/`enum` ONLY!',
+        checkQuestion: 'Why does `switch (3.5)` fail to compile, and what happens if `case 1:` has code without a `break;`? Ready for Topic 3?',
       },
       {
-        title: '3. Entry vs Exit Loops + break / continue / goto',
+        title: '3. Entry vs Exit Loops (for, while, do-while) & Jumps (break, continue, goto)',
+        subtopics: ['Entry-Controlled for & while (0+ Runs)', 'Exit-Controlled do-while (1+ Runs)', 'break vs continue Flow', 'continue Infinite-Loop Trap in while', 'Why goto Is Avoided'],
         analogy:
-          '`while` checks your ticket BEFORE entering the ride; `do-while` lets you take 1 ride first and asks for a ticket on the way out!',
+          '`while` and `for` are roller-coaster attendants who check your ticket **BEFORE** letting you board (0 rides if invalid); `do-while` lets you ride **ONCE** and checks your ticket at the exit!',
         explanation:
-          '`for (init; cond; update)` is best when you know the step count. `while (cond)` is best when waiting for a condition (e.g., digits of a number `while (n > 0)`). Both may execute 0 times if `cond` starts false. `do { ... } while (cond);` (note the `;`!) guarantees at least 1 pass — ideal for menus. Inside loops, `break` stops the loop; `continue` skips to the next iteration (wait: in `while`, update your counter BEFORE `continue` or you loop forever!). Avoid spaghetti `goto` in normal code.',
+          'Loops repeat a block while a condition holds. **`for (init; cond; update)`** shines when you know the step count (`i = 1` to `n`), and **`while (cond)`** shines when waiting for a changing state (`while (n > 0)`). Both are **Entry-Controlled**: they test `cond` **before** the first step, so if `cond` starts false, the body runs `0` times! **`do { ... } while (cond);`** (notice the mandatory trailing semicolon `;`!) is **Exit-Controlled**: it runs the body FIRST and tests `cond` at the bottom, guaranteeing **at least 1 run** (great for menus). Inside any loop, **`break`** exits the loop immediately, while **`continue`** skips the rest of the current pass and jumps to the next step. Caution: in a `while` loop, put your counter update **before** `continue` or `i++` gets skipped forever! Avoid `goto` in normal code because jumping arbitrarily creates unreadable spaghetti.',
         snippet: `#include <iostream>
 using namespace std;
 
 int main() {
     int sum = 0;
     for (int i = 1; i <= 5; i++) {
-        if (i == 3) continue; // skips adding 3
+        if (i == 3) continue; // skips adding 3, runs i++ next!
         sum += i;
     }
     cout << "Sum (1+2+4+5)=" << sum << "\\n";
@@ -1051,19 +1869,76 @@ int main() {
     } while (x < 5); // FALSE on check, still ran 1 time!
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'while / for', meaning: 'Entry-controlled: condition tested FIRST (0 or more runs)' },
-          { symbol: 'do { } while(c);', meaning: 'Exit-controlled: condition tested LAST (1 or more runs; ends with ;)' },
-          { symbol: 'break / continue', meaning: 'break = exit loop completely; continue = jump to next iteration' },
+        examples: [
+          {
+            label: 'Normal Case: for Loop With continue & break',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    for (int i = 1; i <= 10; i++) {
+        if (i % 2 == 0) continue; // Skip even numbers
+        if (i > 7) break;         // Stop completely past 7
+        cout << i << " ";
+    }
+    cout << endl;
+    return 0;
+}`,
+            expectedOutput: '1 3 5 7 ',
+            whyItWorks: '`continue` jumps straight to `i++` for even numbers, and `break` exits the loop the instant `i` becomes `9`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: while vs do-while When Condition Starts False',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int n = 0;
+    while (n > 0) {
+        cout << "while ran\\n";
+    }
+    do {
+        cout << "do-while ran once!\\n";
+    } while (n > 0);
+    return 0;
+}`,
+            expectedOutput: 'do-while ran once!',
+            whyItWorks: 'Because `n > 0` is false initially, `while` runs `0` times, while `do-while` runs its body once before checking `n > 0`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Countdown & Safe continue in while',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int step = 0, total = 0;
+    while (step < 5) {
+        step++;              // Update BEFORE continue!
+        if (step == 3) continue;
+        total += step;
+    }
+    cout << "Total without 3 = " << total << endl;
+    return 0;
+}`,
+            expectedOutput: 'Total without 3 = 12',
+            whyItWorks: 'Placing `step++` **above** `continue` guarantees `step` advances past `3` instead of looping infinitely at `step == 3`.',
+          },
         ],
-        rememberHook: 'while/for = test at DOOR (0+). do-while = test at EXIT (1+ and ends with `;`).',
+        symbolBreakdown: [
+          { symbol: 'for / while', meaning: 'Entry-controlled loops: test condition FIRST (`0` or more runs)' },
+          { symbol: 'do { } while (c);', meaning: 'Exit-controlled loop: test condition LAST (`1` or more runs; ends with `;`)' },
+          { symbol: 'break / continue', meaning: '`break` exits the nearest loop; `continue` skips to the next iteration' },
+        ],
+        rememberHook: '`while`/`for` = test at DOOR (0+). `do-while` = test at EXIT (1+ and ends with `;`)!',
+        checkQuestion: 'Why does `do { ... } while (x < 0);` still run once when `x = 10`, and why is `continue` inside a `while` loop dangerous if placed above `i++`? Ready for Topic 4?',
       },
       {
-        title: '4. Nested Loops & Pattern Tracing',
+        title: '4. Nested Loops & Pattern / Digit Tracing',
+        subtopics: ['Outer Loop (Rows) vs Inner Loop (Cols)', 'Total Steps = Outer * Inner', 'Printing Newlines Per Row', 'Digit-Peeling Pattern (n % 10, n /= 10)', 'Off-by-One Bounds (< vs <=)'],
         analogy:
-          'Like a clock: the minute hand (Inner loop) spins all 60 ticks for EVERY single click of the hour hand (Outer loop).',
+          'Nested loops work like a clock: the **minute hand (Inner loop)** completes all 60 ticks for EVERY single click of the **hour hand (Outer loop)**!',
         explanation:
-          'When you put one loop inside another, the outer loop controls ROWS (`i = 1..R`) and the inner loop controls COLUMNS (`j = 1..C`) on each row. Remember to print `"\\n"` after the inner loop finishes each row!',
+          'Placing one loop inside another is called a **Nested Loop**. For every single iteration of the outer loop, the inner loop runs all the way from start to finish — so if the outer runs `R` times and the inner runs `C` times, the inner body executes `R * C` times total. In grid/triangle patterns, the outer loop walks vertically down **rows** (`row = 1..n`) and the inner loop prints **columns** horizontally across one row, followed by `"\\n"` after the inner loop ends! Another essential loop pattern is **Digit Peeling**: `while (n > 0) { int d = n % 10; ... n /= 10; }` extracts each base-10 digit from right to left until `n` hits `0`.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1077,12 +1952,67 @@ int main() {
     }
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Outer loop (row)', meaning: 'Moves line-by-line vertically' },
-          { symbol: 'Inner loop (col)', meaning: 'Prints characters horizontally inside one row' },
-          { symbol: 'Infinite loop bug', meaning: 'Forgetting `i++` or writing `for (int i=1; i>0; i++)` never stops!' },
+        examples: [
+          {
+            label: 'Normal Case: Right-Triangle Star Pattern',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    for (int row = 1; row <= 3; row++) {
+        for (int col = 1; col <= row; col++) {
+            cout << "*";
+        }
+        cout << "\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: '*\n**\n***',
+            whyItWorks: 'Row `1` prints `1` star, row `2` prints `2` stars, row `3` prints `3` stars, with `"\\n"` finishing each row.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Digit Peeling When n == 0',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int n = 407, count = 0;
+    if (n == 0) count = 1;
+    while (n > 0) {
+        count++;
+        n /= 10;
+    }
+    cout << "Digits=" << count << endl;
+    return 0;
+}`,
+            expectedOutput: 'Digits=3',
+            whyItWorks: '`407 -> 40 -> 4 -> 0` runs `3` times, and guarding `n == 0` ensures `0` counts as `1` digit instead of `0`!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: 2x3 Multiplication Table Grid',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    for (int r = 1; r <= 2; r++) {
+        for (int c = 1; c <= 3; c++) {
+            cout << (r * c) << " ";
+        }
+        cout << "\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: '1 2 3 \n2 4 6 ',
+            whyItWorks: 'Outer loop fixes row multiplier `r`, inner loop steps columns `1..3`, producing `2 * 3 = 6` products cleanly.',
+          },
         ],
-        rememberHook: 'Outer = Rows, Inner = Columns, newline `\\n` right after the Inner loop.',
+        symbolBreakdown: [
+          { symbol: 'Outer loop (row)', meaning: 'Controls vertical rows; inner loop resets cleanly on each new row' },
+          { symbol: 'Inner loop (col)', meaning: 'Prints horizontal columns across a single row (`Outer * Inner` total ticks)' },
+          { symbol: 'n % 10 & n /= 10', meaning: 'Peels the rightmost digit (`n % 10`) then removes it (`n /= 10`)' },
+        ],
+        rememberHook: 'Outer = Rows, Inner = Columns, newline `"\\n"` right after the Inner loop!',
+        checkQuestion: 'How many times does the inner body run if the outer loop runs 4 times and the inner loop runs 5 times, and how does `while (n > 0)` peel digits? Ready for Track 2?',
       },
     ],
     memoryHooks: [

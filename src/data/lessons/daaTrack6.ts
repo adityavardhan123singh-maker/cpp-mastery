@@ -19,29 +19,82 @@ export const DAA_TRACK6_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. Loop Counting Rules, Recurrences & Master Theorem',
+        subtopics: ['Iterative Loop & Branch Rules', 'Substitution & Recursion Tree Methods', 'Master Theorem Watershed n^(log_b a)', 'Case 1, Case 2 (log^k n) & Case 3', 'Regularity Condition & Non-Geometric Recurrences', 'Unbalanced Split T(n/3) + T(2n/3) + cn'],
         analogy:
-          'Imagine hiring `a` managers who each shrink work by factor `b` every level: Master Theorem simply asks who works harder — the leaf workers at the bottom (`n^(log_b a)`), the merge boss at the top (`f(n)`), or both tied evenly!',
+          'Imagine hiring `a` managers who each shrink work by factor `b` at every level: Master Theorem simply asks who does more total work — the army of leaf workers at the bottom (`n^(log_b a)`), the merge boss at the root (`f(n)`), or both tied evenly across every floor!',
         explanation:
-          'To analyze iterative code: (1) Loop runs `size * body`, (2) Nested loops multiply sizes, (3) Consecutive blocks take `max`, (4) `if/else` takes `max(if, else)`. For recursive code `T(n) = aT(n/b) + f(n)` (or unbalanced trees like `T(n/3) + T(2n/3) + cn -> O(n log n)`): Substitution guesses and proves via induction; Recursion Tree sums per-level geometric series; Master Theorem classifies into 3 cases instantly. Beware: Master Theorem fails when `f(n)` is not polynomially smaller/larger or on non-geometric splits like `2T(n-1)+1 = O(2^n)`.',
+          'To analyze iterative code, count dominant steps with four rules: a loop runs `iterations * body`, nested loops multiply bounds, consecutive blocks take `max`, and `if/else` takes `max(if, else)` (plus condition cost). For recursive code `T(n) = a * T(n / b) + f(n)` (`a >= 1`, `b > 1`), **Substitution** guesses a bound and proves it by induction, **Recursion Tree** sums per-level costs down to `log_b(n)` leaves, and **Master Theorem** classifies `f(n)` against the leaf watershed `n^(log_b a)` instantly: **Case 1** (`f(n)` is polynomially smaller, `O(n^(log_b a - eps))`) -> leaves dominate, `Theta(n^(log_b a))`; **Case 2** (`f(n) = Theta(n^(log_b a) * log^k n)` for `k >= 0`) -> balanced across all `log n` levels, `Theta(n^(log_b a) * log^(k + 1) n)`; **Case 3** (`f(n)` is polynomially larger AND regularity `a * f(n / b) <= c * f(n)` holds for some `c < 1`) -> root dominates, `Theta(f(n))`. Edge cases: Master Theorem does NOT apply when `f(n)` differs by only a `log n` gap (like `2T(n/2) + n / log n`), when splits are subtractive (`2T(n - 1) + 1 = Theta(2^n)`), or when subproblems have unequal sizes (`T(n/3) + T(2n/3) + c*n` -> recursion tree gives `O(n log n)`).',
         snippet: `// Master Theorem Quick Reference: let crit = log_b(a)
 // 1. T(n) = 7T(n/2) + n^2  -> n^log_2(7) = n^2.81 > n^2 -> Case 1: Theta(n^2.81)
 // 2. T(n) = 4T(n/2) + n^2  -> n^log_2(4) = n^2 == n^2   -> Case 2: Theta(n^2 log n)
 // 3. T(n) = 3T(n/2) + n^2  -> n^log_2(3) = n^1.58 < n^2 -> Case 3: Theta(n^2)
 // 4. T(n) = 2T(n/2) + nlogn -> f(n) = n^1 * log^1 n     -> Case 2: Theta(n log^2 n)`,
+        examples: [
+          {
+            label: 'Normal Trace: Recursion Tree Step Counter Matching Master Theorem Case 2',
+            code: `#include <iostream>
+using namespace std;
+
+int work(int n) {
+    if (n <= 1) return 1;
+    return 2 * work(n / 2) + n; // T(n) = 2T(n/2) + n => Theta(n log n)
+}
+
+int main() {
+    cout << "T(8)=" << work(8) << " T(16)=" << work(16) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'T(8)=32 T(16)=80',
+            whyItWorks: 'At `n = 8`, `log2(8) = 3` levels each do `n = 8` merge work (`3 * 8 = 24`) plus `8` leaf calls = `32`, matching `n * (log2(n) + 1)`.',
+          },
+          {
+            label: 'Edge / Trap Case: Subtractive T(n-1) vs Halving T(n/2) Recurrences',
+            code: `#include <iostream>
+using namespace std;
+
+int expTree(int n) { return (n <= 0) ? 1 : 2 * expTree(n - 1) + 1; } // 2^n!
+int logTree(int n) { return (n <= 1) ? 1 : logTree(n / 2) + 1; }      // log n!
+
+int main() {
+    cout << "n=5: 2T(n-1)+1=" << expTree(5) << " T(n/2)+1=" << logTree(5) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'n=5: 2T(n-1)+1=63 T(n/2)+1=3',
+            whyItWorks: 'Master Theorem only handles `n / b` geometric shrinks; `2T(n - 1) + 1` shrinks by `-1` so its tree explodes to `2^(n+1) - 1` (`Theta(2^n)`).',
+          },
+          {
+            label: 'Interview Scenario: Harmonic Loop Sieve Pattern O(n log n)',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int n = 8, ops = 0;
+    for (int i = 1; i <= n; i++) {
+        for (int j = i; j <= n; j += i) ops++;
+    }
+    cout << "Harmonic ops for n=8: " << ops << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Harmonic ops for n=8: 20',
+            whyItWorks: 'Inner loop runs `n/1 + n/2 + ... + n/n = n * H_n`, which looks `O(n²)` at a glance yet sums tightly to `Theta(n log n)`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'a >= 1, b > 1', meaning: 'Number of recursive subcalls (a) and input shrink divisor per call (b)' },
+          { symbol: 'a >= 1, b > 1', meaning: 'Number of recursive subcalls (`a`) and input shrink divisor per call (`b`)' },
           { symbol: 'n^(log_b a)', meaning: 'Critical watershed exponent representing total work across recursion leaves' },
-          { symbol: 'f(n) * log n', meaning: 'Case 2 tie adds a log n factor (and generalizes to log^(k+1) n when f has log^k n)' },
+          { symbol: 'f(n) * log n', meaning: 'Case 2 tie adds a `log n` factor (generalizes to `log^(k+1) n` when `f` has `log^k n`)' },
         ],
         rememberHook:
-          'Compare f(n) vs n^(log_b a): Leaves win -> Case 1; Exact Tie -> multiply by log n (Case 2); Root f(n) wins -> Case 3!',
+          'Compare `f(n)` vs `n^(log_b a)`: Leaves win -> Case 1; Exact Tie -> multiply by `log n` (Case 2); Root `f(n)` wins -> Case 3!',
+        checkQuestion: 'Why does `T(n) = 2T(n/2) + n log n` give `Theta(n log^2 n)`, and why does Master Theorem NOT apply to `T(n) = 2T(n - 1) + 1`? Ready for Topic 2?',
       },
       {
         title: '2. Merge Sort, Quick Sort & D&C MaxMin',
+        subtopics: ['Merge Sort Guaranteed Theta(n log n)', 'Stability Check (L[i] <= R[j])', 'QuickSort Partition & Pivot Choice', 'QuickSort Theta(n^2) Worst vs Randomized Pivot', 'D&C MaxMin (3n/2) - 2 Comparisons', 'In-Place vs O(n) Auxiliary Buffer'],
         analogy:
-          'Merge Sort splits blindly at mid and does its heavy sorting while zipping halves together; QuickSort does its heavy lifting UP FRONT around a pivot so subarrays need zero merge step.',
+          'Merge Sort splits blindly at `mid` and does its sorting work while zipping sorted halves together; QuickSort does its heavy partitioning UP FRONT around a pivot so subarrays never need a merge step.',
         explanation:
-          'Merge Sort guarantees Theta(n log n) even on reverse-sorted arrays because splits are always 50-50 (`L[n1+1]`, `R[n2+1]` with sentinel or bounds check). QuickSort picks pivot `A[p]` and moves `leftmark`/`rightmark` inward to swap out-of-place items; balanced splits yield `2T(n/2) + O(n) = Theta(n log n)`, while already-sorted arrays without randomization split `(0, n-1)` giving `Theta(n^2)`. Similarly, D&C `MaxMin(i, j)` solves pairs (`size <= 2`) in 1 comparison and combines halves in 2 comparisons: `C(n) = 2C(n/2) + 2` saves 25% over naive `2(n-1)`, yielding `(3n/2) - 2` exact comparisons.',
+          '**Merge Sort** splits `[l..r]` at `mid` (`T(n) = 2T(n/2) + Theta(n) -> Theta(n log n)` in best, average, and worst cases) and merges two sorted runs using `O(n)` temporary heap buffers (`L[]`, `R[]`, plus `O(log n)` call stack). Using `L[i] <= R[j]` preserves **stability** (equal keys stay in original left-before-right order); watch the base case `if (l >= r) return;` because `l <= r` recurses infinitely on 1-element slices! **QuickSort** partitions elements around a pivot so smaller keys sit left and larger sit right: balanced splits run in `Theta(n log n)` with `O(log n)` stack space, while already-sorted or all-equal input with a fixed endpoint pivot produces `(0, n - 1)` splits costing `Theta(n²)` time and `O(n)` stack depth — fixed by randomized or median-of-three pivot selection. **D&C MaxMin** handles `size == 1` (`0` comparisons) and `size == 2` (`1` comparison), and combines two halves in `2` comparisons (`max` and `min`), giving `C(n) = 2C(n/2) + 2 = (3n/2) - 2` comparisons (25% fewer than naive `2n - 2`!).',
         snippet: `void mergeHalves(int a[], int l, int m, int r) {
     int n1 = m - l + 1, n2 = r - m;
     int* L = new int[n1];
@@ -57,49 +110,255 @@ export const DAA_TRACK6_LESSONS: LessonData[] = [
     delete[] L;
     delete[] R;
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: Merge Sort & D&C MaxMin Exact Comparison Count',
+            code: `#include <iostream>
+using namespace std;
+
+pair<int,int> maxMin(const int a[], int l, int r, int& cmp) {
+    if (l == r) return {a[l], a[l]};
+    if (l + 1 == r) { cmp++; return (a[l] < a[r]) ? make_pair(a[l], a[r]) : make_pair(a[r], a[l]); }
+    int m = l + (r - l) / 2;
+    auto L = maxMin(a, l, m, cmp), R = maxMin(a, m + 1, r, cmp);
+    cmp += 2;
+    return {min(L.first, R.first), max(L.second, R.second)};
+}
+
+int main() {
+    int a[] = {54, 26, 93, 17, 77, 31, 44, 55}; int cmp = 0;
+    auto mm = maxMin(a, 0, 7, cmp); // n = 8 -> (3*8/2) - 2 = 10 comparisons!
+    cout << "Min=" << mm.first << " Max=" << mm.second << " Cmp=" << cmp << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Min=17 Max=93 Cmp=10',
+            whyItWorks: 'For `n = 8`, four base pairs use `4` comparisons and three combines use `6`, totaling `10 = (3*8/2) - 2` vs `14` in a linear scan.',
+          },
+          {
+            label: 'Edge / Trap Case: Lomuto Partition Pivot & Duplicate Stability Trap',
+            code: `#include <iostream>
+#include <utility>
+using namespace std;
+
+int partitionLomuto(int a[], int l, int r) {
+    int pivot = a[r], i = l - 1;
+    for (int j = l; j < r; j++) {
+        if (a[j] <= pivot) swap(a[++i], a[j]);
+    }
+    swap(a[i + 1], a[r]);
+    return i + 1;
+}
+
+int main() {
+    int sorted[] = {1, 2, 3, 4}; // worst-case input for last-element pivot!
+    int p = partitionLomuto(sorted, 0, 3);
+    cout << "Pivot index on sorted input: " << p << " (left=3, right=0)\\n";
+    return 0;
+}`,
+            expectedOutput: 'Pivot index on sorted input: 3 (left=3, right=0)',
+            whyItWorks: 'Always choosing `a[r]` on sorted input splits `[0..2]` and `[]` (`(n - 1, 0)`), degrading QuickSort to `O(n²)` unless randomized or mid-pivot is used.',
+          },
+          {
+            label: 'Interview Scenario: Counting Inversions via Merge Sort in O(n log n)',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+long long mergeCount(vector<int>& a, int l, int m, int r) {
+    vector<int> L(a.begin() + l, a.begin() + m + 1), R(a.begin() + m + 1, a.begin() + r + 1);
+    size_t i = 0, j = 0; int k = l; long long inv = 0;
+    while (i < L.size() && j < R.size()) {
+        if (L[i] <= R[j]) a[k++] = L[i++];
+        else { a[k++] = R[j++]; inv += (long long)(L.size() - i); }
+    }
+    while (i < L.size()) a[k++] = L[i++];
+    while (j < R.size()) a[k++] = R[j++];
+    return inv;
+}
+
+long long countInv(vector<int>& a, int l, int r) {
+    if (l >= r) return 0;
+    int m = l + (r - l) / 2;
+    return countInv(a, l, m) + countInv(a, m + 1, r) + mergeCount(a, l, m, r);
+}
+
+int main() {
+    vector<int> a = {2, 4, 1, 3, 5};
+    cout << "Inversions: " << countInv(a, 0, 4) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Inversions: 3',
+            whyItWorks: 'Whenever `R[j] < L[i]`, every remaining item `L[i..end]` exceeds `R[j]`, counting `(n1 - i)` inversions at once in `O(n log n)` total time.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'L[i] <= R[j]', meaning: 'Using <= preserves stability (equal keys keep original left-before-right order)' },
-          { symbol: '(3n/2) - 2', meaning: 'Exact worst-case comparisons for D&C MaxMin (vs 2n - 2 straightforward)' },
+          { symbol: 'L[i] <= R[j]', meaning: 'Using `<=` preserves stability (equal keys keep original left-before-right order)' },
+          { symbol: '(3n/2) - 2', meaning: 'Exact worst-case comparisons for D&C `MaxMin` (vs `2n - 2` straightforward)' },
         ],
         rememberHook:
-          'Merge Sort = Stable & guaranteed O(n log n) with O(n) heap buffer; QuickSort = In-place O(1) extra space (plus O(log n) call stack) but O(n^2) worst case.',
+          'Merge Sort = Stable & guaranteed `O(n log n)` with `O(n)` buffer; QuickSort = In-place `O(log n)` stack but `O(n²)` worst case without pivot randomization.',
+        checkQuestion: 'Why does `L[i] <= R[j]` guarantee Merge Sort stability, and how does Merge Sort count array inversions in `O(n log n)`? Ready for Topic 3?',
       },
       {
         title: '3. Strassen Matrix Multiplication (7 Multiplications)',
+        subtopics: ['Naive O(N^3) vs 8-Call Block D&C', 'Strassen 7 Products P1..P7', 'Quadrant Recombination C11..C22', 'Master Theorem 7T(N/2) + O(N^2)', 'Exponent log2(7) = 2.8074', 'Padding & Floating-Point Trade-Offs'],
         analogy:
-          'Multiplying two 2x2 sub-blocks normally calls for 8 recursive matrix multiplications (`ae+bg, af+bh, ce+dg, cf+dh`). Volker Strassen found 7 clever add-then-multiply combinations (`P1..P7`) that trade cheap O(n^2) additions for 1 fewer expensive recursion.',
+          'Multiplying two 2x2 sub-blocks normally calls for 8 recursive matrix multiplications (`ae+bg`, `af+bh`, `ce+dg`, `cf+dh`). Volker Strassen found 7 clever add-then-multiply formulas (`P1..P7`) that trade cheap `O(N²)` additions for 1 fewer expensive recursion.',
         explanation:
-          'Naive triple-loop and naive 8-call D&C (`T(N) = 8T(N/2) + O(N^2)`) both run in `O(N^3)` because `n^(log_2 8) = n^3`. By forming `P1 = a(f-h)`, `P2 = (a+b)h`, `P3 = (c+d)e`, `P4 = d(g-e)`, `P5 = (a+d)(e+h)`, `P6 = (b-d)(g+h)`, and `P7 = (a-c)(e+f)`, Strassen lowers `T(N) = 7T(N/2) + Theta(N^2) = Theta(N^2.8074)`. On exams also list why Strassen is avoided for small/practical matrices: high constant factors, extra recursion memory, sparse matrix algorithms beat it, and subtraction adds floating-point rounding error.',
+          'Both the standard triple loop and naive 8-call block D&C (`T(N) = 8T(N/2) + Theta(N²)`) run in `Theta(N³)` because `N^(log_2 8) = N³`. Strassen partitions each `N x N` matrix into four `(N/2) x (N/2)` quadrants (`A = [a b; c d]`, `B = [e f; g h]`) and computes only **7 recursive products**: `P1 = a(f - h)`, `P2 = (a + b)h`, `P3 = (c + d)e`, `P4 = d(g - e)`, `P5 = (a + d)(e + h)`, `P6 = (b - d)(g + h)`, `P7 = (a - c)(e + f)`. Recombining gives `C11 = P5 + P4 - P2 + P6`, `C12 = P1 + P2`, `C21 = P3 + P4`, `C22 = P1 + P5 - P3 - P7`. Because `T(N) = 7T(N/2) + Theta(N²)`, Master Theorem Case 1 drops runtime to `Theta(N^(log_2 7)) = Theta(N^2.8074)` (`O(N²)` workspace per level). Edge cases and practical caveats: odd/non-power-of-two dimensions require zero-padding to the next power of 2 (or peeling last rows/cols), high constant factor from 18 matrix additions/subtractions makes Strassen slower than tiled `O(N³)` loops for small `N`, and subtracting large blocks worsens floating-point rounding error.',
         snippet: `// Strassen 2x2 block recombination from 7 sub-products P1..P7:
 // C11 = P5 + P4 - P2 + P6   |   C12 = P1 + P2
 // C21 = P3 + P4             |   C22 = P1 + P5 - P3 - P7
 // Complexity: T(N) = 7T(N/2) + O(N^2) => O(N^log2(7)) = O(N^2.8074)`,
+        examples: [
+          {
+            label: 'Normal Trace: 2x2 Strassen 7-Product Verification',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a=1, b=2, c=3, d=4, e=5, f=6, g=7, h=8;
+    int P1 = a*(f-h), P2 = (a+b)*h, P3 = (c+d)*e, P4 = d*(g-e);
+    int P5 = (a+d)*(e+h), P6 = (b-d)*(g+h), P7 = (a-c)*(e+f);
+    int C11 = P5 + P4 - P2 + P6, C12 = P1 + P2;
+    int C21 = P3 + P4,           C22 = P1 + P5 - P3 - P7;
+    cout << C11 << " " << C12 << "\\n" << C21 << " " << C22 << "\\n";
+    return 0;
+}`,
+            expectedOutput: '19 22\n43 50',
+            whyItWorks: 'Seven scalar products `P1..P7` reconstruct exact `[[1,2],[3,4]] * [[5,6],[7,8]] = [[19,22],[43,50]]` with 7 multiplications instead of 8.',
+          },
+          {
+            label: 'Edge / Trap Case: Zero-Padding Non-Power-of-Two Matrix (3x3 -> 4x4)',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int nextPow2(int n) { int p = 1; while (p < n) p <<= 1; return p; }
+
+int main() {
+    int n = 3, m = nextPow2(n);
+    vector<vector<int> > A(m, vector<int>(m, 0));
+    A[0][0] = 2; A[1][1] = 3; A[2][2] = 4;
+    cout << "Padded size=" << m << "x" << m << " padCorner=" << A[3][3] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Padded size=4x4 padCorner=0',
+            whyItWorks: 'Zero-padding `3x3` matrices to `4x4` guarantees exact `N / 2` splits at every recursion level without changing top-left `3x3` output values.',
+          },
+          {
+            label: 'Interview Scenario: Hybrid Crossover Threshold for Cache Efficiency',
+            code: `#include <iostream>
+using namespace std;
+
+int mulOpsStrassen(int n, int threshold) {
+    if (n <= threshold) return n * n * n; // base O(N^3) loop hits L1 cache
+    return 7 * mulOpsStrassen(n / 2, threshold);
+}
+
+int main() {
+    cout << "Pure naive(64)=" << 64*64*64
+         << " Hybrid(threshold=16)=" << mulOpsStrassen(64, 16) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Pure naive(64)=262144 Hybrid(threshold=16)=200704',
+            whyItWorks: 'Stopping Strassen recursion at a cache-friendly threshold avoids excessive sub-matrix allocations and additions on small blocks while keeping asymptotic gains on huge `N`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: '7T(N/2)', meaning: 'Reducing branching factor 8 -> 7 shrinks exponent from log2(8)=3 to log2(7)=2.8074' },
-          { symbol: 'C11..C22', meaning: 'Reconstructs all 4 quadrants purely by adding/subtracting the 7 products P1..P7' },
+          { symbol: '7T(N/2)', meaning: 'Reducing branching factor `8 -> 7` shrinks exponent from `log2(8)=3` to `log2(7)=2.8074`' },
+          { symbol: 'C11..C22', meaning: 'Reconstructs all 4 quadrants purely by adding/subtracting the 7 products `P1..P7`' },
         ],
         rememberHook:
-          'Naive = 8 calls -> N^(log2 8) = N^3. Strassen = 7 calls -> N^(log2 7) = N^2.8074!',
+          'Naive = 8 calls -> `N^(log2 8) = N^3`. Strassen = 7 calls -> `N^(log2 7) = N^2.8074`!',
+        checkQuestion: 'Why does reducing recursive sub-calls from `8` to `7` beat `O(N^3)` asymptotically, yet why do real libraries switch back to naive loops for small matrices? Ready for Topic 4?',
       },
       {
         title: '4. Closest Pair of Points & Convex Hull (Graham / Jarvis / D&C)',
+        subtopics: ['Closest Pair Divide & Strip Filter', '7-Point Geometric Strip Bound', 'Graham Scan O(n log n) Left-Turn Stack', 'Jarvis March O(nh) Gift Wrapping', 'D&C Hull Upper & Lower Bridges', 'Collinear & Degenerate Input Edge Cases'],
         analogy:
-          'Shrink-wrapping nails on a wooden board snaps only the outer rim nails (Convex Hull); air-traffic radar splits airspace down the middle and only cross-checks planes hovering inside a narrow center corridor of width 2d (Closest Pair).',
+          'Shrink-wrapping nails on a wooden board touches only the outer rim nails (Convex Hull); air-traffic radar splits airspace down the middle and cross-checks only planes inside a narrow center corridor of width `2*d` (Closest Pair).',
         explanation:
-          'For **Closest Pair**, sort by `x`, divide at `P[n/2]`, get `d = min(dl, dr)`, collect points with `|x - x_mid| < d` into `strip[]`, sort `strip[]` by `y`: geometrically at most **7 points ahead** in `y` can lie closer than `d` (giving O(n) strip scan -> `O(n log n)` total with pre-sorted y, or `O(n log^2 n)` if sorting inside). For **Convex Hull**: **Graham Scan** sorts points radially around leftmost `x0` and uses a stack checking left-turns (cross product > 0) in `O(n log n)`; **Jarvis March** (Gift Wrapping) sweeps counter-clockwise around the outside in `O(nh)` (`h` = hull vertices); **Divide & Conquer Hull** merges non-overlapping left/right circular doubly linked hulls via **upper & lower bridges** in `O(n log n)`.',
+          'For **Closest Pair of Points**, sort by `x`, split at `P[n/2]`, recursively compute `d = min(dl, dr)`, collect points with `|x - x_mid| < d` into `strip[]`, and sort `strip[]` by `y`: inside any `d x 2d` box split by the midline, each half-square of side `d/2` can hold at most 1 point (pigeonhole principle), so each point only checks at most **7 subsequent `y`-neighbors** (`O(n)` strip scan -> `O(n log n)` total with pre-sorted `y`, or `O(n log² n)` if re-sorting inside). Watch `n <= 3` base brute-force and duplicate points (`d = 0`). For **2D Convex Hull**: **Graham Scan** picks the lowest-left anchor, sorts by polar angle (`O(n log n)`), and pushes onto a stack while popping any right/collinear turn (`cross(p, q, r) <= 0`); **Jarvis March** (Gift Wrapping) steps counter-clockwise around outer vertices in `O(n * h)` (`h` = hull size — faster than Graham when `h` is tiny, `O(n²)` when all `n` points sit on a circle); **Divide & Conquer Hull** merges non-overlapping left and right circular hulls via **upper and lower tangent bridges** in `O(n log n)`. Use `long long` inside cross products to avoid 32-bit overflow!',
         snippet: `// Cross product orientation check (p -> q -> r) for Graham Scan:
 // > 0 : Counter-Clockwise (Left turn - KEEP on hull stack)
 // <= 0: Clockwise / Collinear (Right turn - POP previous point)
 long long cross(long long px, long long py, long long qx, long long qy, long long rx, long long ry) {
     return (qx - px) * (ry - py) - (qy - py) * (rx - px);
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: Monotone Chain / Graham Left-Turn Convex Hull',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Pt { long long x, y; };
+long long cross(Pt p, Pt q, Pt r) { return (q.x - p.x)*(r.y - p.y) - (q.y - p.y)*(r.x - p.x); }
+
+int main() {
+    vector<Pt> pts = {{0,0}, {2,0}, {1,1}, {2,2}, {0,2}}, hull;
+    sort(pts.begin(), pts.end(), [](Pt a, Pt b){ return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    for (auto p : pts) {
+        while (hull.size() >= 2 && cross(hull[hull.size()-2], hull.back(), p) <= 0) hull.pop_back();
+        hull.push_back(p);
+    }
+    int t = hull.size() + 1;
+    for (int i = (int)pts.size() - 2; i >= 0; i--) {
+        while ((int)hull.size() >= t && cross(hull[hull.size()-2], hull.back(), pts[i]) <= 0) hull.pop_back();
+        hull.push_back(pts[i]);
+    }
+    hull.pop_back();
+    cout << "Hull vertices: " << hull.size() << " (interior (1,1) dropped)\\n";
+    return 0;
+}`,
+            expectedOutput: 'Hull vertices: 4 (interior (1,1) dropped)',
+            whyItWorks: 'The `cross <= 0` pop condition discards interior point `(1, 1)` and keeps strictly the 4 outer corners of the `2x2` square in `O(n log n)`.',
+          },
+          {
+            label: 'Edge / Trap Case: Closest Pair Cross-Midline Strip & 64-Bit Cross Guard',
+            code: `#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main() {
+    // Left half best d=10, Right half best d=10, yet cross-midline pair (4,0)-(6,0) is d=2!
+    double dl = 10.0, dr = 10.0, d = min(dl, dr);
+    double stripDist = hypot(6.0 - 4.0, 0.0 - 0.0);
+    d = min(d, stripDist);
+    long long bigCross = (1000000LL) * (1000000LL); // overflows 32-bit int!
+    cout << "Closest d=" << d << " bigCrossOK=" << (bigCross > 0) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Closest d=2 bigCrossOK=1',
+            whyItWorks: 'Checking the `2*d` strip around `x_mid = 5` catches the `(4, 0)-(6, 0)` pair missed by left and right halves independently, and `long long` prevents overflow.',
+          },
+          {
+            label: 'Interview Scenario: Jarvis March O(nh) vs Graham Scan O(n log n) Comparison',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int n = 1024;
+    int grahamOps = n * 10; // ~ n * log2(n)
+    int jarvisTriangle = n * 3, jarvisCircle = n * n;
+    cout << "Triangle h=3 -> Jarvis(" << jarvisTriangle << ") < Graham(" << grahamOps
+         << "); Circle h=n -> Jarvis(" << jarvisCircle << ")\\n";
+    return 0;
+}`,
+            expectedOutput: 'Triangle h=3 -> Jarvis(3072) < Graham(10240); Circle h=n -> Jarvis(1048576)',
+            whyItWorks: 'Jarvis March depends linearly on output hull size `h`, making it `O(n)` when `h` is constant yet quadratic `O(n²)` when all points sit on the hull.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'At most 7 points', meaning: 'Max points inside a d x 2d rectangle separated by at least d in each half-plane' },
-          { symbol: 'O(nh)', meaning: 'Jarvis March wrapping runtime: fast when hull h is tiny, O(n^2) on a circle (h = n)' },
+          { symbol: 'At most 7 points', meaning: 'Max points inside a `d x 2d` rectangle separated by at least `d` in each half-plane' },
+          { symbol: 'O(nh)', meaning: 'Jarvis March wrapping runtime: fast when hull `h` is tiny, `O(n²)` on a circle (`h = n`)' },
           { symbol: 'Upper & Lower Bridges', meaning: 'Tangent lines stitching left & right hulls in D&C Convex Hull' },
         ],
         rememberHook:
-          'Closest Pair strip = Check at most 7 y-neighbors! Hull Trio = Graham (O(n log n) stack), Jarvis (O(nh) wrap), D&C (upper/lower bridge).',
+          'Closest Pair strip = Check at most 7 `y`-neighbors! Hull Trio = Graham (`O(n log n)` stack), Jarvis (`O(nh)` wrap), D&C (upper/lower bridge).',
+        checkQuestion: 'Why do you only need to inspect at most 7 subsequent points in the Closest Pair `y`-sorted strip, and when does Jarvis March beat Graham Scan? Ready for the memory hooks and challenge?',
       },
     ],
     memoryHooks: [
@@ -365,43 +624,171 @@ int main() {
     conceptSteps: [
       {
         title: '1. Greedy Components & Fractional vs 0/1 Knapsack Trap',
+        subtopics: ['5 Greedy Design Components', 'Greedy-Choice & Optimal Substructure', 'Fractional Knapsack Value/Weight Sort', 'Exact Cross-Multiplication Comparator', 'O(n log n) Time & O(1) Extra Space', 'Why Greedy Fails 0/1 Knapsack'],
         analogy:
-          'Gold dust can be poured out by the gram (Fractional Knapsack -> always scoop highest price-per-gram first!), whereas sealed laptops cannot be sawed in half (0/1 Knapsack -> Greedy leaves wasted gap space!).',
+          'Gold dust can be poured out by the gram (Fractional Knapsack -> always scoop the highest price-per-gram dust first!), whereas sealed laptops cannot be sawed in half (0/1 Knapsack -> Greedy leaves awkward leftover gap space!).',
         explanation:
-          'Every Greedy algorithm uses 5 components: Candidate set, Selection function, Feasibility check, Objective function, and Solution check. In **Fractional Knapsack**, compute `ratio[i] = profit[i] / weight[i]`, sort items descending in `O(n log n)`, then take full items while `weight + w[i] <= cap` and fill any leftover capacity with fraction `(cap - weight) / w[i]`. Total cost is `O(n log n)`. NEVER apply Greedy to **0/1 Knapsack** (where items cannot split) — you need Dynamic Programming or Branch & Bound there!',
+          'A **Greedy Algorithm** builds a solution step by step using five components: Candidate Set, Selection Function, Feasibility Check, Objective Function, and Solution Check. Each choice is feasible, locally optimal, and irrevocable (never backtracks). Greedy guarantees a global optimum ONLY when BOTH the **Greedy-Choice Property** (some optimal solution contains the first greedy choice) and **Optimal Substructure** hold. In **Fractional Knapsack**, items can be split (`0 <= x_i <= 1`): compute density `v_i / w_i`, sort items descending in `O(n log n)` (using exact 64-bit integer cross-multiplication `(long long)a.v * b.w > (long long)b.v * a.w` so integer division does not truncate ratios!), then pack full items while `w_i <= rem` and take fraction `rem / w_i` of the first item that overflows, stopping in `O(n)` (`O(n log n)` total time, `O(1)` auxiliary space). Edge cases: `W == 0` (profit `0`), `sum(w_i) <= W` (take everything), and **0/1 Knapsack** where Greedy FAILS (e.g., `W = 50` with `(w=10,v=60), (20,100), (30,120)`: ratio-first picks `10 + 20 = 160` plus unused `20` gap instead of `20 + 30 = 220`!).',
         snippet: `// Sort items descending by value/weight ratio without floating-point rounding bugs:
 // (itemA.value / itemA.weight) > (itemB.value / itemB.weight)
 // Cross-multiply cleanly: (long long)a.v * b.w > (long long)b.v * a.w`,
+        examples: [
+          {
+            label: 'Normal Trace: Fractional Knapsack Descending Ratio Sort & Partial Slice',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iomanip>
+using namespace std;
+
+struct Item { int w, v; };
+
+int main() {
+    vector<Item> it = {{18, 25}, {15, 24}, {10, 15}};
+    int W = 20;
+    sort(it.begin(), it.end(), [](Item a, Item b){ return (long long)a.v * b.w > (long long)b.v * a.w; });
+    double prof = 0.0;
+    for (auto x : it) {
+        if (x.w <= W) { prof += x.v; W -= x.w; }
+        else { prof += (double)x.v * W / x.w; break; }
+    }
+    cout << fixed << setprecision(2) << prof << "\\n";
+    return 0;
+}`,
+            expectedOutput: '31.50',
+            whyItWorks: 'Ratios `1.60 > 1.50 > 1.39` pick item `(15, 24)` completely and `5/10` of `(10, 15)` for exact optimal `31.50`.',
+          },
+          {
+            label: 'Edge / Trap Case: Greedy Ratio Failure on 0/1 Whole-Item Knapsack',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // W = 50; items: (10,60 ratio 6), (20,100 ratio 5), (30,120 ratio 4)
+    int greedy01 = 60 + 100;  // takes 10+20=30 kg; 30 kg item does not fit remaining 20 kg!
+    int optimal01 = 100 + 120; // skips ratio-6 item to fill all 50 kg (20+30)!
+    cout << "Greedy 0/1=" << greedy01 << " vs True Optimal=" << optimal01 << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Greedy 0/1=160 vs True Optimal=220',
+            whyItWorks: 'When items cannot be fractured, taking the highest-ratio item `(10, 60)` strands `20` units of capacity unusable, proving 0/1 Knapsack needs DP or Branch & Bound.',
+          },
+          {
+            label: 'Interview Scenario: Activity Selection by Earliest Finish Time O(n log n)',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+int main() {
+    vector<pair<int,int> > act = {{1, 4}, {3, 5}, {0, 6}, {5, 7}, {8, 9}}; // {start, end}
+    sort(act.begin(), act.end(), [](auto a, auto b){ return a.second < b.second; });
+    int picked = 0, lastEnd = -1;
+    for (auto [s, e] : act) {
+        if (s >= lastEnd) { picked++; lastEnd = e; }
+    }
+    cout << "Max non-overlapping activities: " << picked << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Max non-overlapping activities: 3',
+            whyItWorks: 'Picking the activity that finishes earliest (`1..4`, `5..7`, `8..9`) maximizes remaining timeline for future intervals (`O(n log n)`).',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: '0 <= x_i <= 1', meaning: 'Fraction taken of item i in Fractional Knapsack (0/1 restricts x_i in {0, 1})' },
-          { symbol: 'a.v * b.w > b.v * a.w', meaning: 'Exact integer comparison of value-to-weight ratios' },
+          { symbol: '0 <= x_i <= 1', meaning: 'Fraction taken of item `i` in Fractional Knapsack (`0/1` restricts `x_i` to `{0, 1}`)' },
+          { symbol: 'a.v * b.w > b.v * a.w', meaning: 'Exact integer comparison of value-to-weight ratios without rounding error' },
         ],
         rememberHook:
-          'Dust/Sugar/Oil = Fractional = Greedy ratio sort O(n log n). Bricks/Laptops = 0/1 = NOT Greedy (needs DP)!',
+          'Dust/Sugar/Oil = Fractional = Greedy ratio sort `O(n log n)`. Bricks/Laptops = 0/1 = NOT Greedy (needs DP)!',
+        checkQuestion: 'Why does cross-multiplying `a.v * b.w > b.v * a.w` beat floating-point or `int` division, and why does Greedy fail 0/1 Knapsack? Ready for Topic 2?',
       },
       {
         title: '2. Huffman Coding & Prefix-Free Compression Trees',
+        subtopics: ['Fixed-Length vs Variable-Length Encoding', 'Prefix-Free Leaf Property', 'Min-Priority Queue n - 1 Merges', 'Weighted Path Cost B(T) = sum(f * depth)', 'O(n log n) Complexity Derivation', 'Single-Symbol Edge Case'],
         analogy:
-          'In Morse code or English, `E` appears everywhere so give `E` a 1-2 bit shortcut (`0`), while rare `Z` gets a long `1100` code — AND put every letter strictly at a tree LEAF so no codeword starts another!',
+          'In English text, `e` appears constantly while `z` is rare: give `e` a 1-bit shortcut (`0`) and `z` a longer code (`1100`), AND place every character strictly at a tree LEAF so no codeword is ever the prefix of another!',
         explanation:
-          'Fixed-length ASCII burns `ceil(log2 k)` bits per character even on skewed texts. **Prefix codes** ensure no codeword is a prefix of another, enabling unambiguous left-to-right decoding (`0` = left edge, `1` = right edge). **Huffman(C)** inserts all `n` characters into a Min-Priority Queue `Q`, loops `n - 1` times extracting the 2 minimum frequencies `x, y`, creates internal parent `z` with `f[z] = f[x] + f[y]`, and re-inserts `z`. Time complexity: `O(n log n)`. Tree cost is `B(T) = sum(f(c) * depth(c))`.',
-        snippet: `// Huffman Cost Check (Slide Example: a:45, b:13, c:12, d:16, e:9, f:5)
+          'Fixed-width encoding of `n` unique symbols requires `ceil(log2 n)` bits per symbol regardless of skew. **Prefix-Free Codes** guarantee no codeword forms the prefix of any other codeword, allowing instantaneous left-to-right decoding (`0` = left child, `1` = right child) with zero delimiter bits. **Huffman Algorithm** inserts all `n` character-frequency pairs into a **Min-Heap** `Q`, then loops `n - 1` times: extract the two lowest-frequency nodes `x` and `y`, allocate an internal node `z` with `z.freq = x.freq + y.freq` (`z.left = x`, `z.right = y`), and push `z` back into `Q`. Total work is `O(n)` build + `(n - 1)` pairs of `O(log n)` heap pops/pushes = **`O(n log n)` time** (`O(n)` tree space; `O(n)` time if frequencies arrive pre-sorted using two queues!). Total encoded length equals `B(T) = sum(freq(c) * depth(c))`. Edge case: if the input has only `n = 1` unique symbol, assign a 1-bit code `"0"` (`depth = 1`) instead of an empty 0-bit string!',
+        snippet: `// Huffman Cost Check (Example: a:45, b:13, c:12, d:16, e:9, f:5)
 // Fixed 3-bit cost = 100k * 3 = 300,000 bits
 // Huffman lengths: a=1(0), c=3(100), b=3(101), d=3(111), f=4(1100), e=4(1101)
 // Huffman bits = (45*1 + 13*3 + 12*3 + 16*3 + 9*4 + 5*4) * 1000 = 224,000 bits (~25% saved!)`,
+        examples: [
+          {
+            label: 'Normal Trace: Computing Optimal Huffman Bit Cost via Min-Heap',
+            code: `#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+int main() {
+    int freqs[] = {45, 13, 12, 16, 9, 5};
+    priority_queue<int, vector<int>, greater<int> > pq(freqs, freqs + 6);
+    int totalBits = 0;
+    while (pq.size() > 1) {
+        int x = pq.top(); pq.pop();
+        int y = pq.top(); pq.pop();
+        totalBits += x + y; // every merge pushes leaves 1 bit deeper!
+        pq.push(x + y);
+    }
+    cout << "Optimal total bits (x1000): " << totalBits << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Optimal total bits (x1000): 224',
+            whyItWorks: 'Each internal merge cost `x + y` equals the sum of leaf frequencies below it, so summing all `n - 1` merge weights equals `sum(f(c) * depth(c)) = 224`!',
+          },
+          {
+            label: 'Edge / Trap Case: Single Unique Character Alphabet (n = 1)',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    int uniqueChars = 1, countA = 10;
+    string codeA = (uniqueChars == 1) ? "0" : "";
+    cout << "Code='" << codeA << "' Bits=" << (countA * (int)codeA.size()) << "\\n";
+    return 0;
+}`,
+            expectedOutput: "Code='0' Bits=10",
+            whyItWorks: 'With 1 unique symbol, the merge loop runs `0` times leaving a 0-depth root; explicitly assigning `"0"` ensures each occurrence emits 1 decodable bit.',
+          },
+          {
+            label: 'Interview Scenario: Prefix-Free Bitstream Decoding Walkthrough',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+struct HNode { char ch; HNode *l, *r; };
+
+int main() {
+    HNode f{'f',NULL,NULL}, e{'e',NULL,NULL}, fe{'*',&f,&e}, a{'a',NULL,NULL}, root{'*',&a,&fe};
+    string bits = "0110"; // a=0, f=10, e=11 -> "0"='a', "11"='e', "0"='a'
+    HNode* cur = &root;
+    for (char b : bits) {
+        cur = (b == '0') ? cur->l : cur->r;
+        if (!cur->l && !cur->r) { cout << cur->ch; cur = &root; }
+    }
+    return 0;
+}`,
+            expectedOutput: 'aea',
+            whyItWorks: 'Because valid characters sit strictly at leaves (`!cur->l && !cur->r`), bitstreams decode deterministically left-to-right in `O(bits)` time with zero ambiguity.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'n - 1 merges', meaning: 'Combining 2 subtrees reduces queue count by 1 each step until 1 root remains' },
+          { symbol: 'n - 1 merges', meaning: 'Combining 2 subtrees reduces queue count by `1` each step until `1` root remains' },
           { symbol: 'Prefix-Free', meaning: 'All characters sit ONLY at leaves, never internal ancestors' },
         ],
         rememberHook:
           'Frequent chars = Shallow leaves (short bits). Rare chars = Deep leaves (long bits). Always extract 2 mins from Min-Heap!',
+        checkQuestion: 'Why does summing every internal node merge weight `x + y` give the exact Huffman total bit cost `B(T)`, and why must symbols live strictly at leaves? Ready for Topic 3?',
       },
       {
         title: '3. Minimum Spanning Trees: Prim vs Kruskal (Union-Find)',
+        subtopics: ['MST Cut Property Proof', 'Prim Single-Tree Growth (Dense O(V^2) / O(E log V))', 'Kruskal Sorted-Forest Approach (Sparse O(E log E))', 'Disjoint Set Path Compression + Rank', 'Self-Loop & Parallel-Edge Handling', 'Tie-Breaking & Multiple Valid MSTs'],
         analogy:
-          'Prim builds ONE connected spiderweb outward from a chosen vertex; Kruskal collects a forest of cheap disconnected twigs anywhere on the map and only skips twigs whose endpoints already touch via Union-Find.',
+          'Prim builds ONE connected spiderweb outward from a chosen starting vertex; Kruskal gathers a forest of cheap disconnected twigs anywhere on the map and rejects any twig whose endpoints already connect via Union-Find.',
         explanation:
-          'Both algorithms greedily produce an MST of `|V| - 1` edges with equal minimum total weight (edge order or ties may differ). **Prim Algorithm** grows a single tree `V_T` starting at any root and picks the minimum edge `(v*, u*)` leaving `V_T` (`O(E log V)` with min-heap — best for dense graphs `E ~ V^2`). **Kruskal Algorithm** removes loops/parallel edges (keeping cheapest), sorts edges non-decreasing (`O(E log E)`), and adds `(u, v)` iff `FIND-SET(u) != FIND-SET(v)` (`UNION(u, v)`) — best for sparse graphs `E ~ V`.',
+          'Both **Prim** and **Kruskal** greedily build a Minimum Spanning Tree of `|V| - 1` edges with identical optimal total weight (distinct MST shapes can exist only when edge weights tie). Why are both greedy choices safe? By the **Cut Property**, for any split `(S, V - S)` of the graph, the minimum-weight edge crossing between `S` and `V - S` can always be included in some MST. **Prim Algorithm** grows `S` starting from one seed vertex by repeatedly picking the lightest edge leaving `S` (`O(V²)` with an array/matrix for dense graphs `E ~ V²`, or `O(E log V)` with a min-heap). **Kruskal Algorithm** ignores self-loops (`u == v`), keeps the cheapest among parallel edges automatically via sorting all `E` edges in `O(E log E)` time, and merges components when `findRoot(u) != findRoot(v)` using Disjoint Set **Union-Find** with path compression (and union by rank/size) in near-`O(1)` amortized time per edge — ideal for sparse graphs (`E ~ V`). Stop early once `edgesUsed == V - 1`!',
         snippet: `int findRoot(int parent[], int x) {
     while (parent[x] != x) {
         parent[x] = parent[parent[x]]; // path compression halving
@@ -410,12 +797,89 @@ int main() {
     return x;
 }
 // Kruskal loop stops early as soon as edgesUsed == V - 1`,
+        examples: [
+          {
+            label: 'Normal Trace: Kruskal Union-Find With Path Halving & Early Stop',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Edge { int u, v, w; };
+int findR(int p[], int x) { while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; } return x; }
+
+int main() {
+    int V = 4, p[4] = {0, 1, 2, 3}, cost = 0, used = 0;
+    vector<Edge> E = {{0,1,1}, {1,2,2}, {0,2,3}, {2,3,4}, {0,3,5}};
+    sort(E.begin(), E.end(), [](Edge a, Edge b){ return a.w < b.w; });
+    for (auto e : E) {
+        int ru = findR(p, e.u), rv = findR(p, e.v);
+        if (ru != rv) { p[ru] = rv; cost += e.w; if (++used == V - 1) break; }
+    }
+    cout << "MST=" << cost << " edges=" << used << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'MST=7 edges=3',
+            whyItWorks: 'Edges `(0,1,1)`, `(1,2,2)`, and `(2,3,4)` span all 4 vertices while skipping `(0,2,3)` and breaking early before inspecting `(0,3,5)`.',
+          },
+          {
+            label: 'Edge / Trap Case: Self-Loops & Parallel Edges Filtered Automatically',
+            code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Edge { int u, v, w; };
+int findR(int p[], int x) { return p[x] == x ? x : (p[x] = findR(p, p[x])); }
+
+int main() {
+    int p[2] = {0, 1}, cost = 0;
+    vector<Edge> E = {{0,0,1}, {0,1,9}, {0,1,4}}; // self-loop w=1, parallel w=9 & w=4!
+    sort(E.begin(), E.end(), [](Edge a, Edge b){ return a.w < b.w; });
+    for (auto e : E) {
+        int ru = findR(p, e.u), rv = findR(p, e.v);
+        if (ru != rv) { p[ru] = rv; cost += e.w; }
+    }
+    cout << "Clean MST=" << cost << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Clean MST=4',
+            whyItWorks: '`findR(0) == findR(0)` rejects the self-loop `(0,0,1)`, and sorting selects parallel edge `4` first so `9` is rejected as a cycle!',
+          },
+          {
+            label: 'Interview Scenario: Min Cost to Connect Points (Dense V=4 Prim Scan O(V^2))',
+            code: `#include <iostream>
+#include <vector>
+#include <cstdlib>
+using namespace std;
+
+int main() {
+    int x[] = {0, 2, 3, 5}, y[] = {0, 2, 10, 2}, V = 4;
+    vector<int> minE(V, 1e9); vector<bool> vis(V, false);
+    minE[0] = 0; int total = 0;
+    for (int step = 0; step < V; step++) {
+        int u = -1;
+        for (int i = 0; i < V; i++) if (!vis[i] && (u == -1 || minE[i] < minE[u])) u = i;
+        vis[u] = true; total += minE[u];
+        for (int v = 0; v < V; v++) {
+            int d = abs(x[u] - x[v]) + abs(y[u] - y[v]);
+            if (!vis[v] && d < minE[v]) minE[v] = d;
+        }
+    }
+    cout << "Manhattan MST=" << total << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Manhattan MST=15',
+            whyItWorks: 'On complete geometric graphs (`E = V*(V-1)/2`), `O(V²)` Prim avoids building/sorting `O(V²)` edges (`O(V² log V)`) and runs in `O(V²)` time and `O(V)` space.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'FIND-SET(u) != FIND-SET(v)', meaning: 'Prevents adding any edge that closes a cycle inside the growing MST forest' },
           { symbol: 'Prim (Dense) vs Kruskal (Sparse)', meaning: 'Prim keeps 1 connected tree; Kruskal maintains disjoint forest components' },
         ],
         rememberHook:
-          'Kruskal = Sort Edges + Union-Find (Sparse). Prim = Grow 1 Vertex Set via Min-Heap (Dense). Both finish at V - 1 edges!',
+          'Kruskal = Sort Edges + Union-Find (Sparse). Prim = Grow 1 Vertex Set via Min-Heap / Array (Dense). Both finish at `V - 1` edges!',
+        checkQuestion: 'Why does `O(V^2)` array-based Prim beat Kruskal on a complete graph of `V` points, and how does Union-Find automatically skip self-loops and slower parallel edges? Ready for the memory hooks and challenge?',
       },
     ],
     memoryHooks: [
@@ -625,10 +1089,11 @@ int main() {
     conceptSteps: [
       {
         title: '1. 0/1 Knapsack DP & Item Traceback (O(nW))',
+        subtopics: ['Optimal Substructure & Overlapping Subproblems', '2D Table B[i][w] Take vs Skip', 'Pseudo-Polynomial O(n * W) Complexity', 'Backward Item Traceback Rule', '1D Rolling-Array Backward Loop Trap', 'Zero-Capacity & Heavy-Item Guards'],
         analogy:
-          'Imagine packing a suitcase capacity 1..W one item at a time: for item `i`, ask "Am I better off leaving item `i` behind (`B[i-1][w]`), OR clearing `w_i` kg space for item `i` (`v_i + B[i-1][w - w_i]`)?"',
+          'Imagine packing a suitcase for every integer capacity `0..W`, one item at a time: for item `i`, ask "Is my total value higher leaving item `i` out (`B[i-1][w]`), OR making `w_i` space for it (`v_i + B[i-1][w - w_i]`)?"',
         explanation:
-          'Unlike Fractional Knapsack, 0/1 Knapsack cannot cut items, so Greedy fails. Initialize `B[0][w] = 0` and `B[i][0] = 0`. For `i = 1..n` and `w = 1..W`, if `w_i > w` copy `B[i-1][w]`; otherwise pick `max(B[i-1][w], v_i + B[i-1][w - w_i])`. Answer sits at `B[n][W]`. To find WHICH items were packed, walk backward from `(n, W)`: if `B[i][k] != B[i-1][k]`, item `i` was definitely chosen so record `i` and set `k -= w_i`; either way step `i--`. Complexity: `O(n * W)`.',
+          'Dynamic Programming applies whenever a problem satisfies **Optimal Substructure** (optimal solution builds from optimal sub-solutions) and **Overlapping Subproblems** (naive recursion recomputes identical states exponentially, whereas DP caches each `(i, w)` once). Unlike Fractional Knapsack, 0/1 Knapsack forbids splitting items (`x_i` in `{0, 1}`), so Greedy fails. Initialize row `0` and column `0` of `B[n + 1][W + 1]` to `0`. For `i = 1..n` and `w = 1..W`, if `w_i > w`, item `i` cannot fit so copy `B[i - 1][w]`; otherwise set `B[i][w] = max(B[i - 1][w], v_i + B[i - 1][w - w_i])`. Filling takes `O(n * W)` pseudo-polynomial time and space (since `W` is a numeric value, not input bit-length!). To reconstruct chosen items in `O(n)` time, walk backward from `(n, W)`: whenever `B[i][k] != B[i - 1][k]`, item `i` was definitely packed, so record `i` and shrink `k -= w_i`; otherwise skip `i`. Need `O(W)` space? Collapse to a 1D `dp[W + 1]` looping `cap` **backward** from `W` down to `w_i` — looping forward would reuse item `i` multiple times (turning 0/1 into Unbounded Knapsack!).',
         snippet: `// 0/1 Knapsack Traceback from i = n, k = W:
 for (int i = n, k = W; i > 0 && k > 0; i--) {
     if (B[i][k] != B[i - 1][k]) {
@@ -636,35 +1101,170 @@ for (int i = n, k = W; i > 0 && k > 0; i--) {
         k -= wt[i - 1];
     }
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: 0/1 Knapsack Table + Item Traceback',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int n = 3, W = 50, w[] = {10, 20, 30}, v[] = {60, 100, 120};
+    vector<vector<int> > B(n + 1, vector<int>(W + 1, 0));
+    for (int i = 1; i <= n; i++)
+        for (int c = 1; c <= W; c++)
+            B[i][c] = (w[i-1] <= c) ? max(B[i-1][c], v[i-1] + B[i-1][c - w[i-1]]) : B[i-1][c];
+    cout << "Max=" << B[n][W] << " Items:";
+    for (int i = n, k = W; i > 0; i--)
+        if (B[i][k] != B[i-1][k]) { cout << " " << i; k -= w[i-1]; }
+    return 0;
+}`,
+            expectedOutput: 'Max=220 Items: 3 2',
+            whyItWorks: 'DP skips ratio-best item `1` `(10, 60)` and packs items `2` and `3` `(20 + 30 = 50)` for `220`, and traceback spots both via `B[i][k] != B[i-1][k]`.',
+          },
+          {
+            label: 'Edge / Trap Case: Forward vs Backward Loop in 1D Space-Optimized Knapsack',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int W = 6, w = 2, v = 5;
+    vector<int> wrong(W + 1, 0), right(W + 1, 0);
+    for (int c = w; c <= W; c++) wrong[c] = max(wrong[c], v + wrong[c - w]); // BUG: reuses item!
+    for (int c = W; c >= w; c--) right[c] = max(right[c], v + right[c - w]); // SAFE: 0/1 only!
+    cout << "Forward(unbounded)=" << wrong[W] << " Backward(0/1)=" << right[W] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Forward(unbounded)=15 Backward(0/1)=5',
+            whyItWorks: 'Looping `c` backward reads `right[c - w]` strictly from the previous item row; looping forward reads values already updated by the current item.',
+          },
+          {
+            label: 'Interview Scenario: Partition Equal Subset Sum via 1D Boolean DP',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> a = {1, 5, 11, 5};
+    int sum = 22, target = sum / 2;
+    vector<bool> dp(target + 1, false); dp[0] = true;
+    for (int x : a) for (int c = target; c >= x; c--) dp[c] = dp[c] || dp[c - x];
+    cout << "Can partition equally? " << dp[target] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Can partition equally? 1',
+            whyItWorks: 'Equal partition reduces directly to 0/1 Knapsack subset sum with capacity `totalSum / 2`, returning `true` because `1 + 5 + 5 = 11`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'B[i][k] != B[i-1][k]', meaning: 'Proves max profit at row i could not have been achieved without item i' },
-          { symbol: 'O(n * W)', meaning: 'Pseudo-polynomial: linear in item count n and integer capacity W' },
+          { symbol: 'B[i][k] != B[i-1][k]', meaning: 'Proves max profit at row `i` could not have been achieved without item `i`' },
+          { symbol: 'O(n * W)', meaning: 'Pseudo-polynomial: linear in item count `n` and integer capacity `W`' },
         ],
         rememberHook:
-          'Item DP row = Take (`v_i + B[i-1][w-w_i]`) vs Skip (`B[i-1][w]`). Changed from cell directly above? You packed it!',
+          'Item DP row = Take (`v_i + B[i-1][w-w_i]`) vs Skip (`B[i-1][w]`). 1D optimization MUST loop capacity `W` BACKWARD!',
+        checkQuestion: 'Why is `O(n * W)` called pseudo-polynomial, and why does a 1D rolling-array 0/1 Knapsack loop capacity `W` backward instead of forward? Ready for Topic 2?',
       },
       {
         title: '2. Longest Common Subsequence (LCS) + O(m+n) Traceback',
+        subtopics: ['Subsequence vs Contiguous Substring', 'Why Brute Force Is Exponential O(2^m)', '2D Table c[m+1][n+1] Recurrence', 'Diagonal Match vs Up/Left Mismatch', 'O(m + n) Arrow Traceback', 'Space Compression & Edit Distance'],
         analogy:
-          'Compare DNA strands `X` and `Y` grid-by-grid: when characters MATCH (`X[i]==Y[j]`), step diagonally `+1` and save the match; when they MISMATCH, inherit the higher score from top or left.',
+          'Compare two DNA strands `X` and `Y` cell-by-cell on a grid: when letters MATCH (`X[i]==Y[j]`), step diagonally `+1` and keep the letter; when they DIFFER, carry forward the better score from above or left.',
         explanation:
-          'A **subsequence** keeps relative order without requiring contiguous characters. Brute-forcing all `2^m` subsequences is exponential; DP builds `(m+1) x (n+1)` table `c` in `O(m * n)` time/space (`c[0][j] = c[i][0] = 0`). Transition: `if (X[i-1] == Y[j-1]) c[i][j] = c[i-1][j-1] + 1;` else `max(c[i-1][j], c[i][j-1])`. Traceback starts at `(m, n)`: if characters match, prepend char and move `(i-1, j-1)`, else step toward whichever of `c[i-1][j]` or `c[i][j-1]` is larger (`O(m + n)`).',
+          'A **subsequence** preserves relative left-to-right order without requiring contiguous characters (unlike a substring). Brute-forcing all `2^m` subsequences of `X` (`O(n * 2^m)`) explodes quickly, whereas DP solves prefixes `(i, j)` in **`O(m * n)` time and space** (`m = |X|`, `n = |Y|`). Initialize row `0` and column `0` (`c[0][j] = c[i][0] = 0` for empty prefix). Transition: if `X[i - 1] == Y[j - 1]`, extend the prior prefix diagonal `c[i][j] = c[i - 1][j - 1] + 1`; otherwise drop one character from either string, `c[i][j] = max(c[i - 1][j], c[i][j - 1])`. To reconstruct the actual LCS string in **`O(m + n)` time**, start at `(m, n)`: if `X[i - 1] == Y[j - 1]`, prepend `X[i - 1]` and step `(i - 1, j - 1)`; else move to whichever of `(i - 1, j)` or `(i, j - 1)` holds the larger value. Edge cases: empty string (`m == 0` or `n == 0` -> `0`) and zero common characters (`""`). If only length is needed, rolling 2 rows shrinks space to `O(min(m, n))`.',
         snippet: `// LCS recurrence on 1-based DP indices for strings X (len m) and Y (len n):
 if (X[i - 1] == Y[j - 1]) c[i][j] = c[i - 1][j - 1] + 1;   // diagonal match!
 else c[i][j] = (c[i - 1][j] >= c[i][j - 1]) ? c[i - 1][j] : c[i][j - 1];`,
+        examples: [
+          {
+            label: 'Normal Trace: LCS Table Fill & O(m + n) String Reconstruction',
+            code: `#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+int main() {
+    string X = "ABCB", Y = "BDCAB";
+    int m = X.size(), n = Y.size();
+    vector<vector<int> > c(m + 1, vector<int>(n + 1, 0));
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            c[i][j] = (X[i-1] == Y[j-1]) ? c[i-1][j-1] + 1 : max(c[i-1][j], c[i][j-1]);
+    string lcs; int i = m, j = n;
+    while (i > 0 && j > 0) {
+        if (X[i-1] == Y[j-1]) { lcs.push_back(X[i-1]); i--; j--; }
+        else if (c[i-1][j] >= c[i][j-1]) i--; else j--;
+    }
+    reverse(lcs.begin(), lcs.end());
+    cout << "Len=" << c[m][n] << " LCS=" << lcs << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Len=3 LCS=BCB',
+            whyItWorks: 'Diagonal matches accumulate `3` and walking backward from `(4, 5)` recovers `"BCB"` in reverse before reversing in `O(m + n)`.',
+          },
+          {
+            label: 'Edge / Trap Case: Subsequence (Non-Contiguous) vs Substring & Disjoint Input',
+            code: `#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+int lcsLen(const string& a, const string& b) {
+    int m = a.size(), n = b.size();
+    vector<int> prev(n + 1, 0), cur(n + 1, 0);
+    for (int i = 1; i <= m; i++) {
+        for (int j = 1; j <= n; j++)
+            cur[j] = (a[i-1] == b[j-1]) ? prev[j-1] + 1 : max(prev[j], cur[j-1]);
+        prev.swap(cur);
+    }
+    return prev[n];
+}
+
+int main() {
+    cout << "Gapped=" << lcsLen("ACE", "ABCDE") << " Disjoint=" << lcsLen("XYZ", "ABC") << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Gapped=3 Disjoint=0',
+            whyItWorks: 'Rolling 2 rows computes LCS length in `O(n)` space: `"ACE"` skips `B` and `D` cleanly (`3`), while disjoint strings return `0`.',
+          },
+          {
+            label: 'Interview Scenario: Minimum Deletions + Insertions to Convert X -> Y',
+            code: `#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+int main() {
+    string X = "heap", Y = "pea";
+    int m = X.size(), n = Y.size();
+    vector<vector<int> > c(m + 1, vector<int>(n + 1, 0));
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            c[i][j] = (X[i-1] == Y[j-1]) ? c[i-1][j-1] + 1 : max(c[i-1][j], c[i][j-1]);
+    int lcs = c[m][n]; // "ea" (len 2)
+    cout << "Deletions=" << (m - lcs) << " Insertions=" << (n - lcs) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Deletions=2 Insertions=1',
+            whyItWorks: 'Keeping the LCS `"ea"` intact minimizes edits: delete `h, p` (`4 - 2 = 2`) and insert `p` (`3 - 2 = 1`).',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Diagonal + 1', meaning: 'Matching pair extends the LCS of prefixes X[1..i-1], Y[1..j-1] by 1' },
-          { symbol: 'O(m*n) / O(m+n)', meaning: 'Table fill takes O(mn); arrow traceback collects actual LCS string in O(m+n)' },
+          { symbol: 'Diagonal + 1', meaning: 'Matching pair extends the LCS of prefixes `X[1..i-1]`, `Y[1..j-1]` by `1`' },
+          { symbol: 'O(m*n) / O(m+n)', meaning: 'Table fill takes `O(mn)`; arrow traceback collects actual LCS string in `O(m+n)`' },
         ],
         rememberHook:
-          'Same letter -> Diagonal + 1! Different -> Max(Up, Left). Used in DNA matching and Unix `diff`!',
+          'Same letter -> Diagonal + 1! Different -> `max(Up, Left)`. Used in DNA alignment and Unix `diff`!',
+        checkQuestion: 'How does LCS differ from Longest Common Substring in its mismatch transition, and why does traceback run in `O(m + n)` instead of `O(m * n)`? Ready for Topic 3?',
       },
       {
         title: '3. Matrix Chain Multiplication (MCM) & Optimal BST (OBST)',
+        subtopics: ['Parenthesization Cost Gap (10x+)', 'MCM Interval DP m[i][j] & Split s[i][j]', 'Diagonal Chain-Length Loop Order (l = 2..n)', 'Optimal BST Cost With Subtree Weight Sum', 'O(n^3) Time / O(n^2) Space & Knuth O(n^2)', 'Single-Matrix & Unbalanced Key Edge Cases'],
         analogy:
-          'Parenthesizing `(AB)C` vs `A(BC)` changes scalar multiplications from `7,500` to `75,000` (10x slower!), just like putting the most-searched word at a dictionary BST root cuts average lookup depth.',
+          'Parenthesizing `(AB)C` vs `A(BC)` changes scalar multiplications from `7,500` to `75,000` (10x slower!), just as placing the most-searched word at a dictionary BST root cuts average lookup depth dramatically.',
         explanation:
-          'Both **MCM** and **OBST** fill an upper-triangular DP table diagonally by chain length `l = 2..n` (`O(n^3)` time, `O(n^2)` space): (1) For **MCM**, matrices `A_1..A_n` have dimensions `p[i-1] x p[i]`, diagonal `m[i][i] = 0`, and split `k` (`i <= k < j`) gives `m[i][j] = min(m[i][k] + m[k+1][j] + p[i-1]*p[k]*p[j])`, recording best split in `s[i][j] = k`. (2) For **OBST**, sorted keys with frequencies `p_1..p_n` choose root `k` (`i <= k <= j`) minimizing `C[i][j] = min(C[i][k-1] + C[k+1][j]) + sum_{m=i..j} p_m` (every deeper subtree node shifts 1 level lower, adding total subtree probability!).',
+          'Both **Matrix Chain Multiplication (MCM)** and **Optimal Binary Search Tree (OBST)** use **Interval DP** over subranges `[i..j]`, filling an upper-triangular `n x n` table diagonally by chain length `l = 2..n` so every shorter subproblem `[i..k]` and `[k + 1..j]` is already solved before `[i..j]` reads them (`O(n³)` time, `O(n²)` space). In **MCM**, matrices `A_1..A_n` have dimensions `p[i - 1] x p[i]` (`p` has length `n + 1`): base `m[i][i] = 0`, and testing split `k` (`i <= k < j`) gives cost `m[i][k] + m[k + 1][j] + p[i - 1] * p[k] * p[j]`, saving optimal split `s[i][j] = k` for recursive parenthesization (watch out: `n = 1` matrix needs `0` multiplications, and `p[i-1]*p[k]*p[j]` can overflow `int` on large dimensions!). In **OBST**, sorted keys `k_1 < ... < k_n` have search frequencies `freq[1..n]`: choosing root `k` (`i <= k <= j`) shifts both subtrees one level deeper, adding `+ sum_{t=i..j} freq[t]` to `cost[i][k - 1] + cost[k + 1][j]` (reducing to `O(n²)` with Knuth\'s root-monotonicity optimization!).',
         snippet: `// MCM 3-loop diagonal fill (length l from 2 to n):
 for (int l = 2; l <= n; l++) {
     for (int i = 1; i <= n - l + 1; i++) {
@@ -676,19 +1276,98 @@ for (int l = 2; l <= n; l++) {
         }
     }
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: MCM Optimal Scalar Cost & Split Reconstruction',
+            code: `#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+string parens(const vector<vector<int> >& s, int i, int j) {
+    if (i == j) return "A" + to_string(i);
+    return "(" + parens(s, i, s[i][j]) + parens(s, s[i][j] + 1, j) + ")";
+}
+
+int main() {
+    int p[] = {10, 100, 5, 50}, n = 3; // A1:10x100, A2:100x5, A3:5x50
+    vector<vector<int> > m(n + 1, vector<int>(n + 1, 0)), s(n + 1, vector<int>(n + 1, 0));
+    for (int l = 2; l <= n; l++)
+        for (int i = 1; i <= n - l + 1; i++) {
+            int j = i + l - 1; m[i][j] = 1e9;
+            for (int k = i; k < j; k++) {
+                int q = m[i][k] + m[k+1][j] + p[i-1]*p[k]*p[j];
+                if (q < m[i][j]) { m[i][j] = q; s[i][j] = k; }
+            }
+        }
+    cout << "MinOps=" << m[1][n] << " Order=" << parens(s, 1, n) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'MinOps=7500 Order=((A1A2)A3)',
+            whyItWorks: '`((A1A2)A3)` costs `10*100*5 + 10*5*50 = 7,500` ops, beating `(A1(A2A3))` (`75,000`) by `10x`.',
+          },
+          {
+            label: 'Edge / Trap Case: Single-Matrix Chain (n = 1) & OBST Root Frequency Shift',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // OBST on sorted keys with frequencies [34, 8, 50] -> root at key 3 (50) saves depth!
+    int freq[] = {0, 34, 8, 50}, n = 3;
+    vector<vector<int> > C(n + 2, vector<int>(n + 2, 0));
+    for (int i = 1; i <= n; i++) C[i][i] = freq[i];
+    for (int l = 2; l <= n; l++)
+        for (int i = 1; i <= n - l + 1; i++) {
+            int j = i + l - 1, wsum = 0; C[i][j] = 1e9;
+            for (int t = i; t <= j; t++) wsum += freq[t];
+            for (int k = i; k <= j; k++) C[i][j] = min(C[i][j], C[i][k-1] + C[k+1][j] + wsum);
+        }
+    cout << "SingleMCM=0 | OBST MinCost=" << C[1][n] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'SingleMCM=0 | OBST MinCost=142',
+            whyItWorks: 'Putting key `3 (freq 50)` at depth 1, key `1 (freq 34)` at depth 2, and key `2 (freq 8)` at depth 3 costs `50*1 + 34*2 + 8*3 = 142`, minimizing weighted search depth.',
+          },
+          {
+            label: 'Interview Scenario: Burst Balloons / Optimal Triangulation Interval DP Pattern',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    // Same MCM interval DP pattern: solve shorter ranges [l..r] before wider ones!
+    vector<int> b = {1, 3, 1, 5, 8, 1};
+    int n = 4;
+    vector<vector<int> > dp(n + 2, vector<int>(n + 2, 0));
+    for (int len = 1; len <= n; len++)
+        for (int l = 1; l <= n - len + 1; l++) {
+            int r = l + len - 1;
+            for (int k = l; k <= r; k++)
+                dp[l][r] = max(dp[l][r], dp[l][k-1] + b[l-1]*b[k]*b[r+1] + dp[k+1][r]);
+        }
+    cout << "Max burst coins: " << dp[1][n] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Max burst coins: 167',
+            whyItWorks: 'Choosing the LAST balloon `k` to burst inside `[l..r]` decouples `[l..k-1]` and `[k+1..r]` into independent subintervals just like MCM split `k`!',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'p[i-1] * p[k] * p[j]', meaning: 'Cost to multiply left block (p[i-1] x p[k]) by right block (p[k] x p[j])' },
-          { symbol: '+ sum(p_m)', meaning: 'OBST adds subtree weight sum because left/right subtrees drop 1 level deeper under root k' },
+          { symbol: 'p[i-1] * p[k] * p[j]', meaning: 'Cost to multiply left block (`p[i-1] x p[k]`) by right block (`p[k] x p[j]`)' },
+          { symbol: '+ sum(p_m)', meaning: 'OBST adds subtree weight sum because left/right subtrees drop `1` level deeper under root `k`' },
         ],
         rememberHook:
-          'MCM & OBST both try EVERY split k between i and j in 3 nested loops (length -> start -> split) = O(n^3)!',
+          'MCM & OBST both try EVERY split `k` between `i` and `j` in 3 nested loops (length -> start -> split) = `O(n³)`!',
+        checkQuestion: 'Why must MCM iterate by increasing chain length `l = 2..n` rather than row-by-row, and why does OBST add `+ sum(freq[i..j])` at each split? Ready for Topic 4?',
       },
       {
         title: '4. Floyd-Warshall All-Pairs Shortest Path (O(V^3))',
+        subtopics: ['All-Pairs Shortest Path DP State', 'Why k Loop MUST Be Outermost', 'Negative Edge Weight Support', 'Negative Cycle Detection (dist[i][i] < 0)', 'INF + Negative Edge Overflow Guard', 'O(V^3) Time & O(V^2) Space'],
         analogy:
-          'Dijkstra runs from 1 source; Floyd-Warshall lets every vertex `k = 0..V-1` take a turn as an intermediate airport hub: "Is flying `i -> k -> j` cheaper than my current best `i -> j`?"',
+          'Dijkstra explores from 1 airport; Floyd-Warshall lets every city `k = 0..V-1` take a turn as an allowed layover hub: "Is flying `i -> k -> j` using hubs `{0..k}` cheaper than my best route using only `{0..k-1}`?"',
         explanation:
-          'Floyd-Warshall computes shortest distances between ALL `(i, j)` pairs in a weighted directed/undirected graph (`O(V^3)` time, `O(V^2)` space). Initialize `dist[i][i] = 0`, `dist[i][j] = weight(i, j)`, and `INF` if no direct edge. Outer loop `k` MUST wrap `i` and `j`! Unlike Dijkstra, Floyd-Warshall handles **negative edge weights** cleanly (provided there is no negative-weight cycle, which shows up as `dist[i][i] < 0`).',
+          '**Floyd-Warshall** computes shortest paths between ALL `(i, j)` vertex pairs in **`O(V³)` time and `O(V²)` space**. Define DP state `dist[k][i][j]` = shortest path from `i` to `j` using intermediate vertices only from `{0..k}`; because stage `k` only reads stage `k - 1`, it compresses in-place to 2D `dist[i][j]`. Initialize `dist[i][i] = 0`, `dist[i][j] = min_edge_weight(i, j)`, and `INF` when no direct edge exists. **Crucial Invariant**: loop `k` MUST sit on the **OUTSIDE** of `i` and `j` — putting `k` inside tests un-settled multi-hop paths prematurely and misses shortcuts! Unlike Dijkstra, Floyd-Warshall supports **negative edge weights** cleanly (simply guard `dist[i][k] != INF && dist[k][j] != INF` so unreachable `INF + (-w)` never looks smaller than `INF` or overflows!). After all `V` phases finish, checking `dist[i][i] < 0` for any `i` detects a **negative-weight cycle**!',
         snippet: `for (int k = 0; k < V; k++) {
     for (int i = 0; i < V; i++) {
         for (int j = 0; j < V; j++) {
@@ -699,12 +1378,74 @@ for (int l = 2; l <= n; l++) {
         }
     }
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: All-Pairs Relaxation Through Intermediate Hub k',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    const int INF = 1e9, V = 3;
+    int d[3][3] = {{0, 4, 11}, {6, 0, 2}, {3, INF, 0}};
+    for (int k = 0; k < V; k++)
+        for (int i = 0; i < V; i++)
+            for (int j = 0; j < V; j++)
+                if (d[i][k] != INF && d[k][j] != INF && d[i][k] + d[k][j] < d[i][j])
+                    d[i][j] = d[i][k] + d[k][j];
+    cout << "0->2=" << d[0][2] << " 2->1=" << d[2][1] << "\\n";
+    return 0;
+}`,
+            expectedOutput: '0->2=6 2->1=7',
+            whyItWorks: 'Hub `k = 1` relaxes `0 -> 1 -> 2` from `11` down to `6`, and hub `k = 0` relaxes `2 -> 0 -> 1` from `INF` down to `3 + 4 = 7`.',
+          },
+          {
+            label: 'Edge / Trap Case: Negative Edge + Negative Cycle Detection (d[i][i] < 0)',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    const int INF = 1e9, V = 3;
+    int d[3][3] = {{0, 1, INF}, {INF, 0, -2}, {-1, INF, 0}}; // cycle 0->1->2->0 = -2!
+    for (int k = 0; k < V; k++)
+        for (int i = 0; i < V; i++)
+            for (int j = 0; j < V; j++)
+                if (d[i][k] != INF && d[k][j] != INF && d[i][k] + d[k][j] < d[i][j])
+                    d[i][j] = d[i][k] + d[k][j];
+    bool negCycle = false;
+    for (int i = 0; i < V; i++) if (d[i][i] < 0) negCycle = true;
+    cout << "Negative cycle? " << negCycle << " (d[0][0]=" << d[0][0] << ")\\n";
+    return 0;
+}`,
+            expectedOutput: 'Negative cycle? 1 (d[0][0]=-2)',
+            whyItWorks: 'Every vertex starts with `d[i][i] = 0`; any round-trip dropping `d[i][i]` below `0` proves a negative-weight cycle exists.',
+          },
+          {
+            label: 'Interview Scenario: Transitive Closure / Reachability (Warshall Boolean Matrix)',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int V = 4;
+    int reach[4][4] = {{1,1,0,0}, {0,1,1,0}, {0,0,1,1}, {0,0,0,1}}; // 0->1->2->3
+    for (int k = 0; k < V; k++)
+        for (int i = 0; i < V; i++)
+            for (int j = 0; j < V; j++)
+                reach[i][j] = reach[i][j] || (reach[i][k] && reach[k][j]);
+    cout << "Can 0 reach 3? " << reach[0][3] << " | Can 3 reach 0? " << reach[3][0] << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Can 0 reach 3? 1 | Can 3 reach 0? 0',
+            whyItWorks: 'Replacing `+` and `<` with `&&` and `||` turns Floyd-Warshall into Warshall\'s Transitive Closure computing full reachability in `O(V³)`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'k loop OUTSIDE i, j', meaning: 'Crucial! Stage k computes paths using intermediate vertices in {0..k} only' },
-          { symbol: 'dist[i][k] != INF', meaning: 'Prevents INF + negative edge or INF + INF overflow' },
+          { symbol: 'k loop OUTSIDE i, j', meaning: 'Crucial! Stage `k` computes paths using intermediate vertices in `{0..k}` only' },
+          { symbol: 'dist[i][k] != INF', meaning: 'Prevents `INF + negative_edge` false relaxation or `INF + INF` overflow' },
+          { symbol: 'dist[i][i] < 0', meaning: 'Diagonal drops negative iff vertex `i` lies on a negative-weight cycle' },
         ],
         rememberHook:
-          'Floyd-Warshall = Triple loop with `k` on the OUTSIDE (K-I-J = Keep K outside!), O(V^3), handles negative edges!',
+          'Floyd-Warshall = Triple loop with `k` on the OUTSIDE (K-I-J = Keep `k` outside!), `O(V³)`, handles negative edges, `dist[i][i] < 0` catches negative cycles!',
+        checkQuestion: 'Why must `k` wrap `i` and `j` in Floyd-Warshall, and how do we guard against `INF` arithmetic bugs and detect negative cycles? Ready for the memory hooks and challenge?',
       },
     ],
     memoryHooks: [
@@ -923,10 +1664,11 @@ int main() {
     conceptSteps: [
       {
         title: '1. Backtracking: N-Queens, Sum of Subsets & Hamiltonian Cycle',
+        subtopics: ['State-Space Tree DFS + Feasibility', 'N-Queens Diagonal |dr| == |dc|', 'N=1,2,3,4 Solutions & O(N!) Bound', 'Sum of Subsets Lookahead Pruning O(2^N)', 'Hamiltonian Circuit Closing Edge Check', 'Bitmask O(1) N-Queens Optimization'],
         analogy:
-          'Think of Sudoku or a dark maze: place one move if `isSafe`, dive deeper recursively, and if every move below hits a dead wall, erase your last move (backtrack!) and try the next choice.',
+          'Think of Sudoku or a dark maze: place one valid step if `isSafe`, dive deeper recursively, and whenever every branch below hits a dead wall, undo your last placement (backtrack!) and try the next candidate.',
         explanation:
-          'Backtracking searches a **State-Space Tree** in **DFS** order guided by a **Feasibility Function**: (1) **N-Queens** places queen `row` in column `c = 0..N-1` only if no prior queen shares `col[c]` or diagonals (`row - col` / `row + col`). `N=1` has 1 trivial solution; `N=2, 3` have 0; `N=4` yields `(2,4,1,3)` and `(3,1,4,2)` (`O(N!)`). (2) **Sum of Subsets** explores include/exclude branches `W` to hit target `M`, pruning whenever `sum > M` or `sum + remaining < M` (`O(2^N)`). (3) **Hamiltonian Circuit** extends path `x[0..k]` via edges unused so far and checks closing edge back to start.',
+          '**Backtracking** systematically explores a **State-Space Tree** in **DFS** order, pruning invalid partial paths immediately with a **Feasibility Function** instead of generating all brute-force leaves (`O(N!)` or `O(2^N)` worst-case, much faster in practice; `O(N)` call-stack space). In **N-Queens**, place one queen per row `0..N-1`: column `col` is safe iff no earlier row `r < row` shares `board[r] == col` or a diagonal (`abs(r - row) == abs(board[r] - col)`). `N = 1` has `1` solution, `N = 2` and `N = 3` have `0`, and `N = 4` yields `(2, 4, 1, 3)` and `(3, 1, 4, 2)`. In **Sum of Subsets**, sort weights ascending and prune whenever `curSum + w[i] > target` OR `curSum + remainingSum < target` (impossible to reach `target` even taking everything left!). In **Hamiltonian Circuit**, extend path `x[0..k]` along edges to unvisited vertices and require an edge from `x[N - 1]` back to `x[0]` at depth `N`.',
         snippet: `bool isSafe(const vector<int>& board, int row, int col) {
     for (int r = 0; r < row; r++) {
         int c = board[r];
@@ -934,60 +1676,336 @@ int main() {
     }
     return true;
 }`,
+        examples: [
+          {
+            label: 'Normal Trace: 4-Queens Backtracking Finding All Valid Solutions',
+            code: `#include <iostream>
+#include <vector>
+#include <cstdlib>
+using namespace std;
+
+bool ok(const vector<int>& b, int r, int c) {
+    for (int i = 0; i < r; i++) if (b[i] == c || abs(i - r) == abs(b[i] - c)) return false;
+    return true;
+}
+void solve(int r, int n, vector<int>& b, int& cnt) {
+    if (r == n) { cnt++; return; }
+    for (int c = 0; c < n; c++) if (ok(b, r, c)) { b[r] = c; solve(r + 1, n, b, cnt); }
+}
+
+int main() {
+    vector<int> b(4, -1); int cnt = 0;
+    solve(0, 4, b, cnt);
+    cout << "4-Queens solutions: " << cnt << "\\n";
+    return 0;
+}`,
+            expectedOutput: '4-Queens solutions: 2',
+            whyItWorks: 'Backtracking prunes attacked columns/diagonals early and discovers strictly the two symmetric 4-Queens boards (`2 4 1 3` and `3 1 4 2`).',
+          },
+          {
+            label: 'Edge / Trap Case: Sum of Subsets Bounding & N=2,3 Zero-Solution Check',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+void subsetSum(const vector<int>& w, int idx, int cur, int rem, int M, int& hits) {
+    if (cur == M) { hits++; return; }
+    if (idx == (int)w.size() || cur > M || cur + rem < M) return; // dual pruning!
+    subsetSum(w, idx + 1, cur + w[idx], rem - w[idx], M, hits);
+    subsetSum(w, idx + 1, cur, rem - w[idx], M, hits);
+}
+
+int main() {
+    vector<int> w = {5, 10, 12, 13, 15, 18}; int hits = 0, rem = 73;
+    subsetSum(w, 0, 0, rem, 30, hits);
+    cout << "Subsets summing to 30: " << hits << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Subsets summing to 30: 3',
+            whyItWorks: 'Checking `cur > M` and `cur + rem < M` cuts dead branches early and returns all `3` valid subsets (`5+10+15`, `5+12+13`, `12+18`).',
+          },
+          {
+            label: 'Interview Scenario: O(1) Bitmask N-Queens Conflict Check',
+            code: `#include <iostream>
+using namespace std;
+
+int solveMask(int r, int n, int cols, int d1, int d2) {
+    if (r == n) return 1;
+    int avail = ((1 << n) - 1) & ~(cols | d1 | d2), total = 0;
+    while (avail) {
+        int bit = avail & -avail; // lowest set safe column bit
+        avail -= bit;
+        total += solveMask(r + 1, n, cols | bit, (d1 | bit) << 1, (d2 | bit) >> 1);
+    }
+    return total;
+}
+
+int main() {
+    cout << "8-Queens bitmask count: " << solveMask(0, 8, 0, 0, 0) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '8-Queens bitmask count: 92',
+            whyItWorks: 'Bitmasks shift diagonals `(d1 | bit) << 1` and `(d2 | bit) >> 1` across rows, checking all conflicts in `O(1)` bitwise CPU instructions.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'abs(r - row) == abs(c - col)', meaning: 'Diagonal attack test: two squares share a diagonal iff |dr| == |dc|' },
-          { symbol: 'Backtracking vs B&B', meaning: 'Backtracking uses DFS + feasibility (decision/all solutions); B&B uses BFS/LC + bounding (optimization)' },
+          { symbol: 'abs(r - row) == abs(c - col)', meaning: 'Diagonal attack test: two squares share a diagonal iff `|dr| == |dc|`' },
+          { symbol: 'Backtracking vs B&B', meaning: 'Backtracking uses DFS + feasibility (all/valid solutions); B&B uses BFS/LC + bounding (optimization)' },
         ],
         rememberHook:
-          'Queen diagonal formula: `|row1 - row2| == |col1 - col2|`! And remember `N=2` and `N=3` Queens are impossible.',
+          'Queen diagonal formula: `|row1 - row2| == |col1 - col2|`! And remember `N = 2` and `N = 3` Queens have `0` solutions.',
+        checkQuestion: 'Why can Sum of Subsets prune immediately when `cur + remaining < target`, and how does bitmasking reduce N-Queens `isSafe()` from `O(N)` to `O(1)`? Ready for Topic 2?',
       },
       {
         title: '2. Branch & Bound: Live/E/Dead Nodes, LCBB Knapsack & TSP',
+        subtopics: ['Live Node, E-Node & Dead Node', 'FIFO / LIFO / Least-Cost (LCBB) Search', 'Upper Bound c_hat vs Best Solution', '0/1 Knapsack Fractional Bound Pruning', 'TSP Matrix Row/Column Reduction Bound', 'Strict Optimization Pruning Edge Cases'],
         analogy:
-          'If your best holiday package found so far costs \$500, and entering Road B already guarantees a minimum toll of \$550 (even optimistically!), don\'t walk down Road B — kill (prune) that whole subtree right at the gate!',
+          'If your best vacation package found so far costs 500 dollars, and entering Road B already guarantees a minimum toll of 550 dollars even under the most optimistic estimate, kill (prune) Road B right at the gate without walking down it!',
         explanation:
-          'In State-Space Trees, a **Live Node** is generated but unexpanded; the **E-Node** is currently expanding; a **Dead Node** is finished or killed by a **Bounding Function**. **Least-Cost Branch & Bound (LCBB)** uses a Priority Queue to expand the most promising node first. For **0/1 Knapsack LCBB**, sort items by `v/w` ratio and compute each node\'s fractional upper bound `c_hat` (and integer lower bound `u`); any subtree whose optimistic bound cannot beat `maxProfit` gets pruned immediately. Similarly **TSP Branch & Bound** reduces cost matrix rows/cols to compute lower bounds at each city step.',
+          '**Branch & Bound (B&B)** solves **optimization** problems by maintaining a global best objective (`bestProfit` for max or `bestCost` for min) and pruning any subtree whose optimistic bound cannot beat it. In the state-space tree, a **Live Node** is generated and waiting in the frontier, the **E-Node** is currently expanding its children, and a **Dead Node** is either completely expanded or killed by the **Bounding Function**. Unlike pure DFS Backtracking, **Least-Cost Branch & Bound (LCBB)** uses a **Priority Queue** to expand the most promising Live Node first: for **0/1 Knapsack LCBB**, sort items descending by `v_i / w_i`, compute each node\'s fractional upper bound `bound(u) = u.profit + fractionalFill(W - u.weight)` (and integer lower bound `bestProfit`), and push child `v` ONLY if `v.weight <= W` and `v.bound > bestProfit`. For **Traveling Salesperson (TSP) B&B**, reduce every row and column of the cost matrix so each row/column has a `0`; the sum of subtracted constants gives a tight lower bound at each city transition `(i -> j)`, pruning whenever `bound >= bestTourCost`.',
         snippet: `// 0/1 Knapsack B&B Upper Bound (Fractional completion from current node u):
 // bound(u) = u.profit + fractional fill of remaining capacity W - u.weight
 // If (v.bound > maxProfit) Q.push(v);   // else KILL (prune) subtree!`,
+        examples: [
+          {
+            label: 'Normal Trace: LCBB 0/1 Knapsack With Priority Queue & Upper-Bound Pruning',
+            code: `#include <iostream>
+#include <queue>
+#include <vector>
+using namespace std;
+
+struct Node { int lvl, prof, wt; double bnd; };
+struct Cmp { bool operator()(const Node& a, const Node& b) const { return a.bnd < b.bnd; } };
+
+double bound(int lvl, int prof, int wt, int n, int W, const int w[], const int v[]) {
+    if (wt > W) return 0;
+    double b = prof; int rem = W - wt;
+    for (int i = lvl; i < n; i++) {
+        if (w[i] <= rem) { rem -= w[i]; b += v[i]; }
+        else { b += (double)v[i] * rem / w[i]; break; }
+    }
+    return b;
+}
+
+int main() {
+    int n = 3, W = 50, w[] = {10, 20, 30}, v[] = {60, 100, 120}; // sorted by v/w!
+    priority_queue<Node, vector<Node>, Cmp> pq;
+    pq.push({0, 0, 0, bound(0, 0, 0, n, W, w, v)});
+    int best = 0;
+    while (!pq.empty()) {
+        Node u = pq.top(); pq.pop();
+        if (u.bnd <= best || u.lvl == n) continue;
+        int i = u.lvl;
+        if (u.wt + w[i] <= W) {
+            best = max(best, u.prof + v[i]);
+            double bIn = bound(i + 1, u.prof + v[i], u.wt + w[i], n, W, w, v);
+            if (bIn > best) pq.push({i + 1, u.prof + v[i], u.wt + w[i], bIn});
+        }
+        double bOut = bound(i + 1, u.prof, u.wt, n, W, w, v);
+        if (bOut > best) pq.push({i + 1, u.prof, u.wt, bOut});
+    }
+    cout << "LCBB Optimal 0/1 Profit=" << best << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'LCBB Optimal 0/1 Profit=220',
+            whyItWorks: 'Sorting by `v/w` makes `bound()` a valid optimistic ceiling; skipping `10` (`bOut = 220`) explores `(20, 30)` to reach `best = 220` and prunes inferior branches.',
+          },
+          {
+            label: 'Edge / Trap Case: Strict vs Non-Strict Pruning & Overweight Child Guard',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int best = 100, childWeight = 12, W = 10;
+    double childUpperBound = 100.0; // ties current best!
+    bool pushChild = (childWeight <= W) && (childUpperBound > best);
+    cout << "Push tied/overweight node? " << pushChild << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Push tied/overweight node? 0',
+            whyItWorks: 'An infeasible overweight node (`childWeight > W`) or a node whose optimistic upper bound only ties (`<= best`) can never beat `best` and must be pruned immediately.',
+          },
+          {
+            label: 'Interview Scenario: TSP Matrix Row-Reduction Lower Bound Step',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    const int INF = 1e9;
+    int cost[3][3] = {{INF, 10, 15}, {12, INF, 8}, {7, 9, INF}};
+    int lowerBound = 0;
+    for (int r = 0; r < 3; r++) {
+        int mn = INF;
+        for (int c = 0; c < 3; c++) if (cost[r][c] < mn) mn = cost[r][c];
+        lowerBound += mn;
+        for (int c = 0; c < 3; c++) if (cost[r][c] != INF) cost[r][c] -= mn;
+    }
+    cout << "Root Row-Reduced Lower Bound=" << lowerBound << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Root Row-Reduced Lower Bound=25',
+            whyItWorks: 'Every valid TSP tour must leave each of the 3 cities once, so subtracting each row minimum (`10 + 8 + 7 = 25`) proves no tour can cost less than `25`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'E-node vs Live vs Dead', meaning: 'E-node = currently expanding; Live = waiting in queue; Dead = pruned or finished' },
           { symbol: 'Optimization Only', meaning: 'Branch & Bound strictly targets optimization problems using cost/utility bounds' },
         ],
         rememberHook:
           'Backtracking = DFS + Feasibility ("Can this still work?"). Branch & Bound = Priority Queue + Bounding ("Can this beat my best score?").',
+        checkQuestion: 'Why must items be sorted by `v / w` descending before computing the 0/1 Knapsack Branch & Bound upper bound, and when does a Live Node become Dead? Ready for Topic 3?',
       },
       {
         title: '3. Randomization (Las Vegas / Monte Carlo) & Rabin-Karp',
+        subtopics: ['Las Vegas vs Monte Carlo Algorithms', 'Randomized QuickSort O(n log n) Expected', 'Hiring Problem O(log n) Expected Hires', 'Rabin-Karp Rolling Hash Formula', 'C++ Negative Modulo Wrap (t < 0 -> t += q)', 'Spurious Hits vs Exact Verification'],
         analogy:
-          'Las Vegas bets until it ALWAYS wins (runtime varies, answer never lies); Monte Carlo walks out after `k` rounds (runtime fixed, answer mostly right). Rabin-Karp checks sliding windows by hashing numbers instead of letters!',
+          'Las Vegas bets until it ALWAYS wins (runtime varies, answer never lies); Monte Carlo walks away after `k` rounds (runtime fixed, tiny chance of error). Rabin-Karp scans text by sliding a numeric hash window instead of comparing letters one by one!',
         explanation:
-          '**Randomized QuickSort** picks a random pivot in `[p..r]`, achieving **O(n log n) expected time** on every input (a **Las Vegas** algorithm). Similarly the **Hiring Problem** (`O(n * c_i + m * c_h)`) drops average hires `m` from worst-case `n` down to `O(log n)` when candidates arrive in random permutation. **Rabin-Karp String Matching** computes pattern hash `p` and sliding text hash `t_{s+1} = (d * (t_s - T[s]*h) + T[s+m]) mod q` (`h = d^(m-1) mod q`). Whenever `p == t_s`, compare characters to distinguish an **Exact Match** from a **Spurious Hit** (hash collision mod `q`).',
+          '**Randomized Algorithms** break adversarial worst-case inputs into two families: **Las Vegas** algorithms ALWAYS produce the exact right answer while randomizing runtime — e.g., **Randomized QuickSort** picks a random pivot in `[l..r]` for `O(n log n)` expected time on ANY input, and the **Hiring Problem** (`O(n * c_i + m * c_h)`) drops average hires `m` from `n` down to `H_n = O(log n)` under random candidate order; **Monte Carlo** algorithms finish in deterministic `O(k)` time with a small bounded error probability (like `(1/2)^k` in randomized primality tests, shrinkable via independent trials). **Rabin-Karp String Matching** slides a length-`m` window across length-`n` text (`n >= m`) using polynomial rolling hash `h = d^(m - 1) mod q` and `t_{s + 1} = (d * (t_s - T[s] * h) + T[s + m]) mod q`. Whenever `p == t_s`, you MUST compare characters `T[s..s+m-1] == P` to discard **Spurious Hits** (hash collisions mod `q`). Average runtime is `O(n + m)`, while pathological all-colliding strings degrade to `O(n * m)`. Crucial C++ edge case: after subtracting `T[s] * h`, `t` can become negative, so ALWAYS run `if (t < 0) t += q;`!',
         snippet: `// Rabin-Karp Rolling Hash Slide (base d, prime q):
 t = (d * (t - (int)T[s] * h) + (int)T[s + m]) % q;
 if (t < 0) t += q;   // C++ % can return negative after subtraction! Always wrap!`,
+        examples: [
+          {
+            label: 'Normal Trace: Rabin-Karp Rolling Hash Matching & Spurious Hit Filter',
+            code: `#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string T = "31415926535", P = "26";
+    int n = T.size(), m = P.size(), d = 10, q = 11, h = 10 % q, p = 0, t = 0;
+    for (int i = 0; i < m; i++) { p = (d * p + (P[i]-'0')) % q; t = (d * t + (T[i]-'0')) % q; }
+    int spurious = 0, exact = -1;
+    for (int s = 0; s <= n - m; s++) {
+        if (p == t) {
+            if (T.compare(s, m, P) == 0) exact = s; else spurious++;
+        }
+        if (s < n - m) { t = (d * (t - (T[s]-'0') * h) + (T[s+m]-'0')) % q; if (t < 0) t += q; }
+    }
+    cout << "Exact index=" << exact << " Spurious hits=" << spurious << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Exact index=6 Spurious hits=3',
+            whyItWorks: 'Windows `15`, `59`, and `92` all hash to `4 mod 11` (`26 % 11 = 4`), so character verification rejects those `3` Spurious Hits and reports true match index `6`.',
+          },
+          {
+            label: 'Edge / Trap Case: C++ Negative Modulo Wrap in Rolling Hash',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int d = 256, q = 101, t = 10, outChar = 'z', h = 10, inChar = 'a';
+    int raw = (d * (t - outChar * h) + inChar) % q;
+    int fixed = raw; if (fixed < 0) fixed += q;
+    cout << "raw=" << raw << " wrapped=" << fixed << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'raw=-9 wrapped=92',
+            whyItWorks: 'Because C++ `%` keeps negative signs (`-9`), skipping `if (t < 0) t += q;` misses valid hash matches (`92 != -9`).',
+          },
+          {
+            label: 'Interview Scenario: Randomized QuickSort & Monte Carlo Error Scaling',
+            code: `#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main() {
+    // 10 independent Monte Carlo trials each with <= 1/2 error -> (1/2)^10 < 0.001
+    double err10 = pow(0.5, 10);
+    // Expected hires out of n = 1024 candidates in random order ~ ln(1024) + 0.577
+    double expHires = log(1024.0) + 0.577;
+    cout << "MC error(k=10)=" << err10 << " ExpHires(1024)=" << (int)expHires << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'MC error(k=10)=0.000976562 ExpHires(1024)=7',
+            whyItWorks: 'Independent Monte Carlo repetitions shrink error exponentially `(1/2)^k`, while random arrival order shrinks `1024` worst-case hires down to `~7` (`O(log n)`).',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Las Vegas vs Monte Carlo', meaning: 'LV: always exact, expected time. MC: bounded time O(k), error probability e.g. (1/2)^k' },
-          { symbol: 'Spurious Hit', meaning: 'Window hash matches pattern hash mod q, yet characters differ -> verify loop catches it' },
+          { symbol: 'Las Vegas vs Monte Carlo', meaning: 'LV: always exact, expected time. MC: bounded time `O(k)`, error probability e.g. `(1/2)^k`' },
+          { symbol: 'Spurious Hit', meaning: 'Window hash matches pattern hash `mod q`, yet characters differ -> verify loop catches it' },
         ],
         rememberHook:
           'Remember `if (t < 0) t += q;` in C++ Rabin-Karp — subtraction inside `% q` goes negative unless re-wrapped!',
+        checkQuestion: 'Why does Rabin-Karp need an `O(m)` string comparison whenever `p == t`, and how do Las Vegas and Monte Carlo algorithms trade correctness vs runtime? Ready for Topic 4?',
       },
       {
         title: '4. Complexity Classes (P, NP, NP-Hard, NP-Complete) & Vertex Cover',
+        subtopics: ['Class P (Poly-Time Solvable)', 'Class NP (Poly-Time Verifiable)', 'Polynomial-Time Reduction (A <=_p B)', 'NP-Hard vs NP-Complete (SAT, VC, HamCycle)', '2-Approximation Vertex Cover Algorithm', 'Why Adding Both Endpoints Gives <= 2 * OPT'],
         analogy:
-          'Solving a jigsaw puzzle might take forever (`NP`), yet checking whether a completed puzzle actually forms the picture takes 2 seconds (`polynomial verifier`). **NP-Complete** is the master skeleton key: crack ONE in polynomial time and EVERY problem in `NP` cracks (`P = NP`)!',
+          'Solving a giant jigsaw puzzle might take forever (`NP`), yet checking whether a finished puzzle matches the box picture takes 2 seconds (polynomial verifier). **NP-Complete** is the master skeleton key: solve ONE fast and every `NP` problem unlocks (`P = NP`)!',
         explanation:
-          '**Class P** = decision problems solvable in deterministic polynomial time `O(n^k)` (Sorting, Searching, MST, Dijkstra). **Class NP** = decision problems whose proposed solution ("certificate") can be **verified** in polynomial time (every P problem sits inside `NP`: `P <= NP`). **NP-Hard** = problems at least as hard as every problem in `NP`. **NP-Complete (NPC)** = problems in BOTH `NP` and `NP-Hard`: **Boolean Satisfiability (SAT)**, **0/1 Knapsack (Decision)**, **Hamiltonian Cycle**, and **Vertex Cover**. Because no poly-time exact algorithm is known for NPC, **Approximation Algorithms** guarantee near-optimal poly-time bounds — e.g. `Approx-Vertex-Cover` picks any uncovered edge `(u, v)`, adds **BOTH `u` and `v`** to cover `C`, and removes incident edges, guaranteeing `|C| <= 2 * |C*|`!',
+          '**Class P** holds decision problems solvable in deterministic polynomial time `O(n^k)` (Binary Search, Merge Sort, MST, Dijkstra). **Class NP** holds decision problems whose proposed solution ("certificate") can be **verified** in polynomial time — every `P` problem sits in `NP` (`P <= NP`) because you can ignore the certificate and re-solve it fast. A problem `B` is **NP-Hard** if every problem `A` in `NP` reduces to `B` in polynomial time (`A <=_p B`, meaning `B` is at least as hard as all of `NP`, even if `B` is not in `NP` itself!). **NP-Complete (NPC)** = `NP intersect NP-Hard`: the hardest decision problems inside `NP`, including **SAT (Boolean Satisfiability)**, **Vertex Cover**, **Hamiltonian Cycle**, and **0/1 Knapsack (Decision)**. Because no poly-time exact solver is known for NPC, **Approximation Algorithms** guarantee bounded quality in polynomial time: **`Approx-Vertex-Cover`** picks any uncovered edge `(u, v)`, adds **BOTH** `u` and `v` to cover `C`, and discards all edges touching `u` or `v` (`O(V + E)`). Why does `|C| <= 2 * |C*|` hold on EVERY graph? The picked edges share no endpoints (a matching `M`), so any optimal cover `C*` must include at least `1` vertex per edge (`|C*| >= |M|`), while `C` adds `2` vertices per edge (`|C| = 2 * |M| <= 2 * |C*|`)!',
         snippet: `// 2-Approximation Vertex Cover:
 // Pick uncovered edge (u, v) -> add BOTH u and v to C -> remove edges touching u or v.
 // Why 2x bound? Any optimal cover MUST pick at least 1 of {u, v} for every matched edge!`,
+        examples: [
+          {
+            label: 'Normal Trace: 2-Approximation Vertex Cover in O(V + E)',
+            code: `#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    int V = 4;
+    vector<pair<int,int> > edges = {{0,1}, {1,2}, {2,3}, {1,3}};
+    vector<bool> inCover(V, false);
+    for (auto [u, v] : edges) {
+        if (!inCover[u] && !inCover[v]) { inCover[u] = true; inCover[v] = true; }
+    }
+    cout << "Cover vertices:";
+    for (int i = 0; i < V; i++) if (inCover[i]) cout << " " << i;
+    return 0;
+}`,
+            expectedOutput: 'Cover vertices: 0 1 2 3',
+            whyItWorks: 'Edge `(0,1)` adds `{0,1}` covering `(1,2)` and `(1,3)`, then `(2,3)` adds `{2,3}`: size `4 <= 2 * OPT` (`OPT = 2`, vertices `{1, 3}` or `{1, 2}` plus `3`).',
+          },
+          {
+            label: 'Edge / Trap Case: Why Greedy Highest-Degree Fails 2-Approx vs Edge-Pair',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // Polynomial verifier for Hamiltonian Cycle certificate in O(V) time:
+    int V = 4, path[] = {0, 1, 2, 3};
+    int adj[4][4] = {{0,1,0,1}, {1,0,1,0}, {0,1,0,1}, {1,0,1,0}};
+    bool valid = true, seen[4] = {false};
+    for (int i = 0; i < V; i++) {
+        if (seen[path[i]] || !adj[path[i]][path[(i + 1) % V]]) valid = false;
+        seen[path[i]] = true;
+    }
+    cout << "Certificate verified in O(V): " << valid << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Certificate verified in O(V): 1',
+            whyItWorks: 'Even though **finding** a Hamiltonian Cycle is NP-Complete, **verifying** a candidate cycle takes `O(V)` linear time, placing Hamiltonian Cycle inside `NP`.',
+          },
+          {
+            label: 'Interview Scenario: 3-SAT Certificate Verification & Reduction Direction',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // Clause 1: (x1 OR !x2 OR x3), Clause 2: (!x1 OR x2 OR x3)
+    bool x1 = true, x2 = false, x3 = false;
+    bool c1 = x1 || !x2 || x3;
+    bool c2 = !x1 || x2 || x3;
+    cout << "3-SAT satisfied? " << (c1 && c2) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '3-SAT satisfied? 0',
+            whyItWorks: 'Evaluating any assignment takes `O(clauses)` (showing `3-SAT` is in `NP`), while proving `B` is NP-Hard reduces a KNOWN NPC problem `A` into `B` (`A <=_p B`), never backwards!',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'NPC = NP ∩ NP-Hard', meaning: 'Hardest problems in NP; solving one in poly-time proves P = NP' },
-          { symbol: 'SAT / VC / HamCycle', meaning: 'Core exam NP-Complete problems from Unit 5' },
+          { symbol: 'NPC = NP ∩ NP-Hard', meaning: 'Hardest problems in `NP`; solving one in poly-time proves `P = NP`' },
+          { symbol: 'SAT / VC / HamCycle', meaning: 'Classic NP-Complete decision problems reducible to one another in polynomial time' },
+          { symbol: '|C| <= 2 * |C*|', meaning: 'Guaranteed approximation ratio of `Approx-Vertex-Cover` via disjoint edge matching' },
         ],
         rememberHook:
-          'P = Solve Fast; NP = Verify Fast; NPC = Hardest in NP (SAT, Vertex Cover, Ham-Cycle). Vertex Cover approx adds BOTH endpoints for a 2x guarantee!',
+          'P = Solve Fast; NP = Verify Fast; NPC = Hardest in NP (SAT, Vertex Cover, Ham-Cycle). Vertex Cover approx adds BOTH endpoints for a `2x` guarantee!',
+        checkQuestion: 'Which direction does a polynomial reduction go to prove problem `B` is NP-Hard (`A <=_p B` or `B <=_p A`), and why does adding both endpoints of uncovered edges guarantee `|C| <= 2 * |C*|`? Ready for the memory hooks and challenge?',
       },
     ],
     memoryHooks: [

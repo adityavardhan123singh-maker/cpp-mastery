@@ -19,11 +19,12 @@ export const OODP_TRACK3_LESSONS: LessonData[] = [
     ],
     conceptSteps: [
       {
-        title: 'Procedural vs OOP, Access Specifiers & Manipulators',
+        title: 'Procedural vs OOP, Access Specifiers & Stream Manipulators',
+        subtopics: ['Procedural vs Object-Oriented Design', 'Abstraction vs Encapsulation', 'private / protected / public (class vs struct)', 'Hidden this-> Pointer & const Methods', 'void* Raw Pointers & <iomanip> Manipulators'],
         analogy:
           'In Procedural C, global variables sit on an open kitchen table where any function can spill coffee on them. In C++ OOP, every `class` is a sealed lunchbox (`private` by default) with labeled openings (`public` getters/setters). Even `cout` is an object of `ostream`, and `setw`/`setprecision` are its dial buttons.',
         explanation:
-          'Standard runnable C++ uses `<iostream>`, `<iomanip>`, `using namespace std;`, and `int main()` (even though older Turbo C++ slides showed `<iostream.h>` and `void main()`). Every object carries a hidden `this` pointer (`this->x`), `const` methods guarantee they will not modify members, and `void*` is a typeless raw address that must be cast before dereferencing.',
+          'Procedural programming splits a program into loose functions operating on shared global data, so any bug can accidentally corrupt state anywhere. Object-Oriented Programming (**OOP**) bundles data and the methods that guard it into cohesive objects using **Abstraction** (exposing only *what* an object does) and **Encapsulation** (locking *how* data is stored inside). Inside a `class`, members default to `private` (accessible only to the class itself and `friend`s), whereas inside a `struct`, members default to `public` (open to everyone); `protected` sits in between, letting derived classes inspect inherited fields while still hiding them from outside callers. Standard runnable C++ uses `<iostream>`, `<iomanip>`, `using namespace std;`, and `int main()` instead of legacy Turbo C++ `<iostream.h>` and `void main()`. Every non-static member function secretly receives a hidden `this` pointer (`this->balance`) holding the caller object\'s memory address, marking a method `const` promises the compiler it will never mutate object fields (so `const` objects can call it safely), and a typeless `void*` pointer stores a raw memory address that must be explicitly cast (`static_cast<int*>(p)`) before dereferencing.',
         snippet: `#include <iostream>
 #include <iomanip>
 using namespace std;
@@ -44,21 +45,83 @@ int main() {
          << acc.getBalance() << endl; // prints 00200.00
     return 0;
 }`,
+        examples: [
+          {
+            label: 'Normal: Encapsulated Deposit & Formatted Output',
+            code: `#include <iostream>
+#include <iomanip>
+using namespace std;
+
+class Wallet {
+    double cash; // private by default in class
+public:
+    Wallet(double c) : cash(c) {}
+    void add(double amt) { if (amt > 0) cash += amt; }
+    double read() const { return cash; }
+};
+
+int main() {
+    Wallet w(50.25);
+    w.add(19.75);
+    cout << fixed << setprecision(2) << w.read() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '70.00',
+            whyItWorks: '`cash` is locked as `private`, so callers must go through `add()` (which rejects negative amounts) and read via `const` method `read()`, formatted to 2 decimal places by `fixed << setprecision(2)`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: setw(n) Applies Only to the VERY NEXT Value',
+            code: `#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    cout << setw(5) << setfill('*') << 7 << " " << 9 << "\\n";
+    return 0;
+}`,
+            expectedOutput: '****7 9',
+            whyItWorks: '`setfill(\'*\')` stays sticky across prints, but `setw(5)` resets immediately after formatting `7` — so `9` prints with width 1 instead of `****9`!',
+          },
+          {
+            label: 'Practical Scenario: Resolving Name Shadowing with this-> and Casting void*',
+            code: `#include <iostream>
+using namespace std;
+
+class Sensor {
+    int id;
+public:
+    void setId(int id) { this->id = id; } // parameter shadows member 'id'
+    int getId() const { return id; }
+};
+
+int main() {
+    Sensor s;
+    s.setId(42);
+    void* raw = &s;
+    cout << static_cast<Sensor*>(raw)->getId() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '42',
+            whyItWorks: 'Without `this->id = id`, writing `id = id` would only overwrite the local parameter; `this->id` writes into the object field in RAM, and `static_cast<Sensor*>(raw)->getId()` safely recovers the typed pointer from `void*`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'private: / public: / protected:', meaning: 'Controls who can touch members: class-only vs everyone vs class + subclasses.' },
           { symbol: 'this->', meaning: 'Hidden pointer inside non-static methods holding the address of the calling object.' },
-          { symbol: 'const (after method)', meaning: 'Promises this method will not mutate the object, allowing calls on const objects.' },
-          { symbol: 'setw / setprecision / setfill', meaning: 'Stream manipulators from <iomanip> that format field width, decimals, and padding.' }
+          { symbol: 'const (after method)', meaning: 'Promises this method will not mutate the object, allowing calls on `const` objects.' },
+          { symbol: 'setw / setprecision / setfill', meaning: 'Stream manipulators from `<iomanip>` that format field width, decimals, and padding.' }
         ],
         rememberHook:
-          'struct defaults to PUBLIC (open shelf); class defaults to PRIVATE (locked safe). Manipulator setw(n) applies to the VERY NEXT printed value only!'
+          '`struct` defaults to PUBLIC (open shelf); `class` defaults to PRIVATE (locked safe). Manipulator `setw(n)` applies to the VERY NEXT printed value only!',
+        checkQuestion: 'Why does `setw(5)` affect only the first printed value while `setfill` persists, and why can a `const` object call `getBalance() const` but not `deposit()`?'
       },
       {
         title: 'Constructors, Copy Constructor (Deep Copy) & Destructor',
+        subtopics: ['Default & Parameterized Constructors', 'Copy Constructor (const Class&)', 'Shallow Copy vs Deep Copy Heap Bug', 'Rule of Three (~Destructor + Copy Ctor + operator=)', 'Reverse Destruction Order on Stack'],
         analogy:
           'Suppose Student A owns a locker (`new int`). The compiler\'s default copy constructor makes a SHALLOW copy—it just photocopies Student A\'s locker KEY for Student B. When Student A graduates (`~Student()` deletes the locker), Student B\'s key unlocks an empty/freed spot (dangling pointer + double delete crash!). A DEEP copy constructor rents Student B a brand-new locker and copies the number inside.',
         explanation:
-          'Three classic constructors exist: Default (`Box()`), Parameterized (`Box(int v)`), and Copy (`Box(const Box& other)`). Passing a copy constructor parameter by value (`Box(Box other)`) is illegal because passing by value tries to call the copy constructor recursively forever—you MUST pass by `const` reference (`const Box&`).',
+          'Constructors initialize an object the instant its memory is created: a **Default Constructor** (`Box()`) takes zero required arguments, a **Parameterized Constructor** (`Box(int v)`) initializes from caller values, and a **Copy Constructor** (`Box(const Box& other)`) builds a new object as a clone of an existing one. Passing the parameter by value (`Box(Box other)`) is illegal because copying `other` to pass it in would try to call the copy constructor recursively forever—you MUST pass by `const` reference (`const Box&`). Whenever a class owns raw heap memory with `new`, the compiler-generated default copy only copies the pointer address (**Shallow Copy**), leaving two objects pointing to the same heap block so mutating one corrupts the other and `~Class()` double-frees it! Following the **Rule of Three** (writing a custom Destructor `~Class()`, Deep Copy Constructor, and Copy Assignment `operator=`) gives each object its own independent `new` allocation, and local stack objects run their destructors automatically in exact reverse creation order (`LIFO`).',
         snippet: `class IntBox {
     int* ptr;
 public:
@@ -70,20 +133,90 @@ public:
     int get() const { return *ptr; }
     void set(int v) { *ptr = v; }
 };`,
+        examples: [
+          {
+            label: 'Normal: Deep Copy Keeps Original and Clone Independent',
+            code: `#include <iostream>
+using namespace std;
+
+class Box {
+    int* p;
+public:
+    Box(int v) : p(new int(v)) {}
+    Box(const Box& o) : p(new int(*o.p)) {}
+    ~Box() { delete p; }
+    void set(int v) { *p = v; }
+    int get() const { return *p; }
+};
+
+int main() {
+    Box a(10);
+    Box b = a;     // Invokes Deep Copy Constructor
+    b.set(99);
+    cout << a.get() << " " << b.get() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '10 99',
+            whyItWorks: '`b` allocated its own separate heap `int` via `new int(*o.p)`, so changing `*b.p` to `99` leaves `a` untouched at `10`, and both destructors `delete` separate addresses safely.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Shallow Copy Aliasing Bug (Same Heap Address)',
+            code: `#include <iostream>
+using namespace std;
+
+class Shallow {
+public:
+    int* p;
+    Shallow(int v) : p(new int(v)) {}
+    // No custom copy ctor -> default copies raw pointer address!
+};
+
+int main() {
+    Shallow a(10);
+    Shallow b = a;
+    *b.p = 77;
+    cout << *a.p << " sameAddr=" << (a.p == b.p) << "\\n";
+    delete a.p; // Deleting b.p too would double-free crash!
+    return 0;
+}`,
+            expectedOutput: '77 sameAddr=1',
+            whyItWorks: 'Without a custom copy constructor, `b.p` receives the exact same memory address as `a.p` (`a.p == b.p` is `1`), so writing `*b.p = 77` silently overwrites `*a.p` and a destructor deleting both would cause undefined double-free behavior.',
+          },
+          {
+            label: 'Practical Scenario: Stack Constructor & Reverse Destructor Order',
+            code: `#include <iostream>
+using namespace std;
+
+struct Guard {
+    int id;
+    Guard(int i) : id(i) { cout << "Ctor " << id << "\\n"; }
+    ~Guard() { cout << "Dtor " << id << "\\n"; }
+};
+
+int main() {
+    Guard g1(1), g2(2);
+    return 0;
+}`,
+            expectedOutput: 'Ctor 1\nCtor 2\nDtor 2\nDtor 1',
+            whyItWorks: 'Stack frames unwind in Last-In-First-Out order: `g1` is constructed before `g2`, so at `}` `g2` must be destroyed before `g1` in case `g2` depended on `g1`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'ClassName(const ClassName& other)', meaning: 'Copy constructor signature; MUST take const reference to avoid infinite recursion.' },
-          { symbol: 'new / delete', meaning: 'Allocates and frees heap memory (unlike C malloc/free, new calls constructors and delete calls destructors).' },
+          { symbol: 'ClassName(const ClassName& other)', meaning: 'Copy constructor signature; MUST take `const` reference to avoid infinite recursion.' },
+          { symbol: 'new / delete', meaning: 'Allocates and frees heap memory (unlike C `malloc`/`free`, `new` calls constructors and `delete` calls destructors).' },
           { symbol: '~ClassName()', meaning: 'Destructor; runs automatically in reverse creation order when an object leaves scope.' }
         ],
         rememberHook:
-          'Shallow Copy = two pointers sharing ONE heap house. Deep Copy = buying a SECOND house and copying the furniture inside.'
+          'Shallow Copy = two pointers sharing ONE heap house. Deep Copy = buying a SECOND house and copying the furniture inside.',
+        checkQuestion: 'Why does `Box(Box other)` cause a compile error, and what happens if a class with `new` omits a deep copy constructor?'
       },
       {
         title: 'static Members, friend Functions & inline Functions',
+        subtopics: ['static Data Members & Out-of-Class Definition', 'static Member Functions (No this Pointer)', 'friend Function & friend Class Rules', 'Asymmetric & Non-Inherited Friendship', 'inline Expansion & Compiler Refusal Cases'],
         analogy:
           '`static` data is like a whiteboard on the office wall—there is only ONE board shared by all 50 employees (`objects`), and you can read it using `Office::count` even before hiring anyone. `friend` is a VIP badge handed to an outside function or class by the class itself so it can inspect `private` files. `inline` is macro-like speed without macro bugs: pasting a 1-line function directly at the call site.',
         explanation:
-          'Remember exam rules for `friend`: friendship is NOT mutual (if A says `friend class B`, B can read A, not vice versa) and NOT inherited by subclasses. Remember rules for `inline`: functions defined inside a class body are implicitly `inline`, and the compiler refuses to inline functions with loops (`for`/`while`), `static` variables, recursion, `switch`, or `goto`.',
+          'A `static` data member belongs to the class itself rather than any individual object, so only ONE copy exists in static memory for the entire program; declaring `static int totalBoxes;` inside the class only announces it, and you MUST define it once outside with `int Box::totalBoxes = 0;` so the linker allocates storage. Because `static` member functions can be called via `Box::count()` without any object, they receive no `this` pointer and can touch only `static` members. A `friend` declaration lives inside the granting class and lets an external function or class read `private` and `protected` members without exposing them to the whole codebase—crucially, friendship is neither mutual (`friend class B` in `A` does not let `A` read `B`) nor inherited by subclasses. Marking a short function `inline` (or defining it directly inside the class body) asks the compiler to paste its instructions at each call site to eliminate call overhead while keeping type safety, though compilers ignore the hint when a function contains loops (`for`/`while`), recursion, `static` local variables, `switch`, or `goto`.',
         snippet: `class Box {
     int width;
     static int totalBoxes;          // Declaration inside class (1 shared copy)
@@ -98,21 +231,91 @@ int Box::totalBoxes = 0;            // Mandatory single definition outside class
 void auditBox(const Box& b) {
     cout << "Private width = " << b.width << "\\n";
 }`,
+        examples: [
+          {
+            label: 'Normal: Shared static Counter Across Multiple Objects',
+            code: `#include <iostream>
+using namespace std;
+
+class Ticket {
+    static int issued;
+public:
+    Ticket() { issued++; }
+    static int total() { return issued; }
+};
+int Ticket::issued = 0;
+
+int main() {
+    cout << Ticket::total() << " ";
+    Ticket t1, t2, t3;
+    cout << Ticket::total() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '0 3',
+            whyItWorks: '`Ticket::total()` works even when zero objects exist (`0`), and all three instances increment the single shared `Ticket::issued` counter in static memory to `3`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: friend Bridge Reading Private Fields of Two Classes',
+            code: `#include <iostream>
+using namespace std;
+
+class VaultB; // Forward declaration needed!
+class VaultA {
+    int gold = 40;
+    friend int combine(const VaultA&, const VaultB&);
+};
+class VaultB {
+    int gold = 60;
+    friend int combine(const VaultA&, const VaultB&);
+};
+int combine(const VaultA& a, const VaultB& b) { return a.gold + b.gold; }
+
+int main() {
+    VaultA a; VaultB b;
+    cout << combine(a, b) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '100',
+            whyItWorks: 'Because `combine` is a free function declared `friend` by both `VaultA` and `VaultB` (with a forward declaration of `VaultB`), it reads `private` `gold` from both classes cleanly.',
+          },
+          {
+            label: 'Practical Scenario: inline Helper vs Implicit Class-Body inline',
+            code: `#include <iostream>
+using namespace std;
+
+class FastMath {
+public:
+    int square(int x) const { return x * x; } // Implicitly inline
+};
+
+inline int cube(int x) { return x * x * x; }
+
+int main() {
+    FastMath fm;
+    cout << fm.square(4) << " " << cube(3) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '16 27',
+            whyItWorks: 'Short one-line bodies without loops or recursion can be expanded directly at the call site by the compiler, avoiding stack-frame call overhead while checking types (unlike `#define`).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'static int totalBoxes;', meaning: 'Shared class variable stored once in static memory, independent of object count.' },
-          { symbol: 'Box::totalBoxes = 0;', meaning: 'Scope resolution :: allocates the one-and-only definition outside the class.' },
-          { symbol: 'friend void fn(...);', meaning: 'Grants an external function access to private/protected members; not symmetric or inherited.' },
+          { symbol: 'Box::totalBoxes = 0;', meaning: 'Scope resolution `::` allocates the one-and-only definition outside the class.' },
+          { symbol: 'friend void fn(...);', meaning: 'Grants an external function access to `private`/`protected` members; not symmetric or inherited.' },
           { symbol: 'inline', meaning: 'Suggests replacing call overhead with body expansion; ignored if recursive or containing loops.' }
         ],
         rememberHook:
-          'STATIC has NO "this" pointer. FRIEND is declared INSIDE the grantor, never inherited, never two-way unless both declare it.'
+          'STATIC has NO `this` pointer. FRIEND is declared INSIDE the grantor, never inherited, never two-way unless both declare it.',
+        checkQuestion: 'Why can a `static` method NOT read an instance field like `width`, and why must `Box::totalBoxes = 0;` appear outside the class?'
       },
       {
-        title: 'UML Use Case & Class Diagrams (Include/Extend & Aggregation/Composition)',
+        title: 'UML Use Case & Class Diagrams (`<<include>>`/`<<extend>>` & Aggregation/Composition)',
+        subtopics: ['Use Case Actors & <<include>> vs <<extend>> Arrows', 'Class Box Visibility (+, -, #, ~, /attr, static)', 'Association & Multiplicity (1, 0..1, 1..*, 0..*)', 'Hollow Diamond Aggregation vs Filled Diamond Composition', 'Translating UML Ownership into C++ Members'],
         analogy:
           'Before pouring concrete, architects draw blueprints. A UML Use Case Diagram draws stick-figure Actors talking to oval features: `<<include>>` means "Login ALWAYS happens during Checkout", while `<<extend>>` means "Apply Coupon SOMETIMES happens if the user asks". A UML Class Diagram draws boxes (`Name / Attributes / Methods`) connected by diamonds: Hollow Diamond `◇` (Aggregation) is a Team and Players (if Team disbands, Players live on); Filled Diamond `◆` (Composition) is a House and Rooms (demolish House, Rooms vanish too).',
         explanation:
-          'Know these exact UML symbols for exams: visibility prefixes `+` (`public`), `-` (`private`), `#` (`protected`), `~` (`package`), `/attr` (derived attribute), underlined member (`static`). Arrow direction trap in Use Case: `Base --<<include>>--> Sub`, whereas `Extension --<<extend>>--> Base` (notice `<<extend>>` points BACK to the base use case!). Multiplicity notation: `1` (exact), `0..1` (optional), `1..*` (one or more), `0..*` (zero or more).',
+          'UML **Use Case Diagrams** model system features from a user\'s viewpoint: stick-figure Actors interact with oval Use Cases, where a dashed `<<include>>` arrow points FROM the Base use case TO the mandatory helper (`Checkout --<<include>>--> Auth`), whereas a dashed `<<extend>>` arrow points FROM the optional add-on BACK TO the Base use case (`Coupon --<<extend>>--> Checkout`) because the Base stays unaware of extensions. UML **Class Diagrams** show three-part boxes (Class Name, Attributes, Operations) annotated with `+` (`public`), `-` (`private`), `#` (`protected`), `~` (`package`), `/attr` (derived value), and underlined text (`static`). Multiplicity labels (`1`, `0..1`, `1..*`, `0..*`) specify how many linked instances exist at each end. Finally, lifetime ownership maps directly to C++ design: **Aggregation** (hollow diamond `◇` on the whole) holds borrowed pointers/references (`Player*`) so parts outlive the container, whereas **Composition** (filled diamond `◆` on the whole) owns parts directly by value (`Room bedroom;`) so destroying the whole automatically destroys every part.',
         snippet: `// C++ mirror of Composition vs Aggregation
 class Room { public: int sqFt; };
 class Player { public: int jersey; };
@@ -126,14 +329,86 @@ class Team {                    // AGGREGATION (Hollow Diamond): Player outlives
 public:
     Team(Player* p) : captain(p) {}
 };`,
+        examples: [
+          {
+            label: 'Normal: Composition (◆) Destroys Part Automatically with Whole',
+            code: `#include <iostream>
+using namespace std;
+
+struct Engine {
+    ~Engine() { cout << "Engine destroyed\\n"; }
+};
+struct Car {
+    Engine eng; // Composition: owned directly by value
+    ~Car() { cout << "Car destroyed\\n"; }
+};
+
+int main() {
+    Car c;
+    return 0;
+}`,
+            expectedOutput: 'Car destroyed\nEngine destroyed',
+            whyItWorks: 'Because `Engine` is a value member inside `Car`, `~Car()` runs first and then C++ automatically destroys `eng`, enforcing Composition\'s shared-death lifecycle.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Aggregation (◇) Lets Part Outlive the Container',
+            code: `#include <iostream>
+using namespace std;
+
+struct Player {
+    int num;
+    Player(int n) : num(n) {}
+    ~Player() { cout << "Player " << num << " destroyed\\n"; }
+};
+struct Team {
+    Player* cap; // Aggregation: borrowed pointer, Team does NOT delete it
+    Team(Player* p) : cap(p) {}
+    ~Team() { cout << "Team disbanded\\n"; }
+};
+
+int main() {
+    Player star(10);
+    { Team t(&star); } // Team ends here, Player survives!
+    cout << "Star still active: " << star.num << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Team disbanded\nStar still active: 10\nPlayer 10 destroyed',
+            whyItWorks: '`Team` holds a non-owning pointer `Player* cap` (hollow diamond Aggregation), so when `t` leaves the inner scope, `star` remains alive and usable.',
+          },
+          {
+            label: 'Practical Scenario: Mapping UML +, -, # and /derived to C++ Class',
+            code: `#include <iostream>
+using namespace std;
+
+class Order {
+private:              // UML '-'
+    double price = 100.0;
+protected:            // UML '#'
+    double taxRate = 0.18;
+public:               // UML '+'
+    static int count; // UML underlined static
+    double getTotal() const { return price * (1.0 + taxRate); } // UML '/total'
+};
+int Order::count = 1;
+
+int main() {
+    Order o;
+    cout << o.getTotal() << " orders=" << Order::count << "\\n";
+    return 0;
+}`,
+            expectedOutput: '118 orders=1',
+            whyItWorks: 'Every UML Class Diagram symbol maps cleanly to C++: `-` is `private`, `#` is `protected`, `+` is `public`, underlined attributes are `static`, and `/derived` fields compute on demand.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: '+ / - / #', meaning: 'UML Class Diagram visibility: + public, - private, # protected.' },
-          { symbol: '<<include>> vs <<extend>>', meaning: 'Include = mandatory helper (arrow Base->Sub); Extend = optional add-on (arrow Ext->Base).' },
-          { symbol: 'Hollow ◇ vs Filled ◆', meaning: 'Aggregation (◇ = weak has-a, independent life) vs Composition (◆ = strong owns-a, shared death).' },
+          { symbol: '+ / - / #', meaning: 'UML Class Diagram visibility: `+` public, `-` private, `#` protected.' },
+          { symbol: '`<<include>>` vs `<<extend>>`', meaning: 'Include = mandatory helper (arrow Base `->` Sub); Extend = optional add-on (arrow Ext `->` Base).' },
+          { symbol: 'Hollow ◇ vs Filled ◆', meaning: 'Aggregation (`◇` = weak has-a, independent life) vs Composition (`◆` = strong owns-a, shared death).' },
           { symbol: '1, 0..1, 1..*, 0..*', meaning: 'Multiplicity rules telling how many instances link at each end of an association.' }
         ],
         rememberHook:
-          'Composition = Filled Heart/Diamond ◆ ("C" = Crushed together when deleted). Aggregation = Hollow ◇ ("A" = Apart/Alive independently).'
+          'Composition = Filled Heart/Diamond `◆` ("C" = Crushed together when deleted). Aggregation = Hollow `◇` ("A" = Apart/Alive independently).',
+        checkQuestion: 'Which way does the dashed arrow point in `<<extend>>` vs `<<include>>`, and how do you code Aggregation vs Composition in C++?'
       }
     ],
     memoryHooks: [
@@ -430,10 +705,11 @@ int Ticket::issued = 0;`,
     conceptSteps: [
       {
         title: 'Function & Constructor Overloading (Plus Default Argument Trap)',
+        subtopics: ['Function Signature = Name + Param Types', 'Why Return Type Cannot Disambiguate', '3-Step Overload Resolution (Exact, Promotion, Conversion)', 'Constructor Overloading', 'Default Argument Ambiguity Trap'],
         analogy:
           'Think of a restaurant host hearing `"Table for 2"` vs `"Table for 2, VIP"`: same verb (`book`), different arguments (`int` vs `int, string`). The host knows immediately which form you mean. Return type is like the color of the receipt printed afterward—the host cannot tell which function to run just from what receipt you want back!',
         explanation:
-          'When resolving an overloaded call, the compiler picks: (1) Exact match, (2) Promotion (`char`/`short`->`int`, `float`->`double`), (3) Standard conversion (`int`->`double`). Two common exam traps: differing ONLY by return type fails immediately, and mixing `A()` with `A(int x = 0)` causes ambiguity when creating `A obj;`.',
+          '**Function Overloading** lets multiple functions share the same name as long as their parameter lists differ in parameter count, parameter types, or parameter order. Notice that return type is NOT part of a function\'s overload signature because callers are allowed to ignore return values (`calc(5);`), so differing ONLY by return type fails to compile. When you call an overloaded function, the C++ compiler climbs a strict three-tier resolution ladder: first an **Exact Match** (including trivial `T` to `const T&`), next **Integral/Floating Promotion** (`char`/`short`/`bool` to `int`, `float` to `double`), and finally **Standard Conversion** (`int` to `double`). Watch out for the classic **Default Argument Ambiguity Trap**: pairing `void f(int x)` with `void f(int x, int y = 0)`—or pairing `SafeCtor()` with `SafeCtor(int v = 0)`—compiles cleanly until you write `f(5)` or `SafeCtor a;`, at which point BOTH overloads match equally and trigger an ambiguity error!',
         snippet: `class Area {
 public:
     double calc(int side) { return side * side; }             // Square
@@ -448,20 +724,81 @@ public:
     SafeCtor() : x(0) {}            // Don't ALSO give the 1-arg ctor a default!
     SafeCtor(int v) : x(v) {}       // If written SafeCtor(int v = 0), SafeCtor a; is AMBIGUOUS!
 };`,
+        examples: [
+          {
+            label: 'Normal: Overloading calc() by Parameter Count and Type',
+            code: `#include <iostream>
+using namespace std;
+
+class Area {
+public:
+    int calc(int s) { return s * s; }
+    int calc(int l, int w) { return l * w; }
+    double calc(double r) { return 3.14 * r * r; }
+};
+
+int main() {
+    Area a;
+    cout << a.calc(5) << " " << a.calc(4, 6) << " " << a.calc(2.0) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '25 24 12.56',
+            whyItWorks: 'The compiler selects `calc(int)` for `5`, `calc(int, int)` for `(4, 6)`, and `calc(double)` for `2.0` at compile time (**Static Polymorphism**).',
+          },
+          {
+            label: 'Edge/Gotcha Trap: char Promotes to int Before double Conversion',
+            code: `#include <iostream>
+using namespace std;
+
+void inspect(int x) { cout << "int:" << x << "\\n"; }
+void inspect(double x) { cout << "double:" << x << "\\n"; }
+
+int main() {
+    inspect('A');   // Integral promotion ('A' -> int 65) beats double conversion!
+    inspect(3.5f);  // Floating promotion (float -> double) beats int conversion!
+    return 0;
+}`,
+            expectedOutput: 'int:65\ndouble:3.5',
+            whyItWorks: 'Under C++ overload resolution, Promotion (`char` `->` `int`, `float` `->` `double`) ranks strictly higher than Standard Conversion (`char` `->` `double`, `float` `->` `int`).',
+          },
+          {
+            label: 'Practical Scenario: Avoiding Default-Arg Constructor Ambiguity',
+            code: `#include <iostream>
+using namespace std;
+
+class Timer {
+    int sec;
+public:
+    explicit Timer(int s = 0) : sec(s) {} // Single defaulted ctor handles 0 or 1 arg!
+    int get() const { return sec; }
+};
+
+int main() {
+    Timer t0;
+    Timer t1(45);
+    cout << t0.get() << " " << t1.get() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '0 45',
+            whyItWorks: 'Instead of writing BOTH `Timer()` and `Timer(int s = 0)` (which causes ambiguity on `Timer t0;`), one constructor with default `s = 0` cleanly supports both calls.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'calc(int) vs calc(double)', meaning: 'Valid overload: same name, distinct parameter types.' },
-          { symbol: 'Exact > Promotion > Conversion', meaning: 'C++ overload resolution ladder (e.g. char promotes to int before converting to double).' },
-          { symbol: 'A() + A(int = 0)', meaning: 'Ambiguous constructor pair: calling A obj; matches both 0-arg and defaulted 1-arg!' }
+          { symbol: 'Exact > Promotion > Conversion', meaning: 'C++ overload resolution ladder (e.g. `char` promotes to `int` before converting to `double`).' },
+          { symbol: 'A() + A(int = 0)', meaning: 'Ambiguous constructor pair: calling `A obj;` matches both 0-arg and defaulted 1-arg!' }
         ],
         rememberHook:
-          'Signature = Name + Parameter List ONLY. Return type NEVER disambiguates overloads!'
+          'Signature = Name + Parameter List ONLY. Return type NEVER disambiguates overloads!',
+        checkQuestion: 'Why does `void f(int)` plus `void f(int, int = 0)` compile as declarations yet fail when you call `f(5)`, and how does `char` resolve between `int` and `double` overloads?'
       },
       {
         title: 'Unary & Binary Operator Overloading (Member vs Friend)',
+        subtopics: ['Member vs Friend Operand Count', 'Unary (-c) & Binary (a + b) Syntax', 'Prefix (++c) vs Postfix (c++ Dummy int)', 'Why 5 + obj Requires friend', 'const Correctness & Chained Temporaries'],
         analogy:
           '`a + b` looks like math, but for a custom `Complex` class the compiler literally translates it into a function call: `a.operator+(b)` (if member) or `operator+(a, b)` (if `friend`). Why do we need `friend` at all? Because `5 + obj` has `5` (an `int`, not a class!) on the left, so `5.operator+(obj)` cannot exist!',
         explanation:
-          'Prefix vs Postfix increment (`++c` vs `c++`) uses a dummy `int` parameter to tell them apart: `Complex operator++()` is prefix, while `Complex operator++(int)` is postfix (the dummy `int` receives `0` and is unused). Keep `const` on operands you don\'t mutate so expressions like `(a + b) + c` work on temporaries.',
+          'Operator overloading gives built-in operators like `+`, `-`, `++`, or `<<` custom meaning on user-defined classes by writing functions named `operator@`. When overloaded as a **member function**, the calling object `*this` secretly acts as the left-hand operand: a unary member operator takes `0` explicit parameters (`c.operator-()`), while a binary member operator takes `1` parameter (`a.operator+(b)`). When overloaded as a **`friend` free function**, there is no hidden `this` pointer, so unary takes `1` parameter and binary takes `2` parameters—which is mandatory whenever the left operand is a primitive or external stream like `3 * obj` or `cout << obj`! To distinguish Prefix (`++c`) from Postfix (`c++`), C++ gives postfix a dummy unnamed `int` parameter (`operator++(int)`): prefix increments in place and returns `Complex&` (`*this`) so `++(++c)` chains cleanly, while postfix saves a copy `old`, increments `*this`, and returns the pre-increment `old` by value. Marking binary `operator+` as `const` and taking `const Complex& rhs` allows chaining like `(a + b) + c` on temporary values.',
         snippet: `class Complex {
     int re, im;
 public:
@@ -477,21 +814,96 @@ public:
 Complex operator*(int k, const Complex& c) {
     return Complex(k * c.re, k * c.im);
 }`,
+        examples: [
+          {
+            label: 'Normal: Binary + and Friend Scalar Multiplication',
+            code: `#include <iostream>
+using namespace std;
+
+class Vec2 {
+    int x, y;
+public:
+    Vec2(int a = 0, int b = 0) : x(a), y(b) {}
+    Vec2 operator+(const Vec2& r) const { return Vec2(x + r.x, y + r.y); }
+    friend Vec2 operator*(int k, const Vec2& v);
+    void show() const { cout << "(" << x << "," << y << ")\\n"; }
+};
+Vec2 operator*(int k, const Vec2& v) { return Vec2(k * v.x, k * v.y); }
+
+int main() {
+    Vec2 a(1, 2), b(3, 4);
+    Vec2 res = 2 * (a + b);
+    res.show();
+    return 0;
+}`,
+            expectedOutput: '(8,12)',
+            whyItWorks: '`a + b` runs `a.operator+(b)` producing temporary `Vec2(4, 6)`, and `2 * (a + b)` calls `friend operator*(2, temp)` because `2` on the left is an `int`, not a `Vec2`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Prefix ++c vs Postfix c++ Return Values',
+            code: `#include <iostream>
+using namespace std;
+
+class Counter {
+    int n;
+public:
+    Counter(int v = 0) : n(v) {}
+    Counter& operator++() { ++n; return *this; }
+    Counter operator++(int) { Counter old = *this; n++; return old; }
+    int val() const { return n; }
+};
+
+int main() {
+    Counter c(5);
+    Counter post = c++; // post gets 5, c becomes 6
+    Counter pre  = ++c; // c becomes 7, pre gets 7
+    cout << post.val() << " " << pre.val() << " " << c.val() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '5 7 7',
+            whyItWorks: '`c++` invokes `operator++(int)` (returning the saved snapshot `5` before incrementing `c` to `6`), while `++c` invokes `operator++()` (incrementing `c` to `7` first, then returning `*this`).',
+          },
+          {
+            label: 'Practical Scenario: Overloading Stream Insertion << as friend',
+            code: `#include <iostream>
+using namespace std;
+
+class Point {
+    int x, y;
+public:
+    Point(int a, int b) : x(a), y(b) {}
+    friend ostream& operator<<(ostream& out, const Point& p);
+};
+ostream& operator<<(ostream& out, const Point& p) {
+    return out << "[" << p.x << ", " << p.y << "]";
+}
+
+int main() {
+    Point p(10, 20);
+    cout << "P=" << p << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'P=[10, 20]',
+            whyItWorks: '`cout` (`ostream&`) sits on the left of `<<`, so `operator<<` MUST be a non-member `friend` returning `ostream&` to support chaining `cout << "P=" << p << "\\n"`.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'operator@()', meaning: 'Unary member operator (0 args: *this is the single operand, e.g., -obj).' },
-          { symbol: 'operator@(rhs)', meaning: 'Binary member operator (1 arg: *this is LHS, rhs is RHS, e.g., a + b).' },
-          { symbol: 'operator++(int)', meaning: 'Dummy int parameter marks POSTFIX obj++, returning the pre-increment snapshot.' },
-          { symbol: 'friend operator*(int, obj)', meaning: 'Allows non-class LHS like 3 * obj because LHS does not need to be *this.' }
+          { symbol: '`operator@()`', meaning: 'Unary member operator (`0` args: `*this` is the single operand, e.g., `-obj`).' },
+          { symbol: '`operator@(rhs)`', meaning: 'Binary member operator (`1` arg: `*this` is LHS, `rhs` is RHS, e.g., `a + b`).' },
+          { symbol: '`operator++(int)`', meaning: 'Dummy `int` parameter marks POSTFIX `obj++`, returning the pre-increment snapshot.' },
+          { symbol: '`friend operator*(int, obj)`', meaning: 'Allows non-class LHS like `3 * obj` because LHS does not need to be `*this`.' }
         ],
         rememberHook:
-          'Member binary = 1 arg (`this` + `rhs`). Friend binary = 2 args (`lhs`, `rhs`). Postfix `++(int)` takes a dummy `int`!'
+          'Member binary = 1 arg (`this` + `rhs`). Friend binary = 2 args (`lhs`, `rhs`). Postfix `++(int)` takes a dummy `int`!',
+        checkQuestion: 'Why must `operator<<(ostream&, const T&)` and `3 * obj` be `friend`/non-member functions rather than member functions of `T`?'
       },
       {
         title: 'Rules, Non-Overloadable & Member-Only Operators',
+        subtopics: ['5 Non-Overloadable Operators (:: . .* ?: sizeof)', '4 Member-Only Operators (= () [] ->)', 'Fixed Precedence, Associativity & Arity', 'Cannot Invent New Operator Symbols', 'Safe Bounds-Checked operator[]'],
         analogy:
           'C++ gives you paint for almost every operator, EXCEPT 5 structural bolts of the language (`:: . .* ?: sizeof`)—if you could redefine `sizeof` or `.`, the compiler wouldn\'t even know how to read memory or call methods!',
         explanation:
-          'Memorize these three exam rules: (1) Non-overloadable operators: `::` (scope), `.` (dot), `.*` (pointer-to-member), `?:` (ternary), `sizeof` (plus `typeid`). (2) Must be non-static MEMBER functions (cannot be `friend`): `=`, `()`, `[]`, `->`. (3) Precedence, associativity, and arity (unary stays unary, binary stays binary) can NEVER be altered.',
+          'Three structural rules govern every operator overload in C++. First, five classic operators are **never overloadable**: `::` (scope resolution), `.` (member dot access), `.*` (pointer-to-member), `?:` (ternary conditional), and `sizeof` (along with `typeid`), because the language itself relies on their fixed compile-time behavior. Second, four operators are **member-only** (must be non-static member functions and can NEVER be `friend` free functions): `=` (assignment), `()` (function call), `[]` (array subscript), and `->` (pointer arrow)—forcing them to be members guarantees their left-hand operand is always a real object of your class. Third, overloading can NEVER change an operator\'s built-in **precedence**, **associativity**, or **arity** (unary stays unary, binary stays binary, and `a + b * c` always runs `*` before `+`), nor can you invent brand-new symbols like `**` or `@`.',
         snippet: `// 1) CANNOT overload:  ::   .   .*   ?:   sizeof
 // 2) MUST be MEMBER (never friend):  =   ()   []   ->
 // 3) Precedence is fixed: in a + b * c, '*' ALWAYS runs before '+'!
@@ -502,19 +914,84 @@ public:
     SafeArr() { for (int i = 0; i < 5; i++) data[i] = 0; }
     int& operator[](int idx) { return data[idx]; } // Must be a member!
 };`,
+        examples: [
+          {
+            label: 'Normal: Member-Only operator[] Returning int& for Read and Write',
+            code: `#include <iostream>
+using namespace std;
+
+class SafeArr {
+    int data[4]{};
+public:
+    int& operator[](int i) { return data[(i >= 0 && i < 4) ? i : 0]; }
+};
+
+int main() {
+    SafeArr a;
+    a[2] = 55;     // Calls operator[](2) on LHS because it returns int&!
+    cout << a[2] << " " << a[99] << "\\n";
+    return 0;
+}`,
+            expectedOutput: '55 0',
+            whyItWorks: 'Returning a reference `int&` lets `a[2] = 55` modify `data[2]` directly, while clamping out-of-range `99` safely reads `data[0]`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Precedence Never Changes Even for Overloaded Operators',
+            code: `#include <iostream>
+using namespace std;
+
+struct Num {
+    int v;
+    Num(int x) : v(x) {}
+    Num operator+(const Num& r) const { return Num(v + r.v); }
+    Num operator*(const Num& r) const { return Num(v * r.v); }
+};
+
+int main() {
+    Num a(2), b(3), c(4);
+    cout << (a + b * c).v << "\\n"; // Still 2 + (3 * 4) = 14, NOT (2+3)*4 = 20!
+    return 0;
+}`,
+            expectedOutput: '14',
+            whyItWorks: 'Overloading `*` and `+` swaps in custom functions, yet C++ keeps standard precedence (`*` binds tighter than `+`), so `b * c` runs first.',
+          },
+          {
+            label: 'Practical Scenario: Member-Only Functor operator() & Smart Arrow ->',
+            code: `#include <iostream>
+using namespace std;
+
+struct Payload { int code = 200; };
+
+struct Wrapper {
+    Payload p;
+    Payload* operator->() { return &p; }          // Must be member!
+    int operator()(int offset) const { return p.code + offset; } // Functor ()
+};
+
+int main() {
+    Wrapper w;
+    cout << w->code << " " << w(4) << "\\n";
+    return 0;
+}`,
+            expectedOutput: '200 204',
+            whyItWorks: '`w->code` expands to `(w.operator->())->code` (`200`), and `w(4)` invokes `operator()(4)` (`204`); both `->` and `()` are strictly member-only operators.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: ':: . .* ?: sizeof', meaning: 'The 5 classic non-overloadable operators in C++.' },
-          { symbol: '= () [] ->', meaning: 'The 4 operators that MUST be member functions (never friend/free functions).' }
+          { symbol: '`:: . .* ?: sizeof`', meaning: 'The 5 classic non-overloadable operators in C++.' },
+          { symbol: '`= () [] ->`', meaning: 'The 4 operators that MUST be member functions (never `friend`/free functions).' }
         ],
         rememberHook:
-          '5 Untouchables: ":: . .* ?: sizeof". 4 Member-Only: "= () [] ->" (Assignment, Call, Subscript, Arrow).'
+          '5 Untouchables: `:: . .* ?: sizeof`. 4 Member-Only: `= () [] ->` (Assignment, Call, Subscript, Arrow).',
+        checkQuestion: 'Why does `a[2] = 55` require `operator[]` to return `int&` rather than `int`, and which 4 operators cannot be `friend` functions?'
       },
       {
         title: 'UML Sequence & Collaboration (Communication) Diagrams',
+        subtopics: ['Lifelines & Activation Bars', 'Synchronous vs Asynchronous Arrows', 'Dashed Reply, Self-Message & <<create>> / X Destruction', 'Found & Lost Messages', 'Collaboration Diagram Hierarchical Numbering (1:, 1.1:)'],
         analogy:
           'Sequence Diagrams are like a movie script printed vertically—actors stand in columns at the top and messages bounce left-to-right as time ticks DOWNWARD. Collaboration Diagrams are the exact same conversation drawn as a floor map—objects sit wherever they fit and each arrow wears a step number (`1:`, `1.1:`, `2:`) so you know who spoke when.',
         explanation:
-          'Key Sequence Diagram elements from Unit 2: Lifeline (`objName : ClassName` over a dashed vertical line), Activation bar (tall thin rectangle while method executes), Synchronous Call (filled solid arrowhead—caller waits), Asynchronous Call (open lined arrowhead—caller keeps going), Return/Reply (dashed line + open arrow), Self-message (loops back to same lifeline), `<<create>>` (creates lifeline halfway down), `X` at bottom of lifeline (deletion), Found message (starts from filled circle—unknown sender) and Lost message (ends at filled circle—unhandled).',
+          'Both **Sequence Diagrams** and **Collaboration (Communication) Diagrams** are UML interaction diagrams capturing the exact same runtime message flow from two angles. In a Sequence Diagram, each participant sits at the top as an underlined box (`objName : ClassName`) above a vertical dashed **Lifeline**, with time progressing top-to-bottom; narrow vertical **Activation bars** show when an object is actively executing a method. A **Synchronous Call** uses a solid line with a filled triangle arrowhead (the caller waits until a dashed open-arrow **Reply** returns), whereas an **Asynchronous Signal** uses an open lined arrowhead (fire-and-forget). A **Self-message** loops back onto the same lifeline, `<<create>>` spawns a lifeline partway down, an `X` at the bottom of a lifeline marks object destruction (`~Destructor`), a **Found message** starts from a filled circle (unknown sender), and a **Lost message** ends at a filled circle (unhandled target). A Collaboration Diagram drops the vertical time axis, draws structural **Links** between objects, and numbers every arrow hierarchically (`1:`, `1.1:`, `1.2:`, `2:`) to preserve call nesting and order.',
         snippet: `// C++ trace matching Sequence: User --1:login()--> Auth --1.1:check()--> DB
 // Sequence Diagram checklist:
 //  - Top boxes: objectName : ClassName (underlined)
@@ -523,14 +1000,77 @@ public:
 //  - Lined/open arrow  ------>  : Asynchronous signal (fire-and-forget)
 //  - Dashed arrow      <- - - - : Reply / return value
 //  - Lifeline ends with X       : Object destroyed (~Destructor)`,
+        examples: [
+          {
+            label: 'Normal: Tracing Nested Sync Calls (1: -> 1.1: -> Reply)',
+            code: `#include <iostream>
+using namespace std;
+
+struct DB { bool check() { cout << "1.1:DB::check\\n"; return true; } };
+struct Auth {
+    DB db;
+    bool login() {
+        cout << "1:Auth::login\\n";
+        bool ok = db.check();
+        cout << "<-- reply to User: " << ok << "\\n";
+        return ok;
+    }
+};
+
+int main() {
+    Auth auth;
+    auth.login();
+    return 0;
+}`,
+            expectedOutput: '1:Auth::login\n1.1:DB::check\n<-- reply to User: 1',
+            whyItWorks: '`User` remains blocked on its activation bar during `1:login()` while `Auth` synchronously waits for `1.1:check()` to return before sending the dashed reply back.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Dynamic <<create>> and X Destruction on Heap Object',
+            code: `#include <iostream>
+using namespace std;
+
+struct Session {
+    Session()  { cout << "<<create>> Session\\n"; }
+    ~Session() { cout << "X destroy Session\\n"; }
+};
+
+int main() {
+    cout << "Before create\\n";
+    Session* s = new Session(); // Lifeline starts lower on diagram!
+    delete s;                   // Lifeline terminates with X!
+    return 0;
+}`,
+            expectedOutput: 'Before create\n<<create>> Session\nX destroy Session',
+            whyItWorks: 'Unlike objects present at the top of a Sequence Diagram, `new Session()` places its lifeline box lower down at the `<<create>>` arrow and ends it early with an `X` at `delete s`.',
+          },
+          {
+            label: 'Practical Scenario: Collaboration Hierarchical Labels (1:, 1.1:, 2:)',
+            code: `#include <iostream>
+using namespace std;
+
+void step1_1() { cout << "1.1: validateCard()\\n"; }
+void step1()   { cout << "1: pay()\\n"; step1_1(); }
+void step2()   { cout << "2: printReceipt()\\n"; }
+
+int main() {
+    step1(); // Nested sub-call is 1.1
+    step2(); // Next top-level peer call is 2
+    return 0;
+}`,
+            expectedOutput: '1: pay()\n1.1: validateCard()\n2: printReceipt()',
+            whyItWorks: 'Collaboration Diagrams preserve nesting via dot-notation (`1.1:` runs inside `1:` before `2:` starts), making Sequence and Collaboration diagrams 1-to-1 equivalents.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Solid filled arrow ----->', meaning: 'Synchronous message: caller blocks on its activation bar until reply returns.' },
-          { symbol: 'Dashed arrow <- - - -', meaning: 'Return / Reply message handing control back to caller.' },
-          { symbol: 'X on Lifeline', meaning: 'Object destruction (equivalent to delete / ~Destructor).' },
+          { symbol: '`Solid filled arrow ----->`', meaning: 'Synchronous message: caller blocks on its activation bar until reply returns.' },
+          { symbol: '`Dashed arrow <- - - -`', meaning: 'Return / Reply message handing control back to caller.' },
+          { symbol: 'X on Lifeline', meaning: 'Object destruction (equivalent to `delete` / `~Destructor`).' },
           { symbol: '1:, 1.1:, 2: labels', meaning: 'Sequence numbering used in Collaboration Diagrams where there is no vertical time axis.' }
         ],
         rememberHook:
-          'Sequence = TIME vertical (who came first by height). Collaboration = LINKS + NUMBERS (`1:`, `1.1:`, `2:`). Both carry identical behavior!'
+          'Sequence = TIME vertical (who came first by height). Collaboration = LINKS + NUMBERS (`1:`, `1.1:`, `2:`). Both carry identical behavior!',
+        checkQuestion: 'How do you distinguish a Synchronous call, Asynchronous call, and Reply arrow in a Sequence Diagram, and how does Collaboration numbering encode nested calls?'
       }
     ],
     memoryHooks: [
@@ -793,10 +1333,11 @@ bool equalsFirst(int x) const { return val[0] == x; } // Cannot overload ::`,
     conceptSteps: [
       {
         title: 'The 5 Inheritance Types & The 3x3 Visibility Matrix',
+        subtopics: ['5 Inheritance Types (Single, Multilevel, Multiple, Hierarchical, Hybrid)', 'class (: private) vs struct (: public) Default Inheritance', '3x3 Visibility Ceiling Matrix', 'Why private Base Members Stay Locked Forever', 'IS-A vs Implementation Inheritance'],
         analogy:
           'When inheriting a family house: `private` inheritance means "these inherited rooms are mine privately—nobody outside or even my future kids can walk in". `protected` inheritance means "only my direct/future descendants can use these rooms". `public` inheritance keeps the original doors open.',
         explanation:
-          'Rule of thumb for the 3x3 Inheritance Matrix: the inheritance mode acts as a CEILING (`min(memberAccess, inheritanceMode)`). A `private` member of Base is ALWAYS hidden from Derived regardless of inheritance mode. Remember `class D : B` defaults to `private`, whereas `struct D : B` defaults to `public`!',
+          'C++ supports five inheritance patterns: **Single** (`B -> D`), **Multilevel** (`A -> B -> C`), **Multiple** (`A, B -> C`), **Hierarchical** (`A -> B, A -> C`), and **Hybrid** (combining forms, such as the Diamond). When `Derived` inherits from `Base`, the inheritance access specifier acts as a **visibility ceiling** (`min(memberAccess, inheritanceMode)`): `public` inheritance keeps `public` as `public` and `protected` as `protected` (true **IS-A** substitutability); `protected` inheritance downgrades `Base`\'s `public` members to `protected` inside `Derived`; `private` inheritance locks BOTH `public` and `protected` members of `Base` as `private` inside `Derived` so grandchildren cannot see them! Crucially, `private` members of `Base` are NEVER directly accessible inside any `Derived` class regardless of inheritance mode (you must use `protected` or `public` getters/setters). Also watch the default trap: `class D : B` defaults to `private`, whereas `struct D : B` defaults to `public`!',
         snippet: `class Base {
 public:    int pub;
 protected: int prot;
@@ -813,20 +1354,97 @@ class PrivChild : private Base {
     // pub -> private, prot -> private, priv -> hidden
     // Grandchild of PrivChild sees NOTHING from Base!
 };`,
+        examples: [
+          {
+            label: 'Normal: public Inheritance Preserves IS-A Access for Callers & Children',
+            code: `#include <iostream>
+using namespace std;
+
+class Vehicle {
+protected: int wheels = 4;
+public:    int speed = 60;
+};
+class Car : public Vehicle {
+public:
+    void info() const { cout << "wheels=" << wheels << " speed=" << speed << "\\n"; }
+};
+
+int main() {
+    Car c;
+    c.info();
+    cout << "Outside speed=" << c.speed << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'wheels=4 speed=60\nOutside speed=60',
+            whyItWorks: '`public` inheritance keeps `wheels` `protected` (usable inside `Car`) and `speed` `public` (readable from `main()`).',
+          },
+          {
+            label: 'Edge/Gotcha Trap: private Inheritance Blocks Grandchildren & main()',
+            code: `#include <iostream>
+using namespace std;
+
+class Base { public: int x = 42; };
+class PrivChild : Base { // class default = private inheritance!
+public:
+    int readX() const { return x; } // Accessible ONLY inside PrivChild
+};
+class GrandChild : public PrivChild {
+    // int fail() { return x; } // ERROR: x became private in PrivChild!
+};
+
+int main() {
+    PrivChild p;
+    // cout << p.x; // ERROR: x is private in PrivChild!
+    cout << p.readX() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '42',
+            whyItWorks: 'Writing `class PrivChild : Base` defaults to `private` inheritance, capping `Base::x` to `private` inside `PrivChild` so both `main()` and `GrandChild` are locked out.',
+          },
+          {
+            label: 'Practical Scenario: protected Inheritance Hides Base API from Outside',
+            code: `#include <iostream>
+using namespace std;
+
+class Account {
+public:
+    int balance = 500;
+};
+class Savings : protected Account {
+public:
+    int getBal() const { return balance; }
+};
+class PremiumSavings : public Savings {
+public:
+    void bonus() { balance += 100; } // Still accessible to grandchild!
+};
+
+int main() {
+    PremiumSavings ps;
+    ps.bonus();
+    cout << ps.getBal() << "\\n";
+    return 0;
+}`,
+            expectedOutput: '600',
+            whyItWorks: '`protected` inheritance hides `balance` from `main()` (`ps.balance` fails), while still letting `Savings` and its descendant `PremiumSavings` read and update it.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: ': public Base', meaning: 'True IS-A inheritance: Base public stays public, Base protected stays protected.' },
-          { symbol: ': protected Base', meaning: 'Downgrades Base public members to protected inside Derived.' },
-          { symbol: ': private Base', meaning: 'Default for class; locks all inherited Base members as private to Derived.' }
+          { symbol: ': public Base', meaning: 'True IS-A inheritance: `Base` `public` stays `public`, `Base` `protected` stays `protected`.' },
+          { symbol: ': protected Base', meaning: 'Downgrades `Base` `public` members to `protected` inside `Derived`.' },
+          { symbol: ': private Base', meaning: 'Default for `class`; locks all inherited `Base` members as `private` to `Derived`.' }
         ],
         rememberHook:
-          'Inheritance specifier = Maximum Visibility Cap! private base members stay locked in Base forever.'
+          'Inheritance specifier = Maximum Visibility Cap! `private` base members stay locked in `Base` forever.',
+        checkQuestion: 'If `class D : protected B` inherits from `B`, what access level do `B`\'s `public`, `protected`, and `private` members have inside `D` and in `D`\'s child?'
       },
       {
         title: 'Base-to-Derived Constructor Order & Non-Inherited Members',
+        subtopics: ['Base-First Construction & Reverse Destruction', 'Passing Arguments via : Base(x) Initializer List', 'Multiple Inheritance Base Construction Order', '4 Non-Inherited Members (Ctor, Dtor, operator=, friend)', 'Disambiguating Multiple Parents with obj.BaseA::fn()'],
         analogy:
           'You cannot hang curtains (`Derived`) before pouring the concrete foundation (`Base`)! So C++ ALWAYS builds `Base` first (passing args with an initializer list `: Base(x)`), then `Derived`. When demolishing the house (`}`), you strip the curtains (`~Derived`) before breaking the foundation (`~Base`).',
         explanation:
-          'Four things are NEVER inherited automatically from Base: Constructors, Destructors, `operator=`, and `friend` grants. In Multiple Inheritance (`class Bat : public Mammal, public Winged`), Base constructors run left-to-right in the inheritance header order (`Mammal`, then `Winged`, then `Bat`).',
+          'Whenever you construct a `Derived` object, C++ runs the `Base` constructor BEFORE the `Derived` constructor body executes—if `Base` lacks a zero-argument default constructor, `Derived` MUST forward arguments up through its member initializer list (`Derived(int x, int y) : Base(x), extra(y)`). In **Multiple Inheritance** (`class Bat : public Mammal, public Winged`), base constructors execute left-to-right in the class declaration header order (`Mammal`, then `Winged`, then `Bat`), regardless of how you order them in the initializer list! Destructors always unwind in exact reverse (`~Bat`, `~Winged`, `~Mammal`). Four things are NEVER inherited automatically by `Derived`: Constructors, Destructors, `operator=`, and `friend` grants. Finally, if two base classes in Multiple Inheritance share a method name `show()`, calling `d.show()` triggers an ambiguity error unless you qualify it with scope resolution (`d.BaseA::show()`).',
         snippet: `class Base {
 protected:
     int id;
@@ -844,19 +1462,82 @@ public:
     }
     ~Derived() { cout << "3.~Derived\\n"; }
 };`,
+        examples: [
+          {
+            label: 'Normal: Base-First Ctor & Derived-First Dtor Lifecycle',
+            code: `#include <iostream>
+using namespace std;
+
+struct Base {
+    Base(int x) { cout << "1.Base(" << x << ")\\n"; }
+    ~Base()     { cout << "4.~Base\\n"; }
+};
+struct Derived : Base {
+    Derived(int x, int y) : Base(x) { cout << "2.Derived(" << y << ")\\n"; }
+    ~Derived() { cout << "3.~Derived\\n"; }
+};
+
+int main() {
+    Derived d(10, 20);
+    return 0;
+}`,
+            expectedOutput: '1.Base(10)\n2.Derived(20)\n3.~Derived\n4.~Base',
+            whyItWorks: 'The initializer list `: Base(10)` builds the `Base` subobject first before `Derived`\'s body runs; at `}`, `~Derived()` tears down before `~Base()`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Multiple Inheritance Resolving Ambiguity with Base::',
+            code: `#include <iostream>
+using namespace std;
+
+struct Printer { void start() { cout << "Printing\\n"; } };
+struct Scanner { void start() { cout << "Scanning\\n"; } };
+struct AllInOne : public Printer, public Scanner {};
+
+int main() {
+    AllInOne aio;
+    // aio.start();         // ERROR: ambiguous between Printer::start and Scanner::start!
+    aio.Printer::start();
+    aio.Scanner::start();
+    return 0;
+}`,
+            expectedOutput: 'Printing\nScanning',
+            whyItWorks: 'When two base classes define identical method names, qualifying with `obj.BaseClass::method()` tells the compiler unambiguously which parent subobject to call.',
+          },
+          {
+            label: 'Practical Scenario: Multiple Base Header Order Beats Initializer Order',
+            code: `#include <iostream>
+using namespace std;
+
+struct A { A() { cout << "A "; } ~A() { cout << "~A "; } };
+struct B { B() { cout << "B "; } ~B() { cout << "~B "; } };
+struct C : public A, public B {
+    C() : B(), A() { cout << "C | "; } // Header order A, B wins over B(), A()!
+    ~C() { cout << "~C "; }
+};
+
+int main() {
+    C obj;
+    return 0;
+}`,
+            expectedOutput: 'A B C | ~C ~B ~A ',
+            whyItWorks: 'C++ ignores the order written in `C() : B(), A()` and always constructs bases in left-to-right inheritance header order (`A`, then `B`, then `C`) and destroys in exact reverse.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'Derived(x, y) : Base(x)', meaning: 'Member initializer list passes arguments up to the chosen Base constructor BEFORE Derived body runs.' },
-          { symbol: 'obj.Base::show()', meaning: 'Qualified call picks a specific Base version when multiple parents share the same method name.' }
+          { symbol: 'Derived(x, y) : Base(x)', meaning: 'Member initializer list passes arguments up to the chosen `Base` constructor BEFORE `Derived` body runs.' },
+          { symbol: 'obj.Base::show()', meaning: 'Qualified call picks a specific `Base` version when multiple parents share the same method name.' }
         ],
         rememberHook:
-          'Construct Bottom-Up (Base -> Derived). Destroy Top-Down (~Derived -> ~Base). Initializer list `: Base(arg)` runs BEFORE Derived `{}`!'
+          'Construct Bottom-Up (`Base -> Derived`). Destroy Top-Down (`~Derived -> ~Base`). Initializer list `: Base(arg)` runs BEFORE `Derived {}`!',
+        checkQuestion: 'Which 4 things are NOT inherited by a derived class, and what determines construction order in `class C : public A, public B`?'
       },
       {
         title: 'Hybrid Diamond Problem & Virtual Base Classes',
+        subtopics: ['The Diamond Inheritance Ambiguity', 'Duplicate Base Subobjects Without virtual', 'virtual public Base Solution', 'Most-Derived Class Initializes Virtual Base Directly', 'Intermediate Base Calls to Virtual Base Skipped'],
         analogy:
           'Imagine `Person` -> `Student` and `Person` -> `Worker`, and `TeachingAssistant` inherits from BOTH `Student` and `Worker`. Without `virtual`, `TeachingAssistant` literally ends up with TWO separate `Person::age` fields inside its memory—causing `ta.age` to crash compile with "request for member age is ambiguous"! Putting `virtual public Person` on both parents tells C++ to share ONE grandfather.',
         explanation:
-          'In a `virtual` base inheritance hierarchy (`class Student : virtual public Person`, `class Worker : virtual public Person`), the most-derived class (`TeachingAssistant`) constructs the `virtual` base `Person` directly (`TeachingAssistant(int a) : Person(a), Student(a), Worker(a)`), and intermediate calls to `Person(a)` inside `Student`/`Worker` are skipped automatically so `Person` is built ONLY ONCE.',
+          'In a Diamond hierarchy (`Person` at top, `Student` and `Worker` in middle, `TA` at bottom), normal inheritance embeds one `Person` copy inside `Student` and a second `Person` copy inside `Worker`—so `TA` has two `Person::id` fields (`sizeof(TA)` grows, and `ta.id` is ambiguous!). Marking both middle parents with `virtual` (`class Student : virtual public Person`, `class Worker : virtual public Person`) merges both paths into **one single shared `Person` subobject** inside `TA`. Because neither `Student` nor `Worker` owns that shared base alone, C++ enforces a special construction rule: the **most-derived class (`TA`)** constructs the `virtual` base `Person` directly (`TA(int i) : Person(i), Student(i), Worker(i)`), and the `Person(i)` calls inside `Student` and `Worker` are automatically skipped when building a `TA`!',
         snippet: `class Person {
 public:
     int id;
@@ -870,19 +1551,84 @@ public:
     // Most-derived class initializes the ONE shared virtual base Person:
     TA(int i) : Person(i), Student(i), Worker(i) {}
 };`,
+        examples: [
+          {
+            label: 'Normal: virtual Base Shares Single Grandfather Copy Cleanly',
+            code: `#include <iostream>
+using namespace std;
+
+struct Person {
+    int id;
+    Person(int i) : id(i) { cout << "Person(" << i << ") "; }
+};
+struct Student : virtual public Person { Student(int i) : Person(i + 1) {} };
+struct Worker  : virtual public Person { Worker(int i)  : Person(i + 2) {} };
+struct TA : public Student, public Worker {
+    TA(int i) : Person(i), Student(i), Worker(i) {}
+};
+
+int main() {
+    TA ta(100);
+    cout << "ta.id=" << ta.id << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Person(100) ta.id=100',
+            whyItWorks: '`TA` invokes `Person(100)` once directly; `Student`\'s `Person(101)` and `Worker`\'s `Person(102)` are skipped because `TA` is the most-derived class, leaving one unambiguous `ta.id == 100`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Non-Virtual Diamond Creates Two Copies & Ambiguity',
+            code: `#include <iostream>
+using namespace std;
+
+struct Base { int x = 1; };
+struct Left  : Base {};
+struct Right : Base {};
+struct Join  : Left, Right {};
+
+int main() {
+    Join j;
+    // j.x = 5;           // ERROR: ambiguous! Two Base::x copies exist!
+    j.Left::x = 10;
+    j.Right::x = 20;
+    cout << j.Left::x << " " << j.Right::x << "\\n";
+    return 0;
+}`,
+            expectedOutput: '10 20',
+            whyItWorks: 'Without `virtual`, `Join` contains two distinct `Base` subobjects (`Left::x` and `Right::x`), which can hold completely different values (`10` vs `20`) and make unqualified `j.x` illegal.',
+          },
+          {
+            label: 'Practical Scenario: Virtual Base Constructs Before Non-Virtual Bases',
+            code: `#include <iostream>
+using namespace std;
+
+struct VBase { VBase() { cout << "1.VBase "; } };
+struct NonV  { NonV()  { cout << "2.NonV ";  } };
+struct Mid   : virtual VBase {};
+struct Leaf  : public NonV, public Mid { Leaf() { cout << "3.Leaf\\n"; } };
+
+int main() {
+    Leaf l;
+    return 0;
+}`,
+            expectedOutput: '1.VBase 2.NonV 3.Leaf',
+            whyItWorks: 'Even though `NonV` appears first in `Leaf`\'s inheritance list, C++ always initializes all `virtual` base classes BEFORE any non-virtual base classes.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'virtual public Person', meaning: 'Shares one single Person subobject across diamond branches instead of duplicating it.' },
+          { symbol: 'virtual public Person', meaning: 'Shares one single `Person` subobject across diamond branches instead of duplicating it.' },
           { symbol: 'TA(int i) : Person(i), ...', meaning: 'In virtual inheritance, the bottom class directly invokes the virtual base constructor once.' }
         ],
         rememberHook:
-          'Diamond = 2 Grandfathers -> Ambiguous! Fix = `virtual public Base` on BOTH middle classes, constructed once by the bottom class.'
+          'Diamond = 2 Grandfathers -> Ambiguous! Fix = `virtual public Base` on BOTH middle classes, constructed once by the bottom class.',
+        checkQuestion: 'Why does `TA(int i)` invoke `Person(i)` directly in virtual inheritance, and what happens to `Student` and `Worker`\'s calls to `Person(...)`?'
       },
       {
         title: 'UML State Chart vs Activity Diagrams',
+        subtopics: ['State Chart Lifecycle (Initial, States, Final Bullseye)', 'Transitions: Event [Guard] / Action & Self-Transitions', 'Composite & Concurrent Dashed Superstates', 'Activity Diagram Workflow (Decision <>, Fork/Join Bars)', 'Swimlanes & Time Events'],
         analogy:
           'A **State Chart Diagram** tracks ONE object\'s mood over time (an ATM: `Idle --[cardInserted]/readCard--> PINEntry --[valid]--> Menu`). An **Activity Diagram** tracks a TEAM\'s assembly line (`[Customer]` swipes card | `[Bank]` verifies PIN | `[Warehouse]` ships item), using thick black bars to Fork parallel work and Join them back together.',
         explanation:
-          'Know these Unit 3 exam distinctions: State Charts start at a filled circle (`Initial`), end at a bullseye (`Final`), label arrows `Event [Guard] / Action`, and support Composite (nested) & Concurrent (dashed-split) superstates. Activity Diagrams flow through rounded action boxes, diamonds for `[guard]` decisions/merges, thick Fork/Join synchronization bars, hourglass time events, and vertical Swimlanes showing WHO owns each step.',
+          '**State Chart Diagrams** model the event-driven lifecycle of a **single object** (such as an `Order` or `ATM`): execution starts at a filled black circle (`Initial`), sits inside rounded-rectangle **States**, moves along arrows labeled `Event [Guard] / Action` (or loops back via a **self-transition**), and ends at a bullseye circle (`Final`). Complex State Charts group sub-states inside **Composite superstates** or split independent parallel sub-machines inside a superstate using dashed lines (**Concurrent states**). By contrast, **Activity Diagrams** model a **step-by-step workflow or algorithm** across participants: actions flow from rounded boxes through **Decision/Merge diamonds** (`<>` with `[guard]`/`[else]`), split into parallel branches at a thick black **Fork** bar, wait for all parallel branches to complete at a thick **Join** bar, wait on hourglass **Time Events**, and organize columns or rows into **Swimlanes** to show which actor or component owns each step.',
         snippet: `// UML Unit 3 Cheat Sheet (State Chart vs Activity):
 // State Chart (focus: ONE object's states & events):
 //   [*] ---> Idle --"insertCard [valid] / readChip"--> Active ---> (o)
@@ -894,13 +1640,66 @@ public:
 //   - Fork bar: 1 arrow in -> 2+ parallel threads out
 //   - Join bar: 2+ parallel threads in -> waits for ALL -> 1 out
 //   - Diamond <> with [else] guards = Decision / Merge`,
+        examples: [
+          {
+            label: 'Normal: C++ State Machine Mirroring State Chart Transitions',
+            code: `#include <iostream>
+using namespace std;
+
+enum class State { IDLE, ACTIVE, DONE };
+int main() {
+    State st = State::IDLE;
+    bool validCard = true;
+    if (st == State::IDLE && validCard) { // Event [Guard] / Action
+        cout << "Action: readChip()\\n";
+        st = State::ACTIVE;
+    }
+    if (st == State::ACTIVE) st = State::DONE;
+    cout << "Final state=" << (st == State::DONE) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'Action: readChip()\nFinal state=1',
+            whyItWorks: 'Every State Chart arrow `Event [Guard] / Action` translates directly to an `if (currentState && guard)` check running the side-effect action and updating `st`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Activity Diagram Fork/Join vs Decision Diamond',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    // Decision <> takes ONLY ONE branch ([ok] vs [else]), whereas Fork runs BOTH!
+    bool inStock = true;
+    if (inStock) { // Fork: chargeCard() AND reserveItem() both execute before Join
+        cout << "[Fork] chargeCard() + reserveItem() -> [Join] shipOrder()\\n";
+    } else {
+        cout << "[Decision] cancelOrder()\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: '[Fork] chargeCard() + reserveItem() -> [Join] shipOrder()',
+            whyItWorks: 'Exams often swap Decision (`<>`, mutually exclusive `if/else` paths) with Fork/Join (thick bar splitting into concurrent tasks that all synchronize before continuing).',
+          },
+          {
+            label: 'Practical Scenario: Swimlane Responsibility Mapping Across 3 Actors',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "[User] submitOrder -> [Payment] verifyCard -> [Warehouse] packBox\\n";
+    return 0;
+}`,
+            expectedOutput: '[User] submitOrder -> [Payment] verifyCard -> [Warehouse] packBox',
+            whyItWorks: 'Swimlanes partition an Activity Diagram into vertical/horizontal lanes (`User`, `Payment`, `Warehouse`) so crossing a lane boundary immediately highlights cross-team handoffs.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Event [Guard] / Action', meaning: 'State transition label: trigger event, optional boolean condition, and side-effect action.' },
           { symbol: 'Thick Black Bar (Fork/Join)', meaning: 'Activity Diagram synchronization splitting sequential flow into concurrent flows and waiting to merge.' },
           { symbol: 'Swimlanes', meaning: 'Columns or rows in an Activity Diagram assigning actions to specific actors/components.' }
         ],
         rememberHook:
-          'State Chart = ONE object changing modes (waiting on Events). Activity Diagram = Flow of steps (Fork/Join + Swimlanes).'
+          'State Chart = ONE object changing modes (waiting on Events). Activity Diagram = Flow of steps (Fork/Join + Swimlanes).',
+        checkQuestion: 'When should you choose a State Chart Diagram over an Activity Diagram, and how does a Fork/Join bar differ from a Decision diamond?'
       }
     ],
     memoryHooks: [
@@ -1150,10 +1949,11 @@ class Secret : public Top {}; // Keep public if main() needs s.val`,
     conceptSteps: [
       {
         title: 'Early vs Late Binding & The `virtual` / `override` Mechanics',
+        subtopics: ['Static (Early) vs Dynamic (Late) Binding', 'Base* Pointer & Base& Reference Dispatch', 'virtual Keyword Inheritance & override Safety Check', 'Virtual Destructor (~Base) Preventing Memory Leaks', 'When Polymorphism Silently Falls Back to Early Binding'],
         analogy:
           'Imagine putting a "Vehicle" sticker on a Ferrari. Without `virtual`, the valet only reads the sticker ("Vehicle") and drives it at 20 mph (Early Binding). With `virtual`, the valet looks under the hood (`vptr -> vtable`), discovers it is actually a Ferrari (`Dog`), and drives it as a Ferrari (Late Binding)!',
         explanation:
-          'In Classic C++, mark the Base method `virtual`. Derived classes override it with the EXACT same signature (`virtual` is inherited automatically, and adding `override` asks the compiler to double-check your signature spelling so you don\'t accidentally overload instead of override).',
+          'C++ supports two kinds of method dispatch. **Early (Static) Binding** resolves calls at compile time using the *declared pointer or variable type* (`Animal* p` calls `Animal::staticSound()` even when `p` actually points to a `Dog`). **Late (Dynamic) Binding** happens when you mark the Base method `virtual` AND invoke it through a `Base*` pointer or `Base&` reference: at runtime the CPU looks up the real object\'s overridden function (`Dog::speak()`). Once a method is declared `virtual` in `Base`, it remains `virtual` in every descendant automatically; adding `override` in `Derived` tells the compiler to verify your parameter list, `const` qualifier, and name match `Base` exactly instead of silently creating a new unrelated overload! Most importantly, whenever a class has ANY `virtual` function, ALWAYS declare `virtual ~Base() {}`—otherwise `delete basePtr;` uses early binding, skips `~Derived()`, and leaks `Derived`\'s heap resources.',
         snippet: `class Animal {
 public:
     void staticSound() const { cout << "Generic\\n"; }       // Early bound!
@@ -1171,20 +1971,90 @@ public:
 // p->staticSound();  // Prints "Generic" (looks at pointer type Animal*)
 // p->speak();        // Prints "Woof!"  (looks at real object Dog via vtable)
 // delete p;          // Runs ~Dog() then ~Animal() cleanly!`,
+        examples: [
+          {
+            label: 'Normal: Polymorphic Dispatch via Base* and Base&',
+            code: `#include <iostream>
+using namespace std;
+
+struct Animal {
+    void tag() const { cout << "AnimalTag "; }
+    virtual void speak() const { cout << "...\\n"; }
+    virtual ~Animal() {}
+};
+struct Dog : Animal {
+    void tag() const { cout << "DogTag "; }
+    void speak() const override { cout << "Woof!\\n"; }
+};
+
+int main() {
+    Animal* p = new Dog();
+    p->tag();   // Non-virtual -> Early bound to Animal*
+    p->speak(); // Virtual -> Late bound to Dog
+    delete p;
+    return 0;
+}`,
+            expectedOutput: 'AnimalTag Woof!',
+            whyItWorks: '`tag()` is non-virtual so the compiler binds it statically to `Animal::tag()`; `speak()` is `virtual` so `p->speak()` dispatches dynamically at runtime to `Dog::speak()`.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Virtual Destructor Runs ~Derived() Before ~Base()',
+            code: `#include <iostream>
+using namespace std;
+
+struct Base {
+    virtual ~Base() { cout << "~Base\\n"; }
+};
+struct Derived : Base {
+    ~Derived() override { cout << "~Derived "; }
+};
+
+int main() {
+    Base* p = new Derived();
+    delete p; // Without virtual ~Base(), ~Derived() would be skipped!
+    return 0;
+}`,
+            expectedOutput: '~Derived ~Base',
+            whyItWorks: 'Making `~Base()` `virtual` dispatches `delete p` through the vtable to `~Derived()` first, which then automatically chains to `~Base()`.',
+          },
+          {
+            label: 'Practical Scenario: Heterogeneous Animal& Array / Container',
+            code: `#include <iostream>
+using namespace std;
+
+struct Shape {
+    virtual void draw() const = 0;
+    virtual ~Shape() {}
+};
+struct Circle : Shape { void draw() const override { cout << "O "; } };
+struct Box    : Shape { void draw() const override { cout << "[] "; } };
+
+int main() {
+    Circle c; Box b;
+    Shape* scene[2] = {&c, &b};
+    for (Shape* s : scene) s->draw();
+    return 0;
+}`,
+            expectedOutput: 'O [] ',
+            whyItWorks: 'One uniform `Shape*` array invokes the right `draw()` method on each distinct concrete subclass at runtime.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'virtual void speak()', meaning: 'Enables Late/Dynamic Binding through Base* pointers and Base& references.' },
-          { symbol: 'override', meaning: 'Compile-time safety check verifying this method truly matches a virtual Base method.' },
-          { symbol: 'virtual ~Animal() {}', meaning: 'Ensures delete basePtr; runs Derived destructor first instead of leaking Derived resources.' }
+          { symbol: 'virtual void speak()', meaning: 'Enables Late/Dynamic Binding through `Base*` pointers and `Base&` references.' },
+          { symbol: 'override', meaning: 'Compile-time safety check verifying this method truly matches a `virtual` `Base` method.' },
+          { symbol: 'virtual ~Animal() {}', meaning: 'Ensures `delete basePtr;` runs `Derived` destructor first instead of leaking `Derived` resources.' }
         ],
         rememberHook:
-          'Pointer type controls NON-virtual calls (Early). Real object type controls VIRTUAL calls (Late). No Base*/Base& or no virtual = NO dynamic dispatch!'
+          'Pointer type controls NON-virtual calls (Early). Real object type controls VIRTUAL calls (Late). No `Base*`/`Base&` or no `virtual` = NO dynamic dispatch!',
+        checkQuestion: 'Why does `p->tag()` print `AnimalTag` while `p->speak()` prints `Woof!`, and what bug happens if `~Base()` is not `virtual`?'
       },
       {
         title: 'Pure Virtual Functions, Abstract Classes & Object Slicing',
+        subtopics: ['Pure Virtual Syntax (= 0)', 'Abstract Base Classes vs Concrete Subclasses', 'Interface Pattern (Pure Virtual Only)', 'Optional Body for Pure Virtual Functions', 'Object Slicing When Passing Base by Value'],
         analogy:
           'Can you draw a generic "Shape" on paper without knowing whether it is a Circle or Square? No! `Shape` is an **Abstract Class** because `virtual double area() = 0;` says: "Every real subclass MUST define `area()` before you are allowed to instantiate it." An Abstract Class with ONLY pure virtual methods and no data acts as an **Interface**.',
         explanation:
-          'Watch out for two common exam facts: (1) Even though an Abstract Class cannot be created directly (`Shape s;` errors), you CAN declare `Shape* ptr;` and store `new Circle()` in it, AND a pure virtual function CAN optionally have an out-of-class body (`void Shape::draw() { ... }`) called explicitly via `Shape::draw()`. (2) Never pass polymorphic objects by value (`void print(Shape s)`)—that slices off `Circle`!',
+          'Adding `= 0` to a `virtual` declaration (`virtual double area() const = 0;`) creates a **Pure Virtual Function**, turning its owning class into an **Abstract Class**. You cannot instantiate an abstract class directly (`Shape s;` is a compile error), and any subclass that forgets to override *every* inherited pure virtual function stays abstract itself. However, you CAN declare `Shape*` pointers and `Shape&` references to concrete subclasses (`Shape* p = new Rect(3, 4);`), and a pure virtual function CAN even have an optional out-of-class body (`void Shape::draw() { ... }`) invoked explicitly via `Shape::draw()`. Finally, beware **Object Slicing**: passing a `Derived` object into a function taking `Base obj` **by value** copies only the `Base` portion into a fresh `Base` stack object, slicing off all `Derived` fields and resetting its `vptr` to `Base`—always pass polymorphic parameters as `const Base&` or `Base*`!',
         snippet: `class Shape {                           // Abstract Base Class
 public:
     virtual double area() const = 0;    // Pure virtual ("= 0")
@@ -1201,32 +2071,176 @@ public:
 
 // Shape s;         // ERROR: cannot instantiate abstract class!
 // Shape* p = new Rect(3, 4);  // OK! Dynamic polymorphism via Base*`,
+        examples: [
+          {
+            label: 'Normal: Abstract Shape Interface Implemented by Concrete Rect',
+            code: `#include <iostream>
+using namespace std;
+
+class Shape {
+public:
+    virtual double area() const = 0;
+    virtual ~Shape() {}
+};
+class Rect : public Shape {
+    double w, h;
+public:
+    Rect(double a, double b) : w(a), h(b) {}
+    double area() const override { return w * h; }
+};
+
+int main() {
+    Shape* p = new Rect(3, 4);
+    cout << "Area=" << p->area() << "\\n";
+    delete p;
+    return 0;
+}`,
+            expectedOutput: 'Area=12',
+            whyItWorks: '`Rect` overrides `area()` so it becomes concrete and instantiable, while `Shape* p` dispatches `p->area()` polymorphically.',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Object Slicing by Value vs const Base&',
+            code: `#include <iostream>
+using namespace std;
+
+struct Base {
+    virtual void who() const { cout << "Base\\n"; }
+    virtual ~Base() {}
+};
+struct Child : Base {
+    void who() const override { cout << "Child\\n"; }
+};
+
+void byVal(Base b)        { b.who(); } // SLICES Child into a Base!
+void byRef(const Base& b) { b.who(); } // Preserves Child vptr!
+
+int main() {
+    Child c;
+    byVal(c);
+    byRef(c);
+    return 0;
+}`,
+            expectedOutput: 'Base\nChild',
+            whyItWorks: 'Passing `c` by value to `byVal(Base b)` constructs a brand-new `Base` object, slicing off `Child` and binding `b.who()` to `Base`; passing by `const Base&` keeps `c` intact.',
+          },
+          {
+            label: 'Practical Scenario: Pure Virtual Function with Out-of-Class Default Body',
+            code: `#include <iostream>
+using namespace std;
+
+struct Logger {
+    virtual void log(const char* msg) = 0;
+    virtual ~Logger() {}
+};
+void Logger::log(const char* msg) { cout << "[LOG] " << msg << "\\n"; }
+
+struct ConsoleLogger : Logger {
+    void log(const char* msg) override { Logger::log(msg); } // Reuses base helper!
+};
+
+int main() {
+    ConsoleLogger cl;
+    Logger& ref = cl;
+    ref.log("Ready");
+    return 0;
+}`,
+            expectedOutput: '[LOG] Ready',
+            whyItWorks: '`Logger` remains abstract because of `= 0`, yet subclasses can explicitly call `Logger::log(msg)` to reuse shared default logic.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '= 0;', meaning: 'Pure specifier marking a method abstract; subclass MUST override or remain abstract itself.' },
-          { symbol: 'Shape* / Shape&', meaning: 'Valid pointer/reference to an abstract base; avoids Object Slicing.' },
+          { symbol: '`Shape*` / `Shape&`', meaning: 'Valid pointer/reference to an abstract base; avoids Object Slicing.' },
           { symbol: 'Virtual Destructor', meaning: 'Essential in every abstract interface so heap objects delete completely.' }
         ],
         rememberHook:
-          'One `= 0` makes a class Abstract (cannot construct directly, pointers OK). Zero `= 0` overrides left = Concrete class!'
+          'One `= 0` makes a class Abstract (cannot construct directly, pointers OK). Zero `= 0` overrides left = Concrete class!',
+        checkQuestion: 'What is Object Slicing and how do you avoid it, and can a pure virtual function still have a body?'
       },
       {
         title: 'Under the Hood: `vptr`, `vtable`, and Why No `virtual static` or `virtual Ctor`',
+        subtopics: ['Per-Class vtable (Array of Function Pointers)', 'Per-Object Hidden vptr & sizeof Increase', 'Why static Functions Cannot Be virtual (No this/vptr)', 'Why Constructors Cannot Be virtual (vptr Not Initialized Yet)', 'Virtual Calls Inside Constructors & Destructors'],
         analogy:
           'Every object of a polymorphic class carries one invisible secret pointer (`vptr`, 4 or 8 bytes) pointing to its class\'s shared dispatch menu (`vtable`). That explains BOTH exam rules effortlessly: (1) Why can\'t `static` be `virtual`? Because `static` has no object (`this`), so it has no `vptr` menu! (2) Why can\'t a Constructor be `virtual`? Because the constructor is what WRITES the `vptr` in the first place!',
         explanation:
-          'Also note what happens if you call a `virtual` function INSIDE a constructor or destructor: while `Base()` is running, `Derived` hasn\'t been built yet, so `vptr` temporarily points to `Base`\'s vtable and calls `Base`\'s version, NOT `Derived`\'s!',
+          'Under the hood, whenever a class defines or inherits at least one `virtual` method, the compiler builds ONE static **vtable** (table of function pointers) per class in read-only memory and silently inserts a hidden **`vptr`** pointer inside every object of that class—which increases `sizeof(Class)` by one pointer (`4` or `8` bytes). When `p->speak()` runs, the CPU follows `p->vptr[slot]` to jump to the active override. This layout immediately explains two classic rules: `static` methods cannot be `virtual` because they have no `this` object (and therefore no `vptr`), and constructors cannot be `virtual` because the constructor itself initializes `vptr`! Also beware calling a `virtual` method *inside* a constructor or destructor: while `Base()` runs, `Derived` isn\'t constructed yet, and while `~Base()` runs, `Derived` is already destroyed—so `vptr` points to `Base`\'s vtable and calls `Base`\'s version, NOT `Derived`\'s!',
         snippet: `class Base {
 public:
     // virtual static void f();   // ERROR: static has no 'this' or vptr!
     // virtual Base() {}          // ERROR: vptr is set UP by the ctor!
     virtual ~Base() {}            // OK & REQUIRED for safe delete p!
 };`,
+        examples: [
+          {
+            label: 'Normal: Observing Hidden vptr Increasing sizeof(Class)',
+            code: `#include <iostream>
+using namespace std;
+
+struct Plain   { int x; void f() {} };
+struct Poly    { int x; virtual void f() {} };
+
+int main() {
+    cout << "sizeof(Plain)=" << sizeof(Plain)
+         << " sizeof(Poly)=" << sizeof(Poly) << "\\n";
+    return 0;
+}`,
+            expectedOutput: 'sizeof(Plain)=4 sizeof(Poly)=16 (or 8 on 32-bit)',
+            whyItWorks: '`Plain` holds only `int x` (`4` bytes), whereas adding `virtual void f()` inserts a hidden `vptr` (`8` bytes on 64-bit, padded to `16` bytes total).',
+          },
+          {
+            label: 'Edge/Gotcha Trap: Virtual Call Inside Base Constructor Calls Base Version',
+            code: `#include <iostream>
+using namespace std;
+
+struct Base {
+    Base() { init(); } // Calls Base::init(), NOT Derived::init()!
+    virtual void init() { cout << "Base::init\\n"; }
+    virtual ~Base() {}
+};
+struct Derived : Base {
+    void init() override { cout << "Derived::init\\n"; }
+};
+
+int main() {
+    Derived d;
+    return 0;
+}`,
+            expectedOutput: 'Base::init',
+            whyItWorks: 'During `Base()`, `Derived` fields aren\'t initialized yet, so C++ sets `vptr` to `Base`\'s vtable; calling `Derived::init()` prematurely would touch uninitialized `Derived` state.',
+          },
+          {
+            label: 'Practical Scenario: Virtual Clone Pattern Replacing Virtual Constructors',
+            code: `#include <iostream>
+using namespace std;
+
+struct Doc {
+    virtual Doc* clone() const = 0; // Virtual copy idiom!
+    virtual void type() const = 0;
+    virtual ~Doc() {}
+};
+struct Pdf : Doc {
+    Doc* clone() const override { return new Pdf(*this); }
+    void type() const override { cout << "PDF\\n"; }
+};
+
+int main() {
+    Doc* a = new Pdf();
+    Doc* b = a->clone(); // Polymorphic copy without knowing concrete type!
+    b->type();
+    delete a; delete b;
+    return 0;
+}`,
+            expectedOutput: 'PDF',
+            whyItWorks: 'Since constructors cannot be `virtual`, C++ uses a virtual `clone()` method returning `new Concrete(*this)` to copy an object polymorphically through a `Base*` pointer.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'vptr', meaning: 'Hidden per-object pointer added whenever a class has at least 1 virtual method (increases sizeof).' },
-          { symbol: 'vtable', meaning: 'Static array of function pointers generated once per class containing virtual methods.' }
+          { symbol: 'vptr', meaning: 'Hidden per-object pointer added whenever a class has at least 1 `virtual` method (increases `sizeof`).' },
+          { symbol: 'vtable', meaning: 'Static array of function pointers generated once per class containing `virtual` methods.' }
         ],
         rememberHook:
-          'No `virtual static` (no `this`). No `virtual ctor` (vptr not built yet). YES `virtual ~dtor` (destroy bottom-up safely!).'
+          'No `virtual static` (no `this`). No `virtual ctor` (`vptr` not built yet). YES `virtual ~dtor` (destroy bottom-up safely!).',
+        checkQuestion: 'Why does `sizeof(Poly)` grow when you add a `virtual` function, and why do `virtual` calls inside `Base()` invoke `Base`\'s method instead of `Derived`\'s?'
       }
     ],
     memoryHooks: [

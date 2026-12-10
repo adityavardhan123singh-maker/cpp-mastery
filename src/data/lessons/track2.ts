@@ -17,11 +17,12 @@ export const TRACK2_LESSONS: LessonData[] = [
     ],
     conceptSteps: [
       {
-        title: '1. 1D & 2D Arrays (Contiguous Lockers)',
+        title: '1. 1D & 2D Arrays (Contiguous RAM Lockers)',
+        subtopics: ['0-Based Indexing (0 to n-1)', 'Partial Initialization & Zero-Fill', 'Out-of-Bounds UB Trap', '2D Matrices & Row-Major Order', 'Nested Loop Matrix Traversal'],
         analogy:
-          'A 1D array is one hallway of numbered apartments `0, 1, 2, ...`; a 2D array is an apartment building with `rows` floors and `cols` rooms per floor.',
+          'A **1D array** is one straight hallway of numbered lockers `0, 1, 2, ...`; a **2D array** is an apartment building with `rows` floors and `cols` rooms per floor!',
         explanation:
-          'Declaring `int a[5] = {10, 20};` places 5 `int`s side-by-side (the unmentioned trailing slots become `0`). Valid indices are `0` through `4` (`0` through `n-1`). Accessing `a[5]` goes out-of-bounds (Undefined Behavior!). A 2D matrix `int m[2][3]` has 2 rows x 3 columns, stored row 0 first then row 1 in RAM.',
+          'An **Array** stores a fixed number of same-type elements side-by-side in one contiguous strip of RAM. Declaring `int a[5] = {10, 20};` places `10` at index `0`, `20` at index `1`, and automatically sets the remaining trailing slots (`2, 3, 4`) to `0` (whereas leaving `int a[5];` completely uninitialized leaves garbage!). Because indexing starts at `0`, an array of size `n` has valid slots **`0` through `n - 1`** — touching `a[n]` or `a[-1]` reads/writes neighboring RAM (**Undefined Behavior!**). A **2D Matrix** `int m[2][3]` has `2` rows and `3` columns (`2 * 3 = 6` total elements), stored in **Row-Major Order** (all of row `0` first, then row `1`). Walk 2D arrays with an outer `row` loop and inner `col` loop.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -36,40 +37,146 @@ int main() {
     cout << "mat[1][2]=" << mat[1][2] << endl; // Row 1, Col 2 -> 6
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'a[0] ... a[n-1]', meaning: 'Zero-based indexing; last valid slot is n - 1' },
-          { symbol: 'mat[r][c]', meaning: '2D matrix element at row r, column c (Row-Major layout)' },
+        examples: [
+          {
+            label: 'Normal Case: Summing a 1D Array & Reading 2D Matrix',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int nums[4] = {5, 10, 15, 20};
+    int sum = 0;
+    for (int i = 0; i < 4; i++) {
+        sum += nums[i];
+    }
+    int grid[2][2] = {{1, 2}, {3, 4}};
+    cout << "Sum=" << sum << " grid[1][0]=" << grid[1][0] << endl;
+    return 0;
+}`,
+            expectedOutput: 'Sum=50 grid[1][0]=3',
+            whyItWorks: 'The loop runs `i = 0, 1, 2, 3` (`i < 4` stops safely before `4`), and `grid[1][0]` reads row `1`, column `0` (`3`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: Partial Zero-Fill & Safe Bounds',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int arr[5] = {7, 9}; // Slots 2, 3, 4 auto-become 0!
+    for (int i = 0; i < 5; i++) {
+        cout << arr[i] << " ";
+    }
+    cout << endl;
+    return 0;
+}`,
+            expectedOutput: '7 9 0 0 0 ',
+            whyItWorks: 'Providing at least one value inside `{ }` initializes every remaining slot to `0`, and `i < 5` prevents out-of-bounds access at `arr[5]`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Student Marks Table Row Averages',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int marks[2][3] = {{80, 90, 70}, {60, 75, 85}};
+    for (int r = 0; r < 2; r++) {
+        int rowSum = 0;
+        for (int c = 0; c < 3; c++) rowSum += marks[r][c];
+        cout << "Student " << r << " total=" << rowSum << "\\n";
+    }
+    return 0;
+}`,
+            expectedOutput: 'Student 0 total=240\nStudent 1 total=220',
+            whyItWorks: 'Row-major nested loops walk each student row cleanly and compute each row’s total.',
+          },
         ],
-        rememberHook: 'Size `n` means valid slots `0` to `n - 1`. Writing `a[n]` corrupts neighbor memory!',
+        symbolBreakdown: [
+          { symbol: 'a[0] ... a[n - 1]', meaning: 'Zero-based indexing; last valid slot is always `n - 1` (never `a[n]`!)' },
+          { symbol: 'int a[5] = {7};', meaning: 'Sets `a[0] = 7` and zero-initializes `a[1..4]` automatically' },
+          { symbol: 'mat[r][c]', meaning: '2D matrix element at row `r`, column `c` (stored row-by-row in RAM)' },
+        ],
+        rememberHook: 'Size `n` means valid slots `0` to `n - 1`. Writing `a[n]` corrupts neighboring memory!',
+        checkQuestion: 'Why does `int a[5] = {1};` fill slots `1..4` with `0` while `int a[5];` leaves garbage, and what is the last valid index of `a`? Ready for Topic 2?',
       },
       {
         title: '2. C-Strings & the \\0 Null Terminator',
+        subtopics: ['char Array + \\0 Stop Sign', 'N + 1 Capacity Rule', 'strlen vs sizeof Difference', 'Safe cin.getline(buf, N) vs gets()', 'Missing \\0 Garbage Hazard'],
         analogy:
-          '`"CAT"` takes 4 lockers, not 3: `[C][A][T][\\0]`. That trailing `\\0` is the STOP sign telling `cout` and `strlen` where the word ends.',
+          '`"CAT"` takes **4 lockers**, not 3: `[C][A][T][\\0]`. That trailing `\\0` is a red STOP sign telling `cout` and `strlen` where the word ends!',
         explanation:
-          'Without `\\0`, `cout << s` keeps reading random RAM bytes past your array! Use `cin.getline(buf, 100)` instead of old unsafe `gets()` (removed in modern compilers because it overflows buffers). Remember `strlen("CAT") == 3`, while `sizeof("CAT") == 4` (because `sizeof` counts the hidden `\\0`!).',
+          'In classic C and C++, a **C-String** is simply a `char` array ending with the **Null Terminator `\'\\0\'`** (ASCII numeric value `0`). Whenever you write `"CAT"` in double quotes, C++ automatically appends `\'\\0\'` at the end. If you forget space for `\'\\0\'` (like manually building `char bad[3] = {\'C\', \'A\', \'T\'};`), `cout << bad;` keeps reading random RAM bytes past your array until it bumps into a random zero byte! Remember the crucial distinction: **`strlen("CAT")` returns `3`** (counts letters before `\'\\0\'`), whereas **`sizeof("CAT")` returns `4`** (counts all bytes including `\'\\0\'`). To read a full line with spaces safely, use `cin.getline(buf, N)` — never use old unsafe `gets()`, which was removed from C++ because it cannot limit input length.',
         snippet: `#include <iostream>
 #include <cstring>
 using namespace std;
 
 int main() {
-    char word[10] = "CAT"; // Occupies C, A, T, \\0 (4 bytes)
+    char word[10] = "CAT"; // Occupies C, A, T, \\0 (4 bytes used)
     cout << "strlen=" << strlen(word)
          << " sizeof=" << sizeof(word) << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: "'\\0'", meaning: 'Null character (integer 0) marking the end of every C-string' },
-          { symbol: 'cin.getline(buf, N)', meaning: 'Reads a full line with spaces safely (replaces unsafe gets())' },
+        examples: [
+          {
+            label: 'Normal Case: strlen() vs sizeof() on a C-String Buffer',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char lang[] = "CPP"; // Compiler sizes it to 4: C, P, P, \\0
+    cout << "Text=" << lang << " len=" << strlen(lang)
+         << " bytes=" << sizeof(lang) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Text=CPP len=3 bytes=4',
+            whyItWorks: '`strlen` counts characters up to `\'\\0\'` (`3`), while `sizeof` returns the total array allocation including `\'\\0\'` (`4`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: Truncating Manually With \\0',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char msg[16] = "Hello World";
+    msg[5] = '\\0'; // Early STOP sign!
+    cout << "msg=" << msg << " len=" << strlen(msg) << endl;
+    return 0;
+}`,
+            expectedOutput: 'msg=Hello len=5',
+            whyItWorks: 'Both `cout` and `strlen` stop immediately at the first `\'\\0\'` at index `5`, ignoring `" World"` after it!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Safe Line Buffer Sizing (N + 1)',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char code[6] = "AB123"; // 5 chars + 1 slot for '\\0' = 6
+    cout << "ID=" << code << " LastChar=" << code[strlen(code) - 1] << endl;
+    return 0;
+}`,
+            expectedOutput: 'ID=AB123 LastChar=3',
+            whyItWorks: 'Declaring `char code[6]` leaves room for all `5` characters plus the mandatory trailing `\'\\0\'`.',
+          },
         ],
-        rememberHook: 'Need `N` letters? Declare `char s[N + 1];` so `\\0` fits!',
+        symbolBreakdown: [
+          { symbol: "'\\0'", meaning: 'Null character (integer `0`) marking the stop sign of every C-string' },
+          { symbol: 'strlen(s)', meaning: 'Counts characters BEFORE `\'\\0\'` (excludes the null byte)' },
+          { symbol: 'sizeof(s)', meaning: 'Returns total byte capacity of the array (includes `\'\\0\'`)' },
+          { symbol: 'cin.getline(buf, N)', meaning: 'Safely reads up to `N - 1` chars including spaces and adds `\'\\0\'`' },
+        ],
+        rememberHook: 'Need `N` letters? Declare `char s[N + 1];` so `\'\\0\'` always fits! `strlen` stops at `\'\\0\'`; `sizeof` counts all bytes.',
+        checkQuestion: 'Why does `"CAT"` require `char s[4]` instead of `char s[3]`, and why does `strlen("CAT")` return `3` while `sizeof("CAT")` returns `4`? Ready for Topic 3?',
       },
       {
         title: '3. Essential <cstring> Functions',
+        subtopics: ['Why s1 == s2 and s1 = s2 Fail', 'strcpy / strncpy & strcat', 'strcmp(a, b) == 0 Trap', 'strstr Substring Search', 'strtok Token Splitting'],
         analogy:
-          'You cannot compare or copy two houses just by writing `h1 == h2` or `h1 = h2` — C++ compares their street addresses! `<cstring>` walks the characters for you.',
+          'You cannot check if two houses have matching furniture just by comparing their street addresses (`h1 == h2`)! `<cstring>` helpers walk room-by-room comparing the letters inside.',
         explanation:
-          'Because C-string arrays decay to addresses, NEVER write `s1 == s2` or `s1 = s2`! Use `<cstring>`: `strcpy(dest, src)` copies, `strcat(dest, src)` appends (ensure `dest` is big enough!), `strcmp(a, b)` returns `0` if identical (`< 0` if `a < b`, `> 0` if `a > b`), `strstr(haystack, needle)` finds a substring pointer or `NULL`, and `strtok(str, delim)` splits tokens by modifying separators into `\\0` in place.',
+          'Because a C-string array name decays to its RAM starting address, writing `s1 == s2` compares memory addresses (almost always false!), and `s1 = s2` won’t even compile! Instead, include `<cstring>` and use: **`strcpy(dest, src)`** to copy `src` into `dest` (`strncpy` limits copy length), **`strcat(dest, src)`** to append `src` onto `dest` (ensure `dest` has enough capacity for both strings plus `\'\\0\'`!), **`strcmp(a, b)`** to compare alphabetically — **TRAP:** `strcmp` returns **`0`** when strings are EQUAL (`< 0` if `a` comes before `b`, `> 0` if `a` comes after `b`), so ALWAYS write `if (strcmp(a, b) == 0)`! Also know **`strstr(haystack, needle)`** (returns a pointer to the first match or `NULL`) and **`strtok(s, delim)`** (splits tokens in place by writing `\'\\0\'` over delimiters; pass `NULL` on subsequent calls).',
         snippet: `#include <iostream>
 #include <cstring>
 using namespace std;
@@ -85,20 +192,78 @@ int main() {
     }
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'strcmp(a, b) == 0', meaning: 'TRUE only when both strings match character-by-character!' },
-          { symbol: 'strcpy / strcat', meaning: 'Copy and append into a destination buffer large enough to hold \\0' },
-          { symbol: 'strstr(s, sub)', meaning: 'Returns pointer to first match of sub in s, or NULL' },
-          { symbol: 'strtok(s, ",")', meaning: 'Splits string into tokens (pass NULL on subsequent calls)' },
+        examples: [
+          {
+            label: 'Normal Case: Copy, Append & Compare With <cstring>',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char first[30] = "Code";
+    char full[30];
+    strcpy(full, first);
+    strcat(full, "Craft");
+    cout << full << " cmp=" << strcmp(full, "CodeCraft") << endl;
+    return 0;
+}`,
+            expectedOutput: 'CodeCraft cmp=0',
+            whyItWorks: '`strcpy` copies `"Code"`, `strcat` appends `"Craft"`, and `strcmp` returns `0` because `"CodeCraft"` matches identically.',
+          },
+          {
+            label: 'Edge Case / Common Trap: strcmp == 0 & strstr NULL Check',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char text[] = "learn_cpp_fast";
+    char* found = strstr(text, "cpp");
+    if (found != NULL) {
+        cout << "Found tail: " << found << endl;
+    }
+    cout << "apple vs banana: " << (strcmp("apple", "banana") < 0) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Found tail: cpp_fast\napple vs banana: 1',
+            whyItWorks: '`strstr` returns a pointer starting at `"cpp"` (`!= NULL`), and `strcmp("apple", "banana")` is negative (`< 0`) because `\'a\'` precedes `\'b\'`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Splitting CSV Fields With strtok',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char csv[] = "Alice,92,Pass";
+    char* tok = strtok(csv, ",");
+    while (tok != NULL) {
+        cout << "[" << tok << "] ";
+        tok = strtok(NULL, ","); // Pass NULL to continue same string!
+    }
+    cout << endl;
+    return 0;
+}`,
+            expectedOutput: '[Alice] [92] [Pass] ',
+            whyItWorks: 'The first `strtok(csv, ",")` returns `"Alice"`, and subsequent `strtok(NULL, ",")` calls resume from where the last delimiter was replaced by `\'\\0\'`.',
+          },
         ],
-        rememberHook: '`strcmp(a, b) == 0` means EQUAL! (Not `strcmp == 1` — `0` means zero difference!)',
+        symbolBreakdown: [
+          { symbol: 'strcmp(a, b) == 0', meaning: 'TRUE only when `a` and `b` match character-for-character (`0` = zero difference!)' },
+          { symbol: 'strcpy / strcat', meaning: 'Copy or append into a destination buffer large enough to hold the result + `\'\\0\'`' },
+          { symbol: 'strstr(s, sub)', meaning: 'Returns pointer to first occurrence of `sub` inside `s`, or `NULL` if missing' },
+          { symbol: 'strtok(s, ",")', meaning: 'Splits tokens in place (pass `NULL` on the 2nd+ calls until it returns `NULL`)' },
+        ],
+        rememberHook: '`strcmp(a, b) == 0` means EQUAL! (`0` means zero difference — writing `if (strcmp(a, b))` does the exact opposite!)',
+        checkQuestion: 'Why does `if (s1 == s2)` fail on two `char` arrays, and why does `strcmp(s1, s2)` return `0` when they match? Ready for Topic 4?',
       },
       {
-        title: '4. ASCII Character Math & atoi / strrev Note',
+        title: '4. ASCII Character Math, atoi/atof & In-Place Reversal',
+        subtopics: ['ASCII Codes (0=48, A=65, a=97)', 'Digit Math (ch - \'0\')', 'Case Conversion (ch - 32 / <cctype>)', 'atoi / atof / atol (<cstdlib>)', 'Portable 2-Pointer Reverse vs strrev'],
         analogy:
-          'Every letter is secretly just an integer number on an ASCII chart: `\'A\'` is 65, `\'a\'` is 97, and `\'0\'` is 48.',
+          'Every character on your keyboard is secretly just a number on an **ASCII chart**: `\'0\'` is `48`, `\'A\'` is `65`, and `\'a\'` is `97` — so letters obey simple addition and subtraction!',
         explanation:
-          'You can convert digits and case using simple math: digit value = `ch - \'0\'`; lowercase to UPPERCASE = `ch - (\'a\' - \'A\')` (subtract 32, or use `toupper(ch)` from `<cctype>`). To convert `"123"` to integer `123`, use `atoi(str)` (`<cstdlib>`). Note: `strrev`/`strlwr`/`strupr` are non-standard DOS/MSVC extensions that fail on Clang/GCC — in portable Classic C++, reverse a string using a 2-pointer `for`/`while` swap loop!',
+          'Because `char` stores a tiny ASCII integer, you can convert characters without giant `if` chains: a digit `\'0\'..\'9\'` becomes an integer via **`ch - \'0\'`** (for example `\'7\' - \'0\' == 7`), and lowercase `\'a\'..\'z\'` becomes uppercase `\'A\'..\'Z\'` by subtracting `32` (`\'a\' - \'A\' == 32`, or call `toupper(ch)` from `<cctype>`). To parse whole number strings like `"42"` or decimal strings like `"3.14"`, use **`atoi(str)`**, **`atol(str)`**, or **`atof(str)`** from `<cstdlib>`. Note: old textbook helpers `strrev`, `strlwr`, and `strupr` are non-standard DOS/MSVC extensions that fail to compile on modern Clang/GCC — in portable C++, reverse any C-string cleanly with a **2-pointer swap loop** (`i = 0`, `j = strlen(s) - 1`)!',
         snippet: `#include <iostream>
 #include <cstring>
 #include <cstdlib>
@@ -111,17 +276,75 @@ int main() {
     char word[] = "cpp";
     for (int i = 0; word[i] != '\\0'; i++) {
         if (word[i] >= 'a' && word[i] <= 'z') {
-            word[i] = word[i] - 32; // 'a'..'z' -> 'A'..'Z'
+            word[i] = (char)(word[i] - 32); // 'a'..'z' -> 'A'..'Z'
         }
     }
     cout << val << " " << word << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: "ch - '0'", meaning: "Converts char digit ('0'..'9') to int (0..9)" },
-          { symbol: "atoi / atof / atol", meaning: "Parses C-string to int / double / long (<cstdlib>)" },
+        examples: [
+          {
+            label: 'Normal Case: Digit Char Math & Uppercase Conversion',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    char digit = '9';
+    int num = digit - '0';
+    char ch = 'm';
+    char upper = (char)(ch - ('a' - 'A'));
+    cout << (num + 1) << " " << upper << endl;
+    return 0;
+}`,
+            expectedOutput: '10 M',
+            whyItWorks: '`\'9\' - \'0\'` computes `57 - 48 = 9`, and subtracting `32` shifts `\'m\'` (`109`) to `\'M\'` (`77`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: Portable 2-Pointer Reverse (No strrev!)',
+            code: `#include <iostream>
+#include <cstring>
+using namespace std;
+
+int main() {
+    char s[] = "hello";
+    int l = 0, r = (int)strlen(s) - 1;
+    while (l < r) {
+        char tmp = s[l];
+        s[l] = s[r];
+        s[r] = tmp;
+        l++;
+        r--;
+    }
+    cout << s << endl;
+    return 0;
+}`,
+            expectedOutput: 'olleh',
+            whyItWorks: 'Swapping outer letters inward stops at `l >= r`, works on odd, even, and empty strings (`r = -1`), and compiles everywhere without non-standard `strrev`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Parsing Price String With atof()',
+            code: `#include <iostream>
+#include <cstdlib>
+using namespace std;
+
+int main() {
+    char priceText[] = "19.50";
+    char qtyText[] = "4";
+    double total = atof(priceText) * atoi(qtyText);
+    cout << "Order Total = " << total << endl;
+    return 0;
+}`,
+            expectedOutput: 'Order Total = 78',
+            whyItWorks: '`atof("19.50")` returns `19.5` and `atoi("4")` returns `4`, allowing real math on text inputs.',
+          },
         ],
-        rememberHook: '`ASCII`: `\'A\'=65`, `\'a\'=97` (diff 32), `\'0\'=48`. Difference between `a` and `b` is zero in `strcmp`!',
+        symbolBreakdown: [
+          { symbol: "ch - '0'", meaning: 'Converts ASCII digit `\'0\'..\'9\'` to integer `0..9`' },
+          { symbol: 'ch - 32', meaning: 'Converts lowercase `\'a\'..\'z\'` to uppercase `\'A\'..\'Z\'` (or use `toupper(ch)`)' },
+          { symbol: 'atoi / atof / atol', meaning: 'From `<cstdlib>`: converts C-string text to `int` / `double` / `long`' },
+        ],
+        rememberHook: 'ASCII: `\'0\' = 48`, `\'A\' = 65`, `\'a\' = 97` (gap `32`). Never rely on non-standard `strrev` — write a 2-pointer `while (l < r)` swap!',
+        checkQuestion: 'How does `\'7\' - \'0\'` turn into integer `7`, and why should we write a 2-pointer loop instead of calling `strrev`? Ready for Chapter 6?',
       },
     ],
     memoryHooks: [
@@ -341,11 +564,12 @@ char ok[5] = "code";`,
     ],
     conceptSteps: [
       {
-        title: '1. Function Prototypes & the 4 Argument/Return Types',
+        title: '1. Function Prototypes, Library Functions & the 4 Categories',
+        subtopics: ['Library (<cmath>) vs User-Defined', 'Prototypes vs Definitions', '4 Argument/Return Combinations', 'Actual vs Formal Parameters', 'Early return Exit'],
         analogy:
-          'A Prototype at the top of the file is a menu item ("Burger: takes ingredients, gives Burger") so `main()` knows the helper exists even if the recipe is written at the bottom.',
+          'A **Prototype** at the top of your file is a restaurant menu item ("Square: takes 1 `int`, gives back 1 `int`") so `main()` can order it right away even if the kitchen recipe sits below `main()`!',
         explanation:
-          'User-defined functions follow 4 classic patterns: (1) `void greet()` (no args, no return), (2) `void printSum(int a, int b)` (args, no return), (3) `int readCode()` (no args, return), and (4) `int add(int a, int b)` (args, return). A Prototype `int add(int, int);` ends with `;` and goes above `main()`.',
+          'Functions break huge programs into small, reusable, testable pieces. **Library functions** like `sqrt(16.0)` and `pow(2.0, 3)` (`<cmath>`) come ready-made, while **User-defined functions** follow `ReturnType name(Params) { ... }`. They fall into 4 classic categories: **(1)** No args + No return (`void greet()`), **(2)** Args + No return (`void printSum(int a, int b)`), **(3)** No args + Return (`int getCode()`), and **(4)** Args + Return (`int square(int n)`). Values passed at the call site (`5` in `square(5)`) are **Actual parameters (arguments)**, and the receiving local names (`int n`) are **Formal parameters**. Writing a **Prototype** (`int square(int n);` ending with `;`) above `main()` lets the compiler verify calls before seeing the `{ }` body below `main()`.',
         snippet: `#include <iostream>
 #include <cmath>
 using namespace std;
@@ -361,24 +585,81 @@ int main() {
 int square(int n) { // Definition
     return n * n;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Prototype', meaning: 'Forward declaration above main() ending with semicolon ;' },
-          { symbol: 'Actual args', meaning: 'Values placed inside the call, e.g., `5` in `square(5)`' },
-          { symbol: 'Formal args', meaning: 'Local parameter names inside definition, e.g., `int n`' },
+        examples: [
+          {
+            label: 'Normal Case: Prototype + Reusable Helper Functions',
+            code: `#include <iostream>
+using namespace std;
+
+void printLine();
+int add(int a, int b);
+
+int main() {
+    printLine();
+    cout << "Sum = " << add(12, 8) << endl;
+    return 0;
+}
+
+void printLine() { cout << "--- RESULT ---\\n"; }
+int add(int a, int b) { return a + b; }`,
+            expectedOutput: '--- RESULT ---\nSum = 20',
+            whyItWorks: 'Prototypes above `main()` let `main()` call `printLine` (no args, `void`) and `add` (2 args, returns `int`), whose bodies live cleanly below `main()`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Early return & Missing Return Value Trap',
+            code: `#include <iostream>
+using namespace std;
+
+bool isPositive(int x) {
+    if (x <= 0) return false; // Exits immediately!
+    return true;
+}
+
+int main() {
+    cout << isPositive(-5) << " " << isPositive(7) << endl;
+    return 0;
+}`,
+            expectedOutput: '0 1',
+            whyItWorks: 'Every path in a non-`void` function MUST hit a `return` statement; hitting `return false;` exits immediately without running the rest of the function.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Geometry Hypotenuse Calculator (<cmath>)',
+            code: `#include <iostream>
+#include <cmath>
+using namespace std;
+
+double hypotenuse(double a, double b) {
+    return sqrt(a * a + b * b);
+}
+
+int main() {
+    cout << "Hypotenuse(3, 4) = " << hypotenuse(3.0, 4.0) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Hypotenuse(3, 4) = 5',
+            whyItWorks: '`hypotenuse` combines standard `<cmath>` `sqrt()` with clean parameters `(a, b)` to hide the formula from `main()`.',
+          },
         ],
-        rememberHook: 'Prototype has `;`, Definition has `{ }`. Always check all 4 Void/Return combinations!',
+        symbolBreakdown: [
+          { symbol: 'Prototype;', meaning: 'Forward declaration above `main()` ending with `;` (no `{ }` body)' },
+          { symbol: 'void', meaning: 'Return type meaning "this function performs an action and returns no value"' },
+          { symbol: 'Actual vs Formal', meaning: 'Caller value passed in (`5`) vs local parameter variable (`int n`)' },
+        ],
+        rememberHook: 'Prototype ends with `;`, Definition has `{ }`, and non-`void` functions MUST `return` a value on every path!',
+        checkQuestion: 'What is the difference between a function Prototype and Definition, and between Actual vs Formal parameters? Ready for Topic 2?',
       },
       {
-        title: '2. Call by Value vs Call by Reference (&) & const&',
+        title: '2. Call by Value vs Call by Reference (&) & Passing Arrays',
+        subtopics: ['Call by Value (Photocopy)', 'Call by Reference (int& Alias)', 'const T& Read-Only Efficiency', 'Array Decay & Passing int n', 'sizeof(arr) Parameter Trap'],
         analogy:
-          '`void f(int x)` edits a Xerox photocopy (`x` changes, original stays untouched). `void f(int& x)` opens a direct wire back to the caller’s original box.',
+          '`void f(int x)` hands your friend a **Xerox photocopy** of your notes (`x` changes, your original stays untouched). `void f(int& x)` connects a **direct wire** straight to your original box!',
         explanation:
-          'Use Call by Value (`int x`) for tiny read-only numbers. Use Call by Reference (`int& x`) when you MUST modify the caller’s variable (like `swapNums(a, b)`). Classic C also passes pointers (`swapPtr(&a, &b)`). Note: if you pass an array `int a[]`, C++ sends the array’s starting address automatically — edits inside modify the original array!',
+          'When you pass by **Value** (`void f(int x)`), C++ copies the caller’s value into a brand-new local variable inside `f` — great for small read-only numbers, yet edits inside `f` vanish when `f` returns! When a function MUST modify the caller’s variable (like `swapVals(a, b)`), use **Call by Reference (`int& x`)**, which makes `x` an alias directly bound to the caller’s RAM box (in C-style code, pointers `int* x` achieve the same effect). For large objects you only want to read without copying, use `const T&`! **Array rule:** passing `int arr[]` ALWAYS sends the starting RAM address of `arr[0]` automatically (so edits inside `f` mutate the caller’s array!), and `sizeof(arr)` inside `f` returns pointer size (`4` or `8` bytes), NOT array bytes — so ALWAYS pass `int n` separately!',
         snippet: `#include <iostream>
 using namespace std;
 
-void badSwap(int x, int y) { int t = x; x = y; y = t; }      // Photocopy!
-void goodSwap(int& x, int& y) { int t = x; x = y; y = t; }  // Real alias!
+void badSwap(int x, int y) { int t = x; x = y; y = t; }     // Photocopy!
+void goodSwap(int& x, int& y) { int t = x; x = y; y = t; } // Real alias!
 
 int main() {
     int a = 10, b = 20;
@@ -388,19 +669,84 @@ int main() {
     cout << "After goodSwap: " << a << " " << b << endl; // 20 10!
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'int x', meaning: 'Call by value: gets a copy; caller variable stays unchanged' },
-          { symbol: 'int& x', meaning: 'Call by reference (C++ alias): edits caller variable directly' },
-          { symbol: 'int arr[], int n', meaning: 'Arrays always decay to a pointer + pass length n explicitly!' },
+        examples: [
+          {
+            label: 'Normal Case: Value Copy vs Reference Alias Swap',
+            code: `#include <iostream>
+using namespace std;
+
+void addCopy(int x) { x += 50; }
+void addReal(int& x) { x += 50; }
+
+int main() {
+    int score = 10;
+    addCopy(score);
+    cout << "After copy=" << score << " ";
+    addReal(score);
+    cout << "After ref=" << score << endl;
+    return 0;
+}`,
+            expectedOutput: 'After copy=10 After ref=60',
+            whyItWorks: '`addCopy` modifies only its local stack copy, whereas `addReal(int& x)` modifies `score` in `main()` directly.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Arrays Always Mutate Caller & Need Length n',
+            code: `#include <iostream>
+using namespace std;
+
+void zeroFirst(int arr[], int n) {
+    if (n > 0) arr[0] = 0; // Modifies caller's array directly!
+}
+
+int main() {
+    int nums[3] = {99, 2, 3};
+    zeroFirst(nums, 3);
+    cout << nums[0] << " " << nums[1] << " " << nums[2] << endl;
+    return 0;
+}`,
+            expectedOutput: '0 2 3',
+            whyItWorks: '`arr` receives the address of `nums[0]` (no copy is made!), and passing `n = 3` lets `zeroFirst` check `n > 0` safely.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Returning Multiple Results via Out-Parameters',
+            code: `#include <iostream>
+using namespace std;
+
+void minMax(const int arr[], int n, int& outMin, int& outMax) {
+    outMin = outMax = arr[0];
+    for (int i = 1; i < n; i++) {
+        if (arr[i] < outMin) outMin = arr[i];
+        if (arr[i] > outMax) outMax = arr[i];
+    }
+}
+
+int main() {
+    int temps[4] = {22, 18, 31, 25};
+    int lo, hi;
+    minMax(temps, 4, lo, hi);
+    cout << "Min=" << lo << " Max=" << hi << endl;
+    return 0;
+}`,
+            expectedOutput: 'Min=18 Max=31',
+            whyItWorks: 'Because a C++ function returns only one value directly, reference parameters `int& outMin, int& outMax` send two answers back cleanly.',
+          },
         ],
-        rememberHook: 'Need `swap(a, b)` to stick? Put `&` on the parameters!',
+        symbolBreakdown: [
+          { symbol: 'int x', meaning: 'Call by value: receives a copy; caller variable stays untouched' },
+          { symbol: 'int& x', meaning: 'Call by reference: alias to caller’s variable; edits change the original' },
+          { symbol: 'const int arr[]', meaning: 'Array decays to starting address; `const` prevents accidental edits' },
+          { symbol: 'int n', meaning: 'Always pass array length `n` explicitly because `sizeof(arr)` loses array size!' },
+        ],
+        rememberHook: 'Need `swap(a, b)` to stick? Put `&` on the parameters! Passing an array? Always pass `int n` alongside it!',
+        checkQuestion: 'Why does `void f(int x)` leave `main()`’s variable unchanged while `void f(int arr[])` modifies `main()`’s array? Ready for Topic 3?',
       },
       {
-        title: '3. How Recursion Works (Base Case + Smaller Step)',
+        title: '3. How Recursion Works (Base Case, Smaller Step & Call Stack)',
+        subtopics: ['2 Mandatory Parts: Base Case + Recursive Step', 'Call Stack Frames Push & Unwind', 'Tracing fact(n) & sumDigits(n)', 'Stack Overflow Crash Trap'],
         analogy:
-          'Imagine nested Russian dolls: keep opening a smaller doll until you hit the tiniest solid doll at the center (`Base Case`), then close each doll back up while carrying your answer upward.',
+          'Imagine nested Russian dolls: you open a slightly smaller doll each step until you reach the tiniest solid doll in the center (**Base Case**), and then close each doll back up carrying your answer upward!',
         explanation:
-          'Every recursive function needs TWO parts: (1) Base Case — the tiny input you solve immediately WITHOUT calling yourself (e.g., `n <= 1`), and (2) Recursive Step — call yourself on a strictly smaller input (e.g., `n - 1` or `n / 10`). Each call pushes a brand-new Stack Frame onto RAM. Missing or unreachable Base Case causes Infinite Recursion -> Stack Overflow!',
+          '**Recursion** happens when a function solves a problem by calling **itself** on a strictly smaller version of the same problem. Every working recursive function MUST have two pieces: **(1) Base Case** — the simplest tiny input answered directly WITHOUT recursing (for example `if (n <= 1) return 1;`), and **(2) Recursive Step** — shrinking the input toward that base case (`fact(n - 1)` or `sumDigits(n / 10)`). Under the hood, every recursive call pushes a brand-new **Stack Frame** (holding its own copy of `n` and return address) onto the CPU Call Stack, then pops frames cleanly as answers return. Missing or unreachable Base Cases recurse forever until RAM runs out — a **Stack Overflow** crash!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -418,18 +764,76 @@ int main() {
     cout << "5!=" << fact(5) << " sum(472)=" << sumDigits(472) << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'Base case', meaning: 'Stops recursion cleanly (e.g. if (n <= 1) return 1;)' },
-          { symbol: 'Call stack frame', meaning: 'Separate RAM copy of n & return address for each call depth' },
+        examples: [
+          {
+            label: 'Normal Case: Factorial & Recursive Digit Sum',
+            code: `#include <iostream>
+using namespace std;
+
+long long fact(int n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+}
+
+int main() {
+    cout << "4! = " << fact(4) << endl;
+    return 0;
+}`,
+            expectedOutput: '4! = 24',
+            whyItWorks: 'The chain `fact(4) -> fact(3) -> fact(2) -> fact(1)` reaches base `1`, then unwinds `2 * 1 = 2`, `3 * 2 = 6`, `4 * 6 = 24`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Base Case Guards 0 & Negative Inputs',
+            code: `#include <iostream>
+using namespace std;
+
+int sumDigits(int n) {
+    if (n <= 0) return 0; // <= 0 stops safely even if 0 or negative!
+    return (n % 10) + sumDigits(n / 10);
+}
+
+int main() {
+    cout << sumDigits(0) << " " << sumDigits(905) << endl;
+    return 0;
+}`,
+            expectedOutput: '0 14',
+            whyItWorks: 'Writing `n <= 0` instead of `n == 0` protects against infinite recursion if a negative number is ever passed.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Countdown Printer (Pre vs Post Unwind)',
+            code: `#include <iostream>
+using namespace std;
+
+void countUp(int n) {
+    if (n <= 0) return;
+    countUp(n - 1);       // Recurse FIRST
+    cout << n << " ";     // Prints while stack unwinds!
+}
+
+int main() {
+    countUp(4);
+    cout << endl;
+    return 0;
+}`,
+            expectedOutput: '1 2 3 4 ',
+            whyItWorks: 'Because `cout` sits **after** the recursive call, frames print `1`, `2`, `3`, `4` as the call stack unwinds bottom-up!',
+          },
         ],
-        rememberHook: 'Recursion checklist: (1) Does every path shrink toward Base Case? (2) Does Base Case return directly?',
+        symbolBreakdown: [
+          { symbol: 'Base case', meaning: 'Stopping rule returning directly without making another recursive call' },
+          { symbol: 'Recursive step', meaning: 'Calls itself on a strictly smaller input guaranteed to reach the Base Case' },
+          { symbol: 'Call stack frame', meaning: 'Private RAM slice holding each call’s own `n` and return address' },
+        ],
+        rememberHook: 'Recursion checklist: (1) Does every path shrink toward the Base Case? (2) Does the Base Case return immediately?',
+        checkQuestion: 'Why did `countUp(4)` print `1 2 3 4` instead of `4 3 2 1`, and what causes a Stack Overflow crash? Ready for Topic 4?',
       },
       {
         title: '4. Recursive Power & Recursive Binary Search',
+        subtopics: ['Recursive power(base, exp)', 'Sorted-Array Rule for Binary Search', 'Overflow-Safe Midpoint Formula', 'O(log n) Halving Search Window', 'low > high Not-Found Base Case'],
         analogy:
-          'Instead of flipping every page from page 1, Binary Search opens the middle page of a dictionary and throws away half the book every step.',
+          'Instead of checking every page of a dictionary from page 1, **Binary Search** opens the **middle page** and throws away half the dictionary on every single step!',
         explanation:
-          'Classic recursive algorithms: Power `power(base, exp)` returns `1` when `exp == 0`, else `base * power(base, exp - 1)`. Recursive Binary Search finds `key` in a sorted array `[low..high]`: if `low > high` return `-1`; check `mid = low + (high - low) / 2` (safe against overflow!); if `a[mid] == key` return `mid`; else recurse left or right half!',
+          'Two classic recursive algorithms show recursion’s power: **(1) Power** `power(base, exp)` returns `1` when `exp == 0`, otherwise `1LL * base * power(base, exp - 1)` (using `1LL` to guard against 32-bit overflow!). **(2) Recursive Binary Search** finds `key` inside a **SORTED** array `[low..high]` in `O(log n)` steps instead of scanning every item: if `low > high`, the window is empty so return `-1`; otherwise compute `int mid = low + (high - low) / 2;` (never `(low + high) / 2`, which can overflow on huge indices!). If `a[mid] == key` return `mid`; if `key < a[mid]` recurse left `[low .. mid - 1]`; else recurse right `[mid + 1 .. high]`.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -440,11 +844,74 @@ int binSearch(int a[], int low, int high, int key) {
     if (key < a[mid]) return binSearch(a, low, mid - 1, key);
     return binSearch(a, mid + 1, high, key);
 }`,
-        symbolBreakdown: [
-          { symbol: 'low + (high - low)/2', meaning: 'Overflow-safe midpoint formula' },
-          { symbol: 'low > high -> -1', meaning: 'Base case when search window becomes empty' },
+        examples: [
+          {
+            label: 'Normal Case: Finding an Element in a Sorted Array',
+            code: `#include <iostream>
+using namespace std;
+
+int binSearch(int a[], int low, int high, int key) {
+    if (low > high) return -1;
+    int mid = low + (high - low) / 2;
+    if (a[mid] == key) return mid;
+    if (key < a[mid]) return binSearch(a, low, mid - 1, key);
+    return binSearch(a, mid + 1, high, key);
+}
+
+int main() {
+    int arr[5] = {4, 10, 18, 25, 42};
+    cout << "Index of 25 = " << binSearch(arr, 0, 4, 25) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Index of 25 = 3',
+            whyItWorks: '`mid = 2` (`18`), `25 > 18` searches `[3..4]`, `mid = 3` (`25`) matches and returns index `3` in just 2 steps!',
+          },
+          {
+            label: 'Edge Case / Common Trap: Key Missing Returns -1 (low > high)',
+            code: `#include <iostream>
+using namespace std;
+
+int binSearch(int a[], int low, int high, int key) {
+    if (low > high) return -1;
+    int mid = low + (high - low) / 2;
+    if (a[mid] == key) return mid;
+    if (key < a[mid]) return binSearch(a, low, mid - 1, key);
+    return binSearch(a, mid + 1, high, key);
+}
+
+int main() {
+    int arr[4] = {10, 20, 30, 40};
+    cout << "Search 25 -> " << binSearch(arr, 0, 3, 25) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Search 25 -> -1',
+            whyItWorks: 'Excluding `mid` (`mid - 1` or `mid + 1`) guarantees the window shrinks strictly until `low > high`, triggering `-1`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Safe 64-Bit Recursive Power',
+            code: `#include <iostream>
+using namespace std;
+
+long long power(int base, int exp) {
+    if (exp == 0) return 1;
+    return 1LL * base * power(base, exp - 1);
+}
+
+int main() {
+    cout << "2^10 = " << power(2, 10) << endl;
+    return 0;
+}`,
+            expectedOutput: '2^10 = 1024',
+            whyItWorks: '`exp == 0` returns `1` as the base case, and `1LL *` keeps multiplications in 64-bit `long long`.',
+          },
         ],
-        rememberHook: 'Binary Search works ONLY on a SORTED array and cuts the range in half every call.',
+        symbolBreakdown: [
+          { symbol: 'low + (high - low) / 2', meaning: 'Overflow-safe midpoint formula avoiding `(low + high)` overflow' },
+          { symbol: 'low > high -> -1', meaning: 'Base case triggered when the search range shrinks to empty' },
+          { symbol: 'mid - 1 / mid + 1', meaning: 'Excludes already-checked `mid` so recursion never loops infinitely' },
+        ],
+        rememberHook: 'Binary Search requires a **SORTED** array, uses `low + (high - low) / 2`, and halves `[low..high]` until `low > high`!',
+        checkQuestion: 'Why must the input array be sorted for Binary Search, and why do we recurse on `mid - 1` / `mid + 1` instead of `mid`? Ready for Chapter 7?',
       },
     ],
     memoryHooks: [
@@ -674,18 +1141,19 @@ int goodFact(int n) {
     ],
     conceptSteps: [
       {
-        title: '1. & (Address-of), * (Dereference) & the 4 Pointer States',
+        title: '1. Pointers Basics (&, *) & the 4 Pointer States (NULL, Wild, Void*, Dangling)',
+        subtopics: ['Memory Addresses & &x', 'Declaring int* p & Dereferencing *p', 'NULL / nullptr Safe Guard', 'Wild vs Dangling Pointer Danger', 'Generic void* Casting'],
         analogy:
-          '`&` prints a house’s GPS coordinates; `*` drives there and changes what’s inside the house!',
+          'If variable `x` is a locker storing `42`, a **Pointer `p`** is a sticky note holding Locker #104’s street address (`&x`). Writing `*p` walks to Locker #104 and opens the door!',
         explanation:
-          'Always initialize pointers immediately — either to `&var` or to `NULL`. NEVER dereference an uninitialized **Wild Pointer** (random address garbage), a **`NULL` Pointer** (always check `if (p != NULL)` first!), or a **Dangling Pointer** (a pointer still holding the address of a destroyed local variable or `delete`d block!). A **`void*`** generic pointer can hold any data address (`void* vp = &x;`), but you MUST cast `(int*)vp` before `*` dereferencing it.',
+          'Every variable lives at a numbered byte address in RAM. Applying **`&x` (Address-of)** gives that RAM address, and **`int* p = &x;`** stores it inside pointer `p`. Later, **`*p` (Dereference)** follows the address inside `p` to read or overwrite `x` directly! Every pointer must be initialized immediately — either to `&var` or **`NULL` / `nullptr`** (an intentionally empty address you MUST guard with `if (p != NULL)` before writing `*p`). Beware three dangerous pointer states: **(1) Wild Pointer** (uninitialized `int* p;` pointing at random garbage RAM), **(2) Dangling Pointer** (once valid, now pointing at freed heap memory or a dead function’s local variable!), and **(3) `void*` Generic Pointer** (can hold any address like `void* vp = &x;`, yet C++ forbids dereferencing `*vp` directly — you MUST cast `(int*)vp` first!).',
         snippet: `#include <iostream>
 using namespace std;
 
 int main() {
     int x = 42;
-    int* p = &x;     // p holds address of x
-    *p = 99;         // modifies x through p!
+    int* p = &x;      // p holds address of x
+    *p = 99;          // modifies x through p!
 
     int* safe = NULL; // Safe empty pointer (NEVER *safe!)
     void* gen = &x;   // Generic pointer -> cast before reading!
@@ -693,20 +1161,80 @@ int main() {
     if (safe == NULL) cout << "safe is NULL" << endl;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: '&x', meaning: 'Address-of operator: gives RAM location of x' },
-          { symbol: '*p', meaning: 'Dereference: reads or writes the value stored at address p' },
-          { symbol: 'Wild vs Dangling', meaning: 'Wild = uninitialized; Dangling = points to freed/expired RAM!' },
-          { symbol: 'void* vp', meaning: 'Untyped address; cast `*(int*)vp` before dereferencing' },
+        examples: [
+          {
+            label: 'Normal Case: Reading & Mutating Through a Pointer',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int score = 50;
+    int* ptr = &score;
+    *ptr = *ptr + 25; // Follows ptr to score -> 75!
+    cout << "score=" << score << " *ptr=" << *ptr << endl;
+    return 0;
+}`,
+            expectedOutput: 'score=75 *ptr=75',
+            whyItWorks: '`ptr` stores `&score`, so reading or writing `*ptr` reads and updates `score` in place.',
+          },
+          {
+            label: 'Edge Case / Common Trap: NULL Guard & Casting void*',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int val = 18;
+    int* maybe = NULL;
+    if (maybe != NULL) {
+        cout << *maybe << "\\n";
+    } else {
+        cout << "Skipped NULL safely\\n";
+    }
+    void* generic = &val;
+    cout << "Unpacked void* = " << *(int*)generic << endl;
+    return 0;
+}`,
+            expectedOutput: 'Skipped NULL safely\nUnpacked void* = 18',
+            whyItWorks: 'Checking `maybe != NULL` avoids a Segmentation Fault crash, and `*(int*)generic` tells C++ the exact type size (`4`-byte `int`) before dereferencing.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: C-Style Pointer Swap Function',
+            code: `#include <iostream>
+using namespace std;
+
+void ptrSwap(int* a, int* b) {
+    if (a == NULL || b == NULL) return;
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+int main() {
+    int left = 10, right = 90;
+    ptrSwap(&left, &right);
+    cout << left << " " << right << endl;
+    return 0;
+}`,
+            expectedOutput: '90 10',
+            whyItWorks: '`ptrSwap` receives the RAM addresses `&left` and `&right`, guards against `NULL`, and swaps the original ints via `*a` and `*b`.',
+          },
         ],
-        rememberHook: 'Initialize EVERY pointer (`&x` or `NULL`). Check `if (p != NULL)` before `*p`!',
+        symbolBreakdown: [
+          { symbol: '&x', meaning: 'Address-of operator: returns the RAM address where `x` lives' },
+          { symbol: 'int* p / *p', meaning: '`int* p` declares an `int` pointer; `*p` reads/writes the `int` at that address' },
+          { symbol: 'NULL / Wild / Dangling', meaning: '`NULL` = safe empty; Wild = uninitialized garbage; Dangling = points to dead/freed RAM!' },
+          { symbol: 'void* vp', meaning: 'Untyped generic address; must cast `*(int*)vp` before `*` dereferencing' },
+        ],
+        rememberHook: 'Initialize EVERY pointer (`&x` or `NULL`), check `if (p != NULL)` before `*p`, and NEVER dereference Wild, Dangling, or uncast `void*` pointers!',
+        checkQuestion: 'What is the difference between `&x` and `*p`, and between a Wild pointer and a Dangling pointer? Ready for Topic 2?',
       },
       {
         title: '2. Pointer Arithmetic & 1D / 2D Array Traversal',
+        subtopics: ['Scaling by sizeof(T) Bytes', 'Array-to-Pointer Decay', '*(a + i) == a[i]', '*(*(m + i) + j) == m[i][j]', 'Legal vs Illegal Pointer Ops'],
         analogy:
-          'Walking `ptr + 2` does not step 2 inches — it steps 2 WHOLE APARTMENTS (`2 * sizeof(type)` bytes)!',
+          'Walking `ptr + 2` does not step 2 single bytes forward — it hops **2 WHOLE APARTMENTS** (`2 * sizeof(type)` bytes)!',
         explanation:
-          'An array name `arr` decays to `&arr[0]`. So `*(arr + i)` is IDENTICAL to `arr[i]`! For a 2D array `int m[2][3]`, `*(m + i)` jumps to row `i`, and `*(*(m + i) + j)` reaches `m[i][j]`. Legal pointer ops: `p + n`, `p - n`, `p++`, `p--`, `p2 - p1` (element distance inside same array), and `p1 == p2`. ILLEGAL: `p1 + p2`, `p1 * p2`, `p1 / p2`.',
+          'Pointer math automatically scales by the size of what it points to: if `p` is an `int*` at `0x1000` (`sizeof(int) == 4`), then `p + 1` lands on `0x1004` (`+4` bytes), and `p + 2` lands on `0x1008` (`+8` bytes)! Because an array name `arr` decays to `&arr[0]`, **`*(arr + i)` is 100% identical to `arr[i]`**. For a 2D array `int m[2][3]`, `*(m + i)` reaches row `i`, and **`*(*(m + i) + j)` equals `m[i][j]`**. Know which pointer operations are allowed: **Legal** are `p + n`, `p - n`, `p++`, `p--`, `p2 - p1` (counts elements between two pointers inside the SAME array), and comparisons (`<`, `==`). **Illegal** (compiler error!) are `p1 + p2`, `p1 * p2`, `p1 / p2`, `p1 % p2`, and `p + 1.5`.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -719,19 +1247,75 @@ int main() {
     cout << *(*(m + 1) + 0) << endl; // m[1][0] -> 3!
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: '*(a + i)', meaning: 'Exact equivalent of a[i]' },
-          { symbol: '*(*(m + i) + j)', meaning: 'Exact pointer equivalent of 2D m[i][j]' },
-          { symbol: 'p2 - p1', meaning: 'Number of elements between two pointers in the same array' },
+        examples: [
+          {
+            label: 'Normal Case: Walking 1D & 2D Arrays With Pointer Math',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int a[3] = {5, 15, 25};
+    int* p = a;
+    for (int i = 0; i < 3; i++) {
+        cout << *(p + i) << " ";
+    }
+    int m[2][2] = {{7, 8}, {9, 10}};
+    cout << "| m[1][1]=" << *(*(m + 1) + 1) << endl;
+    return 0;
+}`,
+            expectedOutput: '5 15 25 | m[1][1]=10',
+            whyItWorks: '`*(p + i)` reads `a[i]` by advancing `i * 4` bytes, and `*(*(m + 1) + 1)` jumps to row `1`, column `1` (`10`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: Pointer Subtraction (p2 - p1) Counts Elements, Not Bytes!',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int nums[5] = {10, 20, 30, 40, 50};
+    int* start = &nums[1];
+    int* endPtr = &nums[4];
+    cout << "Elements apart = " << (endPtr - start) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Elements apart = 3',
+            whyItWorks: 'Even though `endPtr` and `start` are `12` bytes apart (`3 * 4`), `endPtr - start` divides by `sizeof(int)` and returns `3` elements!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Computing C-String Length Using Pointer Distance',
+            code: `#include <iostream>
+using namespace std;
+
+int myStrLen(const char* s) {
+    const char* p = s;
+    while (*p != '\\0') p++;
+    return (int)(p - s);
+}
+
+int main() {
+    cout << "Length = " << myStrLen("Pointer") << endl;
+    return 0;
+}`,
+            expectedOutput: 'Length = 7',
+            whyItWorks: '`p` advances one `char` (`1` byte) at a time until `*p == \'\\0\'`, and `p - s` gives the exact character count (`7`).',
+          },
         ],
-        rememberHook: '`arr[i]` is just syntactic sugar for `*(arr + i)`, and `m[i][j]` is `*(*(m + i) + j)`!',
+        symbolBreakdown: [
+          { symbol: '*(a + i)', meaning: 'Exact pointer equivalent of `a[i]` (advances `i * sizeof(T)` bytes)' },
+          { symbol: '*(*(m + i) + j)', meaning: 'Exact pointer equivalent of 2D `m[i][j]`' },
+          { symbol: 'p2 - p1', meaning: 'Legal: returns integer element distance between pointers in the same array' },
+          { symbol: 'p1 + p2 / p1 * p2', meaning: 'ILLEGAL: adding, multiplying, or dividing two pointers never compiles' },
+        ],
+        rememberHook: '`arr[i]` is literally `*(arr + i)`, `m[i][j]` is `*(*(m + i) + j)`, and `p2 - p1` gives element count (not bytes)!',
+        checkQuestion: 'If `int a[4]` starts at `0x1000` (`sizeof(int) = 4`), what address is `a + 3`, and why is `p1 + p2` illegal? Ready for Topic 3?',
       },
       {
-        title: '3. Array of Pointers vs Pointer to Array vs int**',
+        title: '3. Array of Pointers vs Pointer to Array vs Double Pointer (int**)',
+        subtopics: ['Inside-Out Parentheses Rule', 'Array of Pointers (int* a[3])', 'Pointer to Array (int (*p)[3])', 'Double Pointer (int** pp)', 'Mutating a Caller Pointer'],
         analogy:
-          'Read declarations INSIDE-OUT around the variable name using parentheses: `int* p[3]` is an array `[3]` of pointers `*`; `int (*p)[3]` is a pointer `*` to an array `[3]`!',
+          'Read tricky C++ declarations **INSIDE-OUT** around the variable name: `int* a[3]` has `[3]` clinging tightest (an array of 3 pointers), whereas `int (*p)[3]` puts `(*p)` in parentheses (1 pointer to a whole 3-int row)!',
         explanation:
-          'This classic pointer question tests parentheses precedence: `[]` binds tighter than `*`! So `int* rows[3]` creates 3 separate pointers. Putting parentheses `int (*rowPtr)[3] = mat;` creates ONE pointer that jumps by an entire row of 3 `int`s on `rowPtr++`. Meanwhile `int** pp = &p;` stores the address of a pointer (needed to reassign a caller’s pointer in C, or navigate dynamic 2D tables).',
+          'Because `[]` binds tighter than `*` in C++ precedence, parentheses completely change the meaning of pointer declarations: **(1) Array of Pointers (`int* a[3]`)** creates 3 separate `int*` pointers sitting side-by-side (great for storing lists of strings like `const char* names[3]`). **(2) Pointer to an Array (`int (*rowPtr)[3] = mat;`)** creates ONE pointer pointing at a whole 3-`int` row — doing `rowPtr++` jumps forward by an entire 12-byte row! **(3) Double Pointer (`int** pp = &p;`)** stores the address of an `int*` pointer itself! Dereferencing once (`*pp`) reaches `p`, and dereferencing twice (`**pp`) reaches the `int` value inside `x` — essential when a function needs to reassign a caller’s pointer or manage dynamic 2D tables.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -747,19 +1331,75 @@ int main() {
     cout << x << " nextRowFirst=" << (*rowPtr)[0] << endl; // 77, 4
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'int* a[3]', meaning: 'Array of 3 int pointers' },
-          { symbol: 'int (*p)[3]', meaning: 'Pointer to a whole row of 3 ints (`p++` jumps 12 bytes)' },
-          { symbol: 'int** pp', meaning: 'Double pointer: stores address of an `int*` pointer' },
+        examples: [
+          {
+            label: 'Normal Case: Double Pointer (**pp) & Array of String Pointers',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int score = 10;
+    int* p = &score;
+    int** pp = &p;
+    **pp = 42;
+
+    const char* days[3] = {"Mon", "Tue", "Wed"};
+    cout << "score=" << score << " day1=" << days[1] << endl;
+    return 0;
+}`,
+            expectedOutput: 'score=42 day1=Tue',
+            whyItWorks: '`**pp = 42` follows `pp -> p -> score` to mutate `score`, while `days` is an array of 3 `const char*` pointers.',
+          },
+          {
+            label: 'Edge Case / Common Trap: (*rowPtr)[3] Jumps Whole Rows',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int mat[2][3] = {{10, 20, 30}, {40, 50, 60}};
+    int (*rowPtr)[3] = mat; // Points to row 0 (size 3 ints)
+    rowPtr++;               // Jumps 3 ints -> now points to row 1!
+    cout << (*rowPtr)[0] << " " << (*rowPtr)[2] << endl;
+    return 0;
+}`,
+            expectedOutput: '40 60',
+            whyItWorks: 'Because `rowPtr` points to an `int[3]` array, `rowPtr++` steps past all 3 ints of row `0` straight onto row `1`.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Reassigning a Caller Pointer via int**',
+            code: `#include <iostream>
+using namespace std;
+
+void pointToTarget(int** pp, int* target) {
+    *pp = target; // Changes caller's p!
+}
+
+int main() {
+    int a = 100, b = 200;
+    int* p = &a;
+    pointToTarget(&p, &b);
+    cout << "*p = " << *p << endl;
+    return 0;
+}`,
+            expectedOutput: '*p = 200',
+            whyItWorks: 'Passing `&p` (`int**`) lets `pointToTarget` overwrite `p` itself so `p` redirects from `a` (`100`) to `b` (`200`).',
+          },
         ],
-        rememberHook: 'Parentheses win: `(*p)[3]` = 1 Pointer to Row; `*a[3]` = Array of 3 Pointers.',
+        symbolBreakdown: [
+          { symbol: 'int* a[3]', meaning: 'Array of 3 `int*` pointers (`[]` binds tighter than `*`)' },
+          { symbol: 'int (*p)[3]', meaning: 'Single pointer to a whole row of 3 `int`s (`p++` jumps 12 bytes)' },
+          { symbol: 'int** pp', meaning: 'Double pointer storing the address of an `int*` pointer (`**pp` reaches the `int`)' },
+        ],
+        rememberHook: 'Parentheses win: `(*p)[3]` = 1 Pointer to Row; `int* a[3]` = Array of 3 Pointers; `int** pp` = Pointer to Pointer!',
+        checkQuestion: 'How do you read `int* p[5]` vs `int (*p)[5]` inside-out, and why is `int**` needed to redirect a caller’s `int*`? Ready for Topic 4?',
       },
       {
-        title: '4. Function Pointers (`int (*fn)(int, int)`)',
+        title: '4. Function Pointers (`int (*fn)(int, int)`) & Safe Returns',
+        subtopics: ['Functions Have RAM Addresses', 'int (*op)(int, int) Syntax', 'Dynamic Dispatch / Callbacks', 'Dangling Return Trap (return &local)'],
         analogy:
-          'A TV remote button can be programmed to point to Channel 1 (`add`) or Channel 2 (`mul`) at runtime!',
+          'A **Function Pointer** is like a programmable TV remote button: at runtime you can wire that single button to trigger `add` today and `mul` tomorrow!',
         explanation:
-          'Just like variables live at memory addresses, compiled functions live in memory too! `int (*op)(int, int)` declares a pointer `op` capable of holding ANY function taking `(int, int)` and returning `int`. Call it cleanly with `op(3, 4)` (or `(*op)(3, 4)`). Never return the address of a local variable (`return &localVar;` creates a Dangling Pointer!).',
+          'Just like variables sit at data addresses, compiled functions sit at instruction addresses in RAM. Writing **`int (*op)(int, int)`** declares a pointer `op` (note the parentheses around `(*op)` — without them, `int* op(int, int)` would declare a function returning `int*`!) that can store any function taking `(int, int)` and returning `int`. Assign `op = add;` and call it cleanly via `op(3, 4)` (or `(*op)(3, 4)`). This powers callbacks, plugin menus, and sorting comparators! **Safety rule:** NEVER return the address of a local variable (`return &localVar;`) from a function — `localVar` is destroyed the instant the function returns, leaving a fatal **Dangling Pointer**!',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -773,11 +1413,67 @@ int main() {
     cout << op(3, 4) << endl;  // 12
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'int (*op)(int, int)', meaning: 'Pointer to a function taking (int, int) and returning int' },
-          { symbol: 'Dangling return trap', meaning: 'NEVER `return &local;` — local dies when the function exits!' },
+        examples: [
+          {
+            label: 'Normal Case: Switching Function Pointers at Runtime',
+            code: `#include <iostream>
+using namespace std;
+
+int add(int a, int b) { return a + b; }
+int sub(int a, int b) { return a - b; }
+
+int main() {
+    int (*calc)(int, int) = add;
+    cout << calc(10, 4) << " ";
+    calc = sub;
+    cout << calc(10, 4) << endl;
+    return 0;
+}`,
+            expectedOutput: '14 6',
+            whyItWorks: 'Reassigning `calc` from `add` to `sub` calls two completely different functions through the exact same `calc(10, 4)` call.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Return by Value (or Static), NEVER &local!',
+            code: `#include <iostream>
+using namespace std;
+
+int safeMakeValue() {
+    int temp = 50;
+    return temp; // Safe copy! (Returning &temp would dangle!)
+}
+
+int main() {
+    cout << "Safe value = " << safeMakeValue() << endl;
+    return 0;
+}`,
+            expectedOutput: 'Safe value = 50',
+            whyItWorks: 'Returning `temp` by value copies `50` before `safeMakeValue()`’s stack frame pops, avoiding a dangling pointer to dead stack RAM.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Passing a Callback to Apply an Operation',
+            code: `#include <iostream>
+using namespace std;
+
+int apply(int x, int y, int (*op)(int, int)) {
+    return op(x, y);
+}
+int maxOf(int a, int b) { return (a > b) ? a : b; }
+
+int main() {
+    cout << "Max = " << apply(14, 29, maxOf) << endl;
+    return 0;
+}`,
+            expectedOutput: 'Max = 29',
+            whyItWorks: '`apply` accepts any `(int, int) -> int` function pointer as a parameter, letting callers plug in custom behavior cleanly.',
+          },
         ],
-        rememberHook: 'Same inside-out parentheses rule: `int (*fn)(int, int)` = pointer `*fn` to function.',
+        symbolBreakdown: [
+          { symbol: 'int (*op)(int, int)', meaning: 'Pointer `*op` to a function taking `(int, int)` and returning `int`' },
+          { symbol: 'op(3, 4)', meaning: 'Invokes whichever function `op` currently points to' },
+          { symbol: 'Dangling return trap', meaning: 'NEVER `return &local;` — local stack variables die when the function exits!' },
+        ],
+        rememberHook: 'Same parentheses rule: `int (*fn)(int, int)` = pointer `*fn` to function; and NEVER `return &localVar;`!',
+        checkQuestion: 'Why do we need parentheses around `(*fn)` in `int (*fn)(int, int)`, and why does `return &temp;` create a dangling pointer? Ready for Chapter 8?',
       },
     ],
     memoryHooks: [
@@ -997,11 +1693,12 @@ cout << *(int*)vp << endl;`,
     ],
     conceptSteps: [
       {
-        title: '1. Dynamic Heap Memory: new / delete vs Leaks',
+        title: '1. Dynamic Heap Memory: new / delete vs Leaks & Double-Free',
+        subtopics: ['Stack vs Heap Lifetime', 'new / delete vs new[] / delete[]', 'Why new Beats C malloc', 'Memory Leaks & Use-After-Free', 'Setting p = NULL After delete'],
         analogy:
-          'Stack memory is a hotel room checked out automatically when a function ends. Heap memory (`new` / `malloc`) is a rented storage unit — if you lose the key before calling `delete`, that memory leaks forever!',
+          'Stack memory is an automatic hotel room checked out when a function ends; **Heap memory (`new`)** is a rented storage locker — if you lose the key before calling `delete`, that locker stays rented and leaked forever!',
         explanation:
-          'Classic C uses `malloc`/`free`; Classic C++ upgrades to `new` / `delete` (single object) and `new[]` / `delete[]` (arrays), which also run constructors and destructors! Rules: (1) Pair `new` <-> `delete`, and `new[]` <-> `delete[]`. (2) Set pointer to `NULL` after deleting so a second `delete` never crashes (double-free). (3) Returning without `delete` causes a **Memory Leak**.',
+          'Local variables sit on the **Stack** and vanish automatically at `}`. When you need memory whose size is chosen at runtime or whose lifetime outlives a function, allocate it on the **Heap** using **`new`** (single object) or **`new[]`** (array). Unlike C’s `malloc`/`free`, C++ `new`/`delete` also run class constructors and destructors! Follow 3 strict rules: **(1)** Pair `new` with `delete`, and `new[]` with `delete[]` (never mix `new[]` with plain `delete` or `malloc` with `delete`!). **(2)** Forgetting `delete` before the pointer vanishes causes a **Memory Leak**. **(3)** Immediately set `p = NULL;` after deleting (`delete[] arr; arr = NULL;`) so accidental second `delete` or use-after-free bugs don’t corrupt RAM.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1015,19 +1712,77 @@ int main() {
     arr = NULL;   // Prevents dangling pointer reuse
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'new T / delete p', meaning: 'Allocates / frees 1 object on the Heap' },
-          { symbol: 'new T[n] / delete[] p', meaning: 'Allocates / frees a dynamic array on the Heap' },
-          { symbol: 'Memory leak', meaning: 'Forgetting delete[] before losing the pointer' },
+        examples: [
+          {
+            label: 'Normal Case: Dynamic Array Allocation & Clean Free',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int n = 3;
+    int* scores = new int[n];
+    scores[0] = 85; scores[1] = 90; scores[2] = 95;
+    cout << "Mid=" << scores[1] << endl;
+    delete[] scores;
+    scores = NULL;
+    return 0;
+}`,
+            expectedOutput: 'Mid=90',
+            whyItWorks: '`new int[3]` allocates `12` bytes on the Heap, and `delete[] scores` frees the entire array cleanly before zeroing `scores`.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Single Object new/delete & Safe NULL Delete',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int* single = new int(42);
+    cout << "Val=" << *single << endl;
+    delete single;   // Matches single 'new' (no []!)
+    single = NULL;
+    delete single;   // Safe no-op because single == NULL!
+    return 0;
+}`,
+            expectedOutput: 'Val=42',
+            whyItWorks: 'Single `new int(42)` pairs with `delete single`, and calling `delete` on `NULL` is guaranteed harmless in C++ (whereas deleting a non-null pointer twice crashes!).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Resizable Runtime Batch Buffer',
+            code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int size = 5;
+    double* readings = new double[size];
+    double sum = 0.0;
+    for (int i = 0; i < size; i++) {
+        readings[i] = (i + 1) * 1.5;
+        sum += readings[i];
+    }
+    cout << "Sum=" << sum << endl;
+    delete[] readings;
+    readings = NULL;
+    return 0;
+}`,
+            expectedOutput: 'Sum=22.5',
+            whyItWorks: 'Heap allocation sizes the array dynamically at runtime (`size`), processes all elements, and releases the Heap block cleanly.',
+          },
         ],
-        rememberHook: 'Always match `new` with `delete`, `new[]` with `delete[]`, then `p = NULL;`!',
+        symbolBreakdown: [
+          { symbol: 'new T / delete p', meaning: 'Allocates / frees 1 object on the Heap (runs constructor/destructor)' },
+          { symbol: 'new T[n] / delete[] p', meaning: 'Allocates / frees a Heap array of `n` elements' },
+          { symbol: 'p = NULL;', meaning: 'Zeros pointer after freeing so double-`delete` cannot crash' },
+        ],
+        rememberHook: 'Always match `new` with `delete`, `new[]` with `delete[]`, then set `p = NULL;`!',
+        checkQuestion: 'Why is `delete arr;` wrong for `new int[5]`, and why should you set `arr = NULL;` right after `delete[] arr;`? Ready for Topic 2?',
       },
       {
-        title: '2. struct vs class & Encapsulation',
+        title: '2. struct vs class, Encapsulation & const Methods',
+        subtopics: ['Bundling Data + Methods', 'struct (public) vs class (private)', 'Encapsulation & Invariants', 'const Member Functions', 'Mandatory Trailing };'],
         analogy:
-          'A `struct` is an open glass display case (`public` by default); a `class` is a locked vault (`private` by default) with teller windows (`public` methods).',
+          'A **`struct`** is an open glass display case (`public` by default); a **`class`** is a locked bank vault (`private` by default) with safe teller windows (`public` methods) guarding the cash inside!',
         explanation:
-          'Both `struct` and `class` end with a semicolon `};` after their closing brace! In a `class`, putting data fields under `private:` prevents outside code from setting invalid values like negative age; `public:` member functions validate and expose controlled access.',
+          'Both `struct` and `class` bundle related variables (fields/attributes) and functions (methods) into one blueprint — and both MUST end with a semicolon **`};`** after their closing brace! The ONLY language difference between them in C++ is default visibility: **`struct` defaults to `public`** (anyone can touch fields directly), while **`class` defaults to `private`** (**Encapsulation**!). By keeping fields like `balance` under `private:`, outside code cannot accidentally set `balance = -500;` — it must go through `public:` methods like `deposit(amt)` that enforce rules. Adding `const` at the end of a getter (`int getBalance() const`) promises the compiler that this method will never modify the object.',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1039,19 +1794,85 @@ public:
     void deposit(int amt) { if (amt > 0) balance += amt; }
     int getBalance() const { return balance; }
 };`,
-        symbolBreakdown: [
-          { symbol: 'private: vs public:', meaning: 'Controls whether external code can touch data directly' },
-          { symbol: 'const method', meaning: '`int getBalance() const` promises not to mutate the object' },
-          { symbol: '};', meaning: 'Mandatory semicolon at the end of every struct/class definition' },
+        examples: [
+          {
+            label: 'Normal Case: Encapsulated BankVault With Validation',
+            code: `#include <iostream>
+using namespace std;
+
+class BankVault {
+private:
+    int balance;
+public:
+    BankVault(int start) { balance = (start >= 0) ? start : 0; }
+    void deposit(int amt) { if (amt > 0) balance += amt; }
+    int getBalance() const { return balance; }
+};
+
+int main() {
+    BankVault v(100);
+    v.deposit(50);
+    v.deposit(-200); // Ignored safely!
+    cout << "Balance = " << v.getBalance() << endl;
+    return 0;
+}`,
+            expectedOutput: 'Balance = 150',
+            whyItWorks: 'Encapsulation blocks negative deposits inside `deposit()`, keeping `balance` valid (`150`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: struct Public Default vs class Private Default',
+            code: `#include <iostream>
+using namespace std;
+
+struct Point {
+    int x, y; // public by default!
+};
+
+int main() {
+    Point p{3, 7};
+    cout << p.x << "," << p.y << endl;
+    return 0;
+}`,
+            expectedOutput: '3,7',
+            whyItWorks: '`struct Point` makes `x` and `y` `public` automatically so `p.x` works directly (a `class Point` without `public:` would reject `p.x`!).',
+          },
+          {
+            label: 'Real-World Mini-Scenario: const Getter on Read-Only Object',
+            code: `#include <iostream>
+using namespace std;
+
+class Thermostat {
+private:
+    int targetC;
+public:
+    Thermostat(int t) : targetC(t) {}
+    int getTarget() const { return targetC; }
+};
+
+int main() {
+    const Thermostat eco(22);
+    cout << "Eco Target = " << eco.getTarget() << "C" << endl;
+    return 0;
+}`,
+            expectedOutput: 'Eco Target = 22C',
+            whyItWorks: 'A `const` object like `eco` can ONLY call methods marked `const` (`getTarget() const`), guaranteeing read-only safety.',
+          },
         ],
-        rememberHook: '`struct` = open (`public` default). `class` = locked (`private` default). Don’t forget `};`!',
+        symbolBreakdown: [
+          { symbol: 'private: vs public:', meaning: 'Controls whether code outside the class can touch members directly' },
+          { symbol: 'int get() const', meaning: '`const` member function promises never to mutate the object’s fields' },
+          { symbol: '};', meaning: 'Mandatory semicolon at the end of every `struct` or `class` definition' },
+        ],
+        rememberHook: '`struct` = open (`public` default). `class` = locked (`private` default). Never forget `};`!',
+        checkQuestion: 'What is the only default difference between `struct` and `class`, and why should getters be marked `const`? Ready for Topic 3?',
       },
       {
-        title: '3. Constructors, this-> & Arrow Operator (->)',
+        title: '3. Constructors, Initializer Lists, this-> & Arrow Operator (->)',
+        subtopics: ['Constructor Rules (Same Name, No Return)', 'Member Initializer Lists (: field(val))', 'this-> Pointer Disambiguation', 'Dot (.) vs Arrow (->) Operator'],
         analogy:
-          'A Constructor sets up every newborn object cleanly; `this->` means "MY own field" when a parameter shares the same name.',
+          'A **Constructor** is the factory setup routine run at birth; **`this->`** means "MY own field" when a parameter has the same name; and **`->`** follows a pointer straight to an object’s method!',
         explanation:
-          'A Constructor has the exact same name as the class and NO return type. Member initializer lists (`Box(int v) : value(v) {}`) initialize fields directly. If you hold a pointer `BankVault* ptr = new BankVault(100);`, access members via `ptr->getBalance()` (`->` dereferences AND accesses in one step!).',
+          'A **Constructor** has the exact same name as the class and **NO return type** (not even `void`). It runs automatically whenever an object is created, ensuring fields never start as garbage. Prefer **Member Initializer Lists** (`Box(int w) : width(w) {}`) because they initialize fields directly at creation! Inside any method, C++ silently passes a hidden pointer named **`this`** pointing to the current object — so if a parameter shadows a field (`Box(int width)`), writing `this->width = width;` updates the object’s field cleanly. Finally, use dot **`.`** on an object (`box.getWidth()`), and arrow **`->`** on an object pointer (`bp->getWidth()`, shorthand for `(*bp).getWidth()`).',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1070,18 +1891,92 @@ int main() {
     bp = NULL;
     return 0;
 }`,
-        symbolBreakdown: [
-          { symbol: 'this->field', meaning: 'Pointer to the current object; disambiguates local param vs field' },
-          { symbol: 'ptr->method()', meaning: 'Identical to `(*ptr).method()` for object pointers' },
+        examples: [
+          {
+            label: 'Normal Case: Stack Object (.) vs Heap Pointer (->)',
+            code: `#include <iostream>
+using namespace std;
+
+class Box {
+private:
+    int width;
+public:
+    Box(int w) : width(w) {}
+    int getWidth() const { return width; }
+};
+
+int main() {
+    Box stackBox(12);
+    Box* heapBox = new Box(25);
+    cout << stackBox.getWidth() << " " << heapBox->getWidth() << endl;
+    delete heapBox;
+    heapBox = NULL;
+    return 0;
+}`,
+            expectedOutput: '12 25',
+            whyItWorks: '`stackBox` is an object (`.`), while `heapBox` is a `Box*` pointer (`->` dereferences and calls `getWidth()`).',
+          },
+          {
+            label: 'Edge Case / Common Trap: this-> Fixes Shadowed Parameter Names',
+            code: `#include <iostream>
+using namespace std;
+
+class Counter {
+private:
+    int count;
+public:
+    Counter(int count) {
+        this->count = count; // Without this->, count = count edits only the param!
+    }
+    int value() const { return count; }
+};
+
+int main() {
+    Counter c(7);
+    cout << "count = " << c.value() << endl;
+    return 0;
+}`,
+            expectedOutput: 'count = 7',
+            whyItWorks: 'Without `this->`, `count = count;` would leave the member `count` uninitialized! `this->count` unambiguously selects the object’s field.',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Chained Fluent Builder Using *this',
+            code: `#include <iostream>
+using namespace std;
+
+class Score {
+private:
+    int pts;
+public:
+    Score(int p) : pts(p) {}
+    Score& add(int x) { pts += x; return *this; }
+    int get() const { return pts; }
+};
+
+int main() {
+    Score s(10);
+    cout << s.add(5).add(20).get() << endl;
+    return 0;
+}`,
+            expectedOutput: '35',
+            whyItWorks: 'Returning `*this` by reference lets `.add(5).add(20)` chain cleanly on the exact same `Score` object.',
+          },
         ],
-        rememberHook: 'Object dot `.` (`obj.f()`); Pointer arrow `->` (`ptr->f()`).',
+        symbolBreakdown: [
+          { symbol: 'Box(int w) : width(w) {}', meaning: 'Constructor with member initializer list (sets `width` directly at birth)' },
+          { symbol: 'this->field', meaning: 'Pointer to current object; resolves name collisions with parameters' },
+          { symbol: 'ptr->method()', meaning: 'Identical to `(*ptr).method()` for pointers to objects/structs' },
+        ],
+        rememberHook: 'Object uses dot `.` (`obj.f()`); Pointer uses arrow `->` (`ptr->f()`); use `this->` when a param shares a field’s name!',
+        checkQuestion: 'When do you use `.` vs `->`, and what bug happens if a constructor writes `width = width;` without `this->`? Ready for Topic 4?',
       },
       {
-        title: '4. Destructors (~ClassName) Cleanup Automatically',
+        title: '4. Destructors (~ClassName) & Automatic Cleanup',
+        subtopics: ['~ClassName() Syntax Rules', 'When Destructors Trigger', 'Pairing new[] in Constructor + delete[] in Destructor', 'Preventing Leaks Automatically', 'Shallow Copy Preview'],
         analogy:
-          'A Destructor is the object’s self-cleanup crew triggered automatically when it leaves its `{ }` scope — so you never forget `delete[]`!',
+          'A **Destructor** is an object’s built-in automatic cleanup crew triggered the instant the object leaves its `{ }` room (or gets `delete`d) — so you NEVER forget `delete[]`!',
         explanation:
-          'Named `~ClassName()` with NO arguments and NO return type, the destructor runs automatically when a stack object exits `{ }` or when `delete ptr;` runs on a heap object. Wrapping `new[]` inside a class constructor and `delete[]` inside its destructor guarantees leak-free cleanup — a superpower you will expand in OOP Design!',
+          'Named **`~ClassName()`** with **NO arguments** and **NO return type**, a **Destructor** is called automatically by C++ when **(1)** a stack object reaches the closing `}` of its scope, or **(2)** `delete ptr;` runs on a heap object. By allocating `data = new int[n];` inside the Constructor and freeing `delete[] data; data = NULL;` inside `~ClassName()`, your class owns its Heap memory safely (**RAII** — Resource Acquisition Is Initialization). Even if a function exits early via `return`, the stack object’s destructor still fires automatically, guaranteeing zero memory leaks! (Teaser for OOP Design: if two objects copy each other via `b = a`, default shallow copy copies the raw pointer — you’ll write a Copy Constructor next chapter!)',
         snippet: `#include <iostream>
 using namespace std;
 
@@ -1098,10 +1993,84 @@ public:
     void set(int idx, int v) { if (idx >= 0 && idx < size) data[idx] = v; }
     int get(int idx) const { return data[idx]; }
 };`,
-        symbolBreakdown: [
-          { symbol: '~IntBuffer()', meaning: 'Destructor runs automatically on scope exit or delete' },
+        examples: [
+          {
+            label: 'Normal Case: Constructor + Destructor Lifecycle on Stack & Heap',
+            code: `#include <iostream>
+using namespace std;
+
+class IntBuffer {
+private:
+    int* data;
+    int size;
+public:
+    IntBuffer(int n) : size(n) { data = new int[n]; }
+    ~IntBuffer() { delete[] data; data = NULL; }
+    void set(int i, int v) { if (i >= 0 && i < size) data[i] = v; }
+    int get(int i) const { return data[i]; }
+};
+
+int main() {
+    IntBuffer buf(3);
+    buf.set(0, 42);
+    cout << "buf[0] = " << buf.get(0) << endl;
+    return 0; // ~IntBuffer() runs automatically here!
+}`,
+            expectedOutput: 'buf[0] = 42',
+            whyItWorks: '`buf` allocates `new int[3]` on construction and automatically runs `~IntBuffer()` (`delete[] data`) when `main()` exits.',
+          },
+          {
+            label: 'Edge Case / Common Trap: Inner Scope Destructor Fires Early',
+            code: `#include <iostream>
+using namespace std;
+
+class Tracer {
+public:
+    Tracer() { cout << "Born\\n"; }
+    ~Tracer() { cout << "Cleaned up!\\n"; }
+};
+
+int main() {
+    {
+        Tracer t;
+    } // ~Tracer() fires right here at '}'!
+    cout << "After block" << endl;
+    return 0;
+}`,
+            expectedOutput: 'Born\nCleaned up!\nAfter block',
+            whyItWorks: 'Stack objects die deterministically at their enclosing `}` brace, running `~Tracer()` **before** `"After block"` prints!',
+          },
+          {
+            label: 'Real-World Mini-Scenario: Heap-Allocated Buffer Freed via delete',
+            code: `#include <iostream>
+using namespace std;
+
+class IntArray {
+private:
+    int* arr;
+public:
+    IntArray(int n) { arr = new int[n]; for (int i = 0; i < n; i++) arr[i] = i * 10; }
+    ~IntArray() { delete[] arr; arr = NULL; }
+    int at(int i) const { return arr[i]; }
+};
+
+int main() {
+    IntArray* p = new IntArray(4);
+    cout << "p->at(3) = " << p->at(3) << endl;
+    delete p; // Triggers ~IntArray() FIRST, then frees p!
+    p = NULL;
+    return 0;
+}`,
+            expectedOutput: 'p->at(3) = 30',
+            whyItWorks: 'Calling `delete p;` automatically invokes `~IntArray()` to free `arr[]` before releasing the `IntArray` object itself.',
+          },
         ],
-        rememberHook: 'Born -> Constructor runs. Dies (`}` or `delete`) -> `~Destructor()` frees Heap RAM!',
+        symbolBreakdown: [
+          { symbol: '~ClassName()', meaning: 'Destructor (tilde `~`, zero parameters, no return type) running automatically on destruction' },
+          { symbol: 'delete[] data;', meaning: 'Placed inside `~Destructor()` so Heap arrays are freed reliably every time' },
+        ],
+        rememberHook: 'Born → Constructor runs. Dies (hits `}` or `delete`) → `~Destructor()` frees Heap RAM automatically!',
+        checkQuestion: 'At what two exact moments does `~ClassName()` execute, and why does putting `delete[]` inside it eliminate forgotten-cleanup leaks? Ready for the Memory Trace & Lab 8?',
       },
     ],
     memoryHooks: [

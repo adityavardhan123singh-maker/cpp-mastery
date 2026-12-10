@@ -629,10 +629,11 @@ ok = "a" in "cat"`,
     conceptSteps: [
       {
         title: '1. if/elif/else, Indentation & Loop-else',
+        subtopics: ['4-Space Indentation Blocks', 'Truthiness Rules (0, "", [], None)', 'if / elif / else Chains', 'for + range(start, stop, step)', 'while Loops & break / continue', 'The for/while ... else: No-Break Clause'],
         analogy:
           'Instead of `{ }` braces, Python draws invisible fence walls using indentation — move one tab left, and you stepped outside the `if` or loop!',
         explanation:
-          'Check ranges with `if ... elif ... else:`. Truthiness treats `0`, `""`, `[]`, `{}`, `None`, and `False` as false. Loop through ranges with `for i in range(start, stop, step):` (`stop` excluded!). Uniquely in Python, a `for` or `while` can have an `else:` block that runs ONLY when NO `break` fired (super clean for search loops!). Use `pass` as an empty placeholder.',
+          'Python controls execution paths with colons `:` and consistent 4-space indentation instead of curly braces. Decision chains test conditions top-to-bottom using `if`, `elif` (short for else-if), and `else:`. Under **Truthiness**, empty or zero values (`0`, `0.0`, `""`, `[]`, `{}`, `set()`, `None`, `False`) evaluate to `False`, while non-empty values evaluate to `True`. Counted loops iterate via `for i in range(start, stop, step):`, where `stop` is ALWAYS excluded (`range(1, 5)` produces `1, 2, 3, 4`). Condition loops use `while`, with `break` exiting early, `continue` skipping to the next iteration, and `pass` acting as a no-op placeholder. Uniquely in Python, attaching an **`else:`** block directly to `for` or `while` runs ONLY when the loop finishes naturally without hitting `break` — ideal for search loops without boolean flags!',
         snippet: `nums = [4, 7, 9]
 for x in nums:
     if x == 5:
@@ -640,19 +641,68 @@ for x in nums:
         break
 else:
     print("No Break: 5 missing") # Runs because break never happened!`,
+        examples: [
+          {
+            label: 'Normal Case: Grading Tier with if/elif/else & range()',
+            code: `scores = [92, 74, 48]
+for s in scores:
+    if s >= 90:
+        grade = "A"
+    elif s >= 60:
+        grade = "B"
+    else:
+        grade = "C"
+    print(s, "->", grade)`,
+            expectedOutput: '92 -> A\n74 -> B\n48 -> C',
+            whyItWorks: 'Python tests `if`, then `elif`, then `else:` in order, stopping at the very first `True` branch for each score in the loop.',
+          },
+          {
+            label: 'Edge/Trap Case: Loop-else Skipped by break vs Triggered Naturally',
+            code: `for target in [7, 99]:
+    for x in [4, 7, 9]:
+        if x == target:
+            print(target, "found -> break skips else")
+            break
+    else:
+        print(target, "missing -> else ran!")`,
+            expectedOutput: '7 found -> break skips else\n99 missing -> else ran!',
+            whyItWorks: 'When `7` triggers `break`, the loop `else:` is skipped; when `99` finishes checking every item without breaking, `else:` executes cleanly.',
+          },
+          {
+            label: 'Real Mini-Scenario: Truthiness Filter & Prime Check with Loop-else',
+            code: `inbox = ["", "Hi", "  "]
+for msg in inbox:
+    if not msg.strip():
+        continue
+    print("Valid:", msg)
+
+n = 11
+for d in range(2, n):
+    if n % d == 0:
+        print(n, "composite")
+        break
+else:
+    print(n, "is prime")`,
+            expectedOutput: 'Valid: Hi\n11 is prime',
+            whyItWorks: '`not msg.strip()` uses Python truthiness to skip blank strings via `continue`, and `for ... else` confirms `11` had zero divisors.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'elif', meaning: 'Short for "else if" in Python condition chains' },
           { symbol: 'range(1, 6)', meaning: 'Generates 1, 2, 3, 4, 5 (stops BEFORE 6!)' },
-          { symbol: 'for ... else:', meaning: 'Runs ONLY if loop finished naturally without hitting break' },
+          { symbol: 'for ... else:', meaning: 'Runs ONLY if loop finished naturally without hitting `break`' },
+          { symbol: 'break / continue / pass', meaning: 'Exit loop / skip current turn / empty syntax placeholder' },
         ],
         rememberHook: 'Loop `else:` = "NO-BREAK clause" — it runs ONLY if `break` was skipped!',
+        checkQuestion: 'When does a `for ... else:` block run, and what values count as `False` in an `if` condition? Ready for Topic 2?',
       },
       {
         title: '2. Strings & Mutable Lists + Slicing [start:stop:step]',
+        subtopics: ['Mutable List Operations (.append, .pop, .insert)', 'Slice Syntax [start:stop:step]', 'Reverse Slice a[::-1] & Negative Bounds', 'Built-ins (len, sum, min, max, enumerate)', 'sorted(lst) vs lst.sort()', 'List Aliasing (b = a) vs Shallow Copy (.copy())'],
         analogy:
           'Slicing `[start:stop:step]` cuts a ribbon between scissors marks `start` and `stop` (never including `stop`). Writing `b = a` only ties another string to the SAME balloon (`a.copy()` buys a new balloon)!',
         explanation:
-          'Lists `[10, "India", 3.5]` can mix types, grow/shrink (`.append()`, `.pop()`), and slice (`a[1:4]`, `a[::-1]` reverses, `a[-3:]` last 3). Built-ins: `len`, `sum`, `min`, `max`, `sorted` (returns a NEW sorted list without altering original), `enumerate`, `all`, `any`. Warning: `b = a` aliases the SAME list — mutating `b[0]` mutates `a[0]`! Use `b = a.copy()` or `b = a[:]`.',
+          'Python **Lists** (`[10, "India", 3.5]`) are ordered, **mutable** sequences that can hold mixed types and grow or shrink dynamically with `.append(x)`, `.insert(i, x)`, and `.pop()`. **Slicing** `seq[start:stop:step]` works on both Strings and Lists: it starts at `start`, stops **one before** `stop`, and advances by `step` (`a[::-1]` steps backward by `-1` to reverse any string or list!). Built-in helpers inspect sequences without mutating them: `len`, `sum`, `min`, `max`, `enumerate`, `all`, `any`, and **`sorted(lst)`** (which returns a brand-new sorted list while keeping `lst` intact, unlike `lst.sort()` which sorts in place and returns `None`). Watch the **Aliasing Trap**: writing `b = a` does NOT copy a list — both names point to the exact same list in RAM, so `b[0] = 99` mutates `a[0]` too! Always call `a.copy()` or `a[:]` for an independent copy.',
         snippet: `a = [9, 8, 7, 6, 5, 4]
 print(a[0:3], a[::-1]) # [9, 8, 7]  [4, 5, 6, 7, 8, 9]
 
@@ -661,19 +711,55 @@ s_copy = sorted(orig)  # orig stays [5, 1, 9]!
 alias = orig
 clone = orig.copy()
 print(s_copy, clone)`,
+        examples: [
+          {
+            label: 'Normal Case: Slicing Windows, Strides & Reversal',
+            code: `nums = [10, 20, 30, 40, 50, 60]
+print("Middle:", nums[1:4])
+print("Every 2nd:", nums[::2])
+print("Last 2:", nums[-2:])
+print("Reversed:", nums[::-1])`,
+            expectedOutput: 'Middle: [20, 30, 40]\nEvery 2nd: [10, 30, 50]\nLast 2: [50, 60]\nReversed: [60, 50, 40, 30, 20, 10]',
+            whyItWorks: '`stop` index `4` is excluded (`1, 2, 3`), negative `-2:` starts two from the end, and `[::-1]` walks backward.',
+          },
+          {
+            label: 'Edge/Trap Case: List Aliasing vs .copy() & .sort() Returning None',
+            code: `orig = [3, 1, 2]
+alias = orig
+clone = orig.copy()
+alias[0] = 99
+ret = clone.sort()
+print("orig:", orig, "| clone:", clone, "| sort() returned:", ret)`,
+            expectedOutput: 'orig: [99, 1, 2] | clone: [1, 2, 3] | sort() returned: None',
+            whyItWorks: '`alias = orig` shared the same list in RAM (`orig[0]` became `99`), while `clone` stayed separate and `clone.sort()` returned `None` after sorting in place.',
+          },
+          {
+            label: 'Real Mini-Scenario: Leaderboard Ranking with enumerate() & sorted()',
+            code: `scores = [75, 92, 84]
+ranked = sorted(scores, reverse=True)
+for rank, val in enumerate(ranked, start=1):
+    print(f"#{rank}: {val}")
+print("Original order preserved:", scores)`,
+            expectedOutput: '#1: 92\n#2: 84\n#3: 75\nOriginal order preserved: [75, 92, 84]',
+            whyItWorks: '`sorted(..., reverse=True)` builds a descending copy without touching `scores`, and `enumerate(..., start=1)` yields `(rank, value)` pairs cleanly.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'a[start:stop:step]', meaning: 'Slice from start up to stop-1 stepping by step' },
-          { symbol: 'sorted(lst)', meaning: 'Returns a new sorted list while keeping lst unchanged' },
-          { symbol: 'a.copy() vs b = a', meaning: 'copy() makes an independent shallow clone; = shares the same list' },
+          { symbol: 'a[start:stop:step]', meaning: 'Slice from `start` up to `stop - 1` stepping by `step` (`[::-1]` reverses)' },
+          { symbol: 'sorted(lst)', meaning: 'Returns a new sorted list while keeping `lst` unchanged' },
+          { symbol: 'a.copy() vs b = a', meaning: '`.copy()` makes an independent shallow clone; `=` aliases the same list' },
+          { symbol: 'enumerate(seq, 1)', meaning: 'Yields `(index, item)` pairs starting at `1`' },
         ],
         rememberHook: '`sorted(a)` leaves `a` untouched. Slice `a[start:stop]` stops ONE BEFORE `stop`!',
+        checkQuestion: 'Why does `b = a; b[0] = 99` change `a[0]` for a list, and why does `lst = lst.sort()` overwrite `lst` with `None`? Ready for Topic 3?',
       },
       {
         title: '3. Immutable Tuples () & the Single-Item (1,) Trap',
+        subtopics: ['Creating & Unpacking Tuples', 'Immutability & TypeError Protection', 'Single-Item Comma Rule (5,)', 'Mutable Items Nested Inside Tuples', 'Hashability as Dict Keys / Set Elements', 'list() / tuple() Conversion'],
         analogy:
           'A List is a whiteboard you can erase; a Tuple is printed under laminated plastic — faster, write-protected, and allowed as a Dictionary key!',
         explanation:
-          'Tuples use parentheses `t = (10, 20, 30)`. Once created, you cannot add or reassign elements (`t[0] = 9` -> TypeError). CRITICAL: a 1-element tuple MUST end with a comma `t1 = (5,)` — without the comma, `(5)` is just the integer `5`! If a tuple contains a mutable list `t = (1, [4, 5])`, the inner list items can still change (`t[1][0] = 42`).',
+          'Tuples use parentheses `t = (10, 20, 30)` (or bare comma-separated values `10, 20, 30`). Because tuples are **immutable**, you cannot add, remove, or reassign slots (`t[0] = 9` raises `TypeError`), making them safer for fixed records and valid as **dictionary keys** or **set elements** (when all inner items are also immutable!). Watch Python\'s famous **Single-Item Tuple Trap**: `(5)` is just the integer `5` inside math grouping parentheses — you MUST write a trailing comma **`(5,)`** to make a 1-element tuple! Also note a subtle nuance: if a tuple holds a mutable list `t = (1, [4, 5])`, the tuple cannot swap out slot `1` (`t[1] = ...` fails), yet the inner list itself can still mutate (`t[1][0] = 42`). Convert anytime using `tuple(lst)` and `list(tup)`.',
         snippet: `not_a_tuple = (5)
 real_tuple = (5,)
 print(type(not_a_tuple), type(real_tuple)) # <class 'int'> <class 'tuple'>
@@ -681,18 +767,53 @@ print(type(not_a_tuple), type(real_tuple)) # <class 'int'> <class 'tuple'>
 t = (1, 2, [4, 5])
 t[2][0] = 42 # Valid because t[2] is a mutable list!
 print(t)`,
+        examples: [
+          {
+            label: 'Normal Case: Tuple Unpacking & Coordinate Dict Keys',
+            code: `point = (12, 34)
+x, y = point
+grid = {(0, 0): "Origin", point: "Target"}
+print("x =", x, "y =", y, "| lookup:", grid[(12, 34)])`,
+            expectedOutput: 'x = 12 y = 34 | lookup: Target',
+            whyItWorks: 'Tuples unpack directly into `x, y` and hash cleanly as dictionary keys because integers inside them are immutable.',
+          },
+          {
+            label: 'Edge/Trap Case: Missing Comma on (5) vs (5,) & Nested List',
+            code: `wrong = (5)
+right = (5,)
+print(type(wrong).__name__, type(right).__name__, len(right))
+box = (10, [1, 2])
+box[1].append(3)
+print(box)`,
+            expectedOutput: 'int tuple 1\n(10, [1, 2, 3])',
+            whyItWorks: 'Without a comma, `(5)` is evaluated as plain `int` `5`; adding `,` creates a 1-item `tuple`, and mutating the inner list inside `box[1]` still works because the tuple reference itself didn\'t change.',
+          },
+          {
+            label: 'Real Mini-Scenario: Safe Edit Cycle via list() -> tuple()',
+            code: `config = ("localhost", 8080, "dev")
+temp = list(config)
+temp[2] = "prod"
+config = tuple(temp)
+print(config)`,
+            expectedOutput: "('localhost', 8080, 'prod')",
+            whyItWorks: 'Because tuples reject in-place assignment (`config[2] = "prod"`), converting to `list`, updating, and freezing back with `tuple()` preserves immutability.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '(x,)', meaning: 'Single-element tuple MUST include trailing comma' },
+          { symbol: 'x, y = tup', meaning: 'Tuple unpacking assigns elements into matching variables' },
           { symbol: 'list() / tuple()', meaning: 'Convert cleanly back and forth between mutable list and tuple' },
         ],
         rememberHook: 'Empty? `()`. One item? `(x,)` with trailing comma! Tuple = immutable -> safe Dict key!',
+        checkQuestion: 'Why does `(5)` return `int` while `(5,)` returns `tuple`, and why can `(1, 2)` be a dictionary key while `[1, 2]` cannot? Ready for Topic 4?',
       },
       {
         title: '4. Unique Sets & Key-Value Dictionaries',
+        subtopics: ['Empty set() vs Empty Dict {}', 'Set Uniqueness & Hashable Elements', '.discard() vs .remove() & Set Algebra (| & -)', 'frozenset Immutability', 'Dict Keys, .get(k, default) & .pop()', 'Iterating .keys(), .values(), .items()'],
         analogy:
           'A Set is a bouncer who drops duplicates at the door; a Dictionary is a coat check giving each unique ticket (`key`) its matching coat (`value`).',
         explanation:
-          'Create an empty set with `set()` (NOT `{}` — `{}` is an empty `dict`!). Sets eliminate duplicates, disallow mutable items (`list`), and support `.add()`, `.discard(x)` (no crash if missing) vs `.remove(x)` (crashes if missing), `s1 | s2` (union), `s1 & s2` (intersection), `issubset`/`isdisjoint`, and `frozenset` (completely immutable set). Dictionaries `d = {"day1": 420}` require immutable unique keys (`str`, `int`, `tuple`), with `.get(k)` and `.pop(k)`.',
+          '**Sets** (`{1, 2, 3}`) store unordered, **unique**, hashable items — duplicates are dropped automatically and `x in my_set` checks run in `O(1)` average time! Crucial trap: **`{}` creates an empty Dictionary, NEVER a Set** — always write **`set()`** for an empty set. Add items with `.add()`, remove safely with **`.discard(x)`** (silent if missing) versus **`.remove(x)`** (raises `KeyError` if missing!), combine with union `|` (`s1 | s2`), intersection `&` (`s1 & s2`), difference `-`, or freeze with `frozenset`. **Dictionaries** (`{"A": 90}`) map unique immutable keys (`str`, `int`, `tuple`) to any value. Read safely with **`d.get(k, default)`** so missing keys never crash with `KeyError`, update via `d[k] = val`, remove via `d.pop(k, default)`, and loop pairs via `for k, v in d.items():`.',
         snippet: `s = {1, 2, 2, 3}
 s.discard(99)          # Safe: no error even though 99 absent
 empty_set = set()      # NEVER {} (that's dict!)
@@ -700,12 +821,47 @@ empty_set = set()      # NEVER {} (that's dict!)
 d = {"A": 90, "B": 80}
 d["C"] = 95            # Insert or update
 print(sorted(s), d.get("Z", -1)) # [1, 2, 3] -1`,
+        examples: [
+          {
+            label: 'Normal Case: Set Algebra (Union, Intersection, Difference)',
+            code: `py_devs = {"Asha", "Ravi", "Neha"}
+cpp_devs = {"Ravi", "Kiran"}
+print("Both:", sorted(py_devs & cpp_devs))
+print("Only Py:", sorted(py_devs - cpp_devs))
+print("All:", sorted(py_devs | cpp_devs))`,
+            expectedOutput: "Both: ['Ravi']\nOnly Py: ['Asha', 'Neha']\nAll: ['Asha', 'Kiran', 'Neha', 'Ravi']",
+            whyItWorks: '`&` finds shared elements, `-` subtracts elements in the right set, and `|` merges both sets with duplicates removed.',
+          },
+          {
+            label: 'Edge/Trap Case: {} vs set(), .discard() vs .remove() & .get()',
+            code: `d_empty = {}
+s_empty = set()
+print(type(d_empty).__name__, type(s_empty).__name__)
+s_empty.discard(42)    # Safe no-op
+print("Missing key:", d_empty.get("score", 0))`,
+            expectedOutput: 'dict set\nMissing key: 0',
+            whyItWorks: '`{}` always builds a `dict`, `set()` builds an empty `set`, `.discard(42)` avoids `KeyError` on missing elements, and `.get()` returns fallback `0`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Word Frequency Counter Using Dict .get()',
+            code: `words = ["ai", "py", "ai", "ml", "py", "ai"]
+counts = {}
+for w in words:
+    counts[w] = counts.get(w, 0) + 1
+for k, v in sorted(counts.items()):
+    print(f"{k}:{v}")`,
+            expectedOutput: 'ai:3\nml:1\npy:2',
+            whyItWorks: '`counts.get(w, 0)` returns `0` the first time a word appears instead of raising `KeyError`, making tallying clean in one line.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'set() vs {}', meaning: 'set() creates empty set; {} creates empty dictionary!' },
-          { symbol: 'discard vs remove', meaning: 'discard(x) ignores missing items; remove(x) raises KeyError' },
-          { symbol: 'd.get(k, default)', meaning: 'Safe lookup returning default instead of crashing with KeyError' },
+          { symbol: 'set() vs {}', meaning: '`set()` creates empty set; `{}` creates empty dictionary!' },
+          { symbol: 'discard vs remove', meaning: '`discard(x)` ignores missing items; `remove(x)` raises `KeyError`' },
+          { symbol: 's1 | s2 / s1 & s2', meaning: 'Set union (all unique) and intersection (common items)' },
+          { symbol: 'd.get(k, default)', meaning: 'Safe lookup returning `default` instead of crashing with `KeyError`' },
         ],
         rememberHook: '`{}` is a DICT! Use `set()` for empty set. `discard()` never crashes on missing items!',
+        checkQuestion: 'Can you explain `{}` vs `set()`, `.discard()` vs `.remove()`, and why `d.get(k, 0)` prevents `KeyError`? Ready for Memory Trace & Python Lab 2?',
       },
     ],
     memoryHooks: [
@@ -881,29 +1037,67 @@ ok_dict = {(1, 2): "origin"}`,
     conceptSteps: [
       {
         title: '1. Python List vs NumPy ndarray & Creation Functions',
+        subtopics: ['Homogeneous Contiguous RAM vs List Pointers', 'np.array & np.asarray', 'np.arange, np.zeros & np.ones', 'zeros_like / ones_like', '.ndim, .shape & .dtype', 'Vectorized Element-Wise Math'],
         analogy:
           'A Python list is 1,000 individual gift-wrapped boxes with address tags; a NumPy array is an egg carton storing identical raw numbers side-by-side.',
         explanation:
-          'Create `ndarray`s using `np.array(...)`, `np.asarray(...)` (avoids copying if already ndarray), `np.arange(start, stop, step)`, `np.zeros((r, c))`, `np.ones((r, c))`, `np.zeros_like(a)`, and `np.ones_like(a)`. Vectorized math operates element-by-element (`arr * arr`, `1 / arr`, `arr ** 0.5`) — 10x to 100x faster than Python `for` loops!',
+          'Unlike Python lists where each item carries its own object header scattered in RAM, a NumPy **`ndarray`** (`import numpy as np`) stores **homogeneous** elements of a single `dtype` in one contiguous C-style buffer. Create arrays with `np.array(...)`, `np.asarray(...)` (avoids copying if input is already an `ndarray`), `np.arange(start, stop, step)`, `np.zeros((r, c))`, `np.ones((r, c))`, `np.zeros_like(a)`, and `np.ones_like(a)`. Inspect structure anytime using **`.ndim`** (number of axes), **`.shape`** (dimension tuple), and **`.dtype`** (element type). Because elements sit shoulder-to-shoulder, vectorized operations (`arr * 2`, `1 / arr`, `np.sqrt(arr)`) execute in compiled C loops — 10x to 100x faster than Python `for` loops!',
         snippet: `import numpy as np
 
 a = np.array([1.0, 4.0, 9.0])
 m = np.array([[1, 2, 3], [4, 5, 6]])
 print(m.ndim, m.shape, m.dtype) # 2 (2, 3) int64
 print(np.sqrt(a))               # [1. 2. 3.] vectorized!`,
+        examples: [
+          {
+            label: 'Normal Case: Inspecting Array Attributes & Vectorized Math',
+            code: `import numpy as np
+
+v = np.array([2, 4, 6])
+grid = np.zeros((2, 3), dtype=int)
+print(v.ndim, v.shape, grid.shape)
+print((v * 10 + 1).tolist())`,
+            expectedOutput: '1 (3,) (2, 3)\n[21, 41, 61]',
+            whyItWorks: '`v` is 1D with shape `(3,)`, `grid` is 2D `(2, 3)`, and `v * 10 + 1` applies arithmetic to every slot without a `for` loop.',
+          },
+          {
+            label: 'Edge/Trap Case: Mixed Types Force Upcasting (int -> float or str)',
+            code: `import numpy as np
+
+mixed_num = np.array([1, 2.5, 3])
+mixed_txt = np.array([1, "2", 3])
+print(mixed_num.dtype, mixed_num.tolist())
+print(mixed_txt.tolist())`,
+            expectedOutput: "float64 [1.0, 2.5, 3.0]\n['1', '2', '3']",
+            whyItWorks: 'Because an `ndarray` requires ONE uniform `dtype`, mixing `int` with `float` promotes all items to `float64`, and mixing `str` promotes all to strings.',
+          },
+          {
+            label: 'Real Mini-Scenario: Vectorized Celsius-to-Fahrenheit Conversion',
+            code: `import numpy as np
+
+celsius = np.arange(0, 31, 10)   # [0, 10, 20, 30]
+fahrenheit = celsius * 9 / 5 + 32
+print(fahrenheit.tolist())`,
+            expectedOutput: '[32.0, 50.0, 68.0, 86.0]',
+            whyItWorks: '`np.arange(0, 31, 10)` builds evenly spaced inputs and the formula broadcasts scalar multiplication and addition across all readings at once.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '.ndim / .shape', meaning: 'Number of axes (2 for matrix) and tuple of axis lengths ((rows, cols))' },
-          { symbol: '.dtype', meaning: 'Single uniform element type (e.g., int64, float64)' },
-          { symbol: '.astype(np.int32)', meaning: 'Returns converted array (float -> int truncates decimals!)' },
+          { symbol: '.dtype', meaning: 'Single uniform element type (e.g., `int64`, `float64`)' },
+          { symbol: 'np.arange(a, b, s)', meaning: 'Generates evenly spaced NumPy array from `a` up to `< b`' },
+          { symbol: 'np.zeros((r, c))', meaning: 'Allocates `r x c` array filled with `0.0` (pass `dtype=int` for ints)' },
         ],
         rememberHook: 'Uniform box (`dtype`) + Contiguous RAM = Vectorized math at C speed with NO `for` loop!',
+        checkQuestion: 'Why does `np.array([1, 2.5, 3])` promote `1` and `3` to floats, and what do `.ndim` vs `.shape` report? Ready for Topic 2?',
       },
       {
         title: '2. Indexing, 2D Slicing & The Critical Slice-View Rule',
+        subtopics: ['1D Slicing & slice(start, stop, step)', '2D Row & Column Slicing mat[r, c]', 'Keeping 2D Shape via mat[:, -1:]', 'Broadcasting Assignment to Slices', 'Live Views vs Copies Trap', 'Detaching Safely with .copy()'],
         analogy:
           'A Python list slice prints a photocopy; a NumPy array slice cuts a live skylight window right into the original array — paint through the window and you paint the original wall!',
         explanation:
-          'NumPy supports 1D (`arr[2:7:2]` or `slice(2, 7, 2)`) and 2D slicing (`arr2d[row_slice, col_slice]`). Broadcasting fills slices: `arr[5:8] = 12`. To grab the last column as a 2D column vector (from your Unit 5 slide activity!), write `arr2d[:, -1:]`. To avoid accidental edits to the original array, call `arr[1:3].copy()`!',
+          'NumPy supports 1D (`arr[2:7:2]` or `slice(2, 7, 2)`) and 2D indexing (`mat[row_slice, col_slice]`). Using a single integer index drops a dimension (`mat[:, -1]` gives 1D `[3, 6, 9]`), whereas keeping a slice (`mat[:, -1:]`) preserves the 2D column shape `[[3], [6], [9]]`! Assigning a scalar to a slice broadcasts across every selected slot (`arr[5:8] = 12`). **CRITICAL RULE:** Basic slicing in NumPy returns a **View** pointing to the exact same RAM buffer, NOT a copy — mutating `sub[0] = 999` silently overwrites `arr`! Whenever you need an independent array, call `.copy()` explicitly (`arr[1:3].copy()`).',
         snippet: `import numpy as np
 
 arr = np.arange(6)        # [0 1 2 3 4 5]
@@ -913,19 +1107,59 @@ print(arr)                # [0 1 999 3 4 5] -> ORIGINAL CHANGED!
 
 mat = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
 print(mat[:, -1:])        # Last column [[3], [6], [9]]`,
+        examples: [
+          {
+            label: 'Normal Case: 2D Matrix Sub-Grid & Column Slicing',
+            code: `import numpy as np
+
+mat = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+print("Top-right 2x2:", mat[:2, 1:].tolist())
+print("Last col 1D:", mat[:, -1].tolist())
+print("Last col 2D:", mat[:, -1:].tolist())`,
+            expectedOutput: 'Top-right 2x2: [[2, 3], [5, 6]]\nLast col 1D: [3, 6, 9]\nLast col 2D: [[3], [6], [9]]',
+            whyItWorks: '`mat[:2, 1:]` slices rows `0..1` and cols `1..2`; `[:, -1]` collapses the column axis to 1D while `[:, -1:]` preserves 2D shape.',
+          },
+          {
+            label: 'Edge/Trap Case: Slice View Mutation vs .copy()',
+            code: `import numpy as np
+
+base = np.array([10, 20, 30, 40])
+view = base[1:3]
+safe = base[1:3].copy()
+view[:] = 0
+safe[0] = 777
+print("base:", base.tolist(), "| safe:", safe.tolist())`,
+            expectedOutput: 'base: [10, 0, 0, 40] | safe: [777, 30]',
+            whyItWorks: '`view[:] = 0` broadcasts directly into `base` because `view` shares `base`\'s memory, whereas `safe` has its own buffer from `.copy()`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Zeroing Border Elements of a Sensor Grid',
+            code: `import numpy as np
+
+grid = np.ones((3, 3), dtype=int) * 5
+grid[1, 1] = 9
+grid[:, 0] = 0
+print(grid.tolist())`,
+            expectedOutput: '[[0, 5, 5], [0, 9, 5], [0, 5, 5]]',
+            whyItWorks: 'Assigning `0` to slice `grid[:, 0]` updates every row in column `0` in-place via broadcasting.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'mat[r_slice, c_slice]', meaning: 'Comma separates row slice from column slice in 2D arrays' },
-          { symbol: 'sub = arr[2:4]', meaning: 'View sharing RAM with arr! Use .copy() for an independent copy' },
+          { symbol: 'sub = arr[2:4]', meaning: 'View sharing RAM with `arr`! Use `.copy()` for an independent copy' },
           { symbol: 'mat[:, -1:]', meaning: 'All rows `:`, last column kept 2D `-1:`' },
+          { symbol: 'sub[:] = val', meaning: 'Broadcasts scalar `val` across every element in the slice' },
         ],
         rememberHook: 'Python list slice = COPY. NumPy slice = LIVE VIEW into original RAM (`.copy()` to detach)!',
+        checkQuestion: 'How does `mat[:, -1:]` differ from `mat[:, -1]`, and why does modifying a NumPy slice change the original array? Ready for Topic 3?',
       },
       {
         title: '3. Type Casting with .astype() & Vectorized Scalars',
+        subtopics: ['Casting Numeric Dtypes (.astype(np.int32))', 'Truncation Toward Zero on Float -> Int', 'Parsing String Arrays to Floats', 'Boolean Masks & Conditional Filtering', '.astype() Always Allocates a New Copy'],
         analogy:
           'Think of `.astype()` like pouring water (`float64`) into integer ice-cube trays (`np.int32`) — decimals get chopped off cleanly.',
         explanation:
-          'Calling `arr.astype(np.int32)` truncates floats toward zero (`3.7 -> 3`, `-2.6 -> -2`). You can also parse string arrays into numbers with `str_arr.astype(float)`. Remember: `.astype()` ALWAYS creates a new array copy rather than editing in place.',
+          'Change an array\'s element type anytime with **`arr.astype(target_dtype)`**. Casting `float` to `int` (`np.int32` or `int`) **truncates toward zero** (`3.7` becomes `3`, and `-2.6` becomes `-2`, NOT `-3`!). You can also convert numeric text arrays cleanly via `str_arr.astype(float)`. Unlike basic slicing, `.astype()` **ALWAYS returns a brand-new copy** (never a view), so mutating the casted array never touches the original. Pair vectorized comparisons (`arr > 0`) with boolean indexing (`arr[arr > 0]`) to filter arrays in one line.',
         snippet: `import numpy as np
 
 nums = np.array([3.7, -1.2, -2.6])
@@ -933,29 +1167,104 @@ print(nums.astype(np.int32)) # [3 -1 -2] truncated
 
 s = np.array(["1.25", "-9.5", "42"])
 print(s.astype(float))       # [ 1.25 -9.5  42.  ]`,
-        symbolBreakdown: [
-          { symbol: 'arr.astype(dtype)', meaning: 'Casts all elements to a new array with target dtype' },
+        examples: [
+          {
+            label: 'Normal Case: Parsing Text Numbers & Filtering Positive Values',
+            code: `import numpy as np
+
+raw = np.array(["-4.5", "12.0", "0.5", "-1.2"])
+vals = raw.astype(float)
+positives = vals[vals > 0]
+print("vals:", vals.tolist(), "| pos:", positives.tolist())`,
+            expectedOutput: 'vals: [-4.5, 12.0, 0.5, -1.2] | pos: [12.0, 0.5]',
+            whyItWorks: '`raw.astype(float)` parses every string into `float64`, and `vals[vals > 0]` keeps only elements matching the boolean mask.',
+          },
+          {
+            label: 'Edge/Trap Case: Truncation Toward Zero vs np.floor() & Copy Guarantee',
+            code: `import numpy as np
+
+f = np.array([3.9, -2.6])
+casted = f.astype(int)
+casted[0] = 99
+print("casted:", casted.tolist(), "| floored:", np.floor(f).astype(int).tolist(), "| orig:", f.tolist())`,
+            expectedOutput: 'casted: [99, -2] | floored: [3, -3] | orig: [3.9, -2.6]',
+            whyItWorks: '`.astype(int)` truncates `-2.6` toward zero (`-2`) unlike `np.floor` (`-3`), and editing `casted[0]` leaves `f` unchanged because `.astype()` returns a copy.',
+          },
+          {
+            label: 'Real Mini-Scenario: Normalizing Raw Scores & Capping Percentage',
+            code: `import numpy as np
+
+scores = np.array([18, 20, 15], dtype=float)
+pct = (scores / 20.0) * 100
+print("Percent ints:", pct.astype(int).tolist())`,
+            expectedOutput: 'Percent ints: [90, 100, 75]',
+            whyItWorks: 'Vectorized division and multiplication compute exact percentages before `.astype(int)` formats whole-number percentages.',
+          },
         ],
-        rememberHook: '`.astype()` returns a brand-new casted array; floats truncate toward zero (`-2.6 -> -2`).',
+        symbolBreakdown: [
+          { symbol: 'arr.astype(dtype)', meaning: 'Casts all elements into a brand-new array copy with target dtype' },
+          { symbol: 'arr[arr > 0]', meaning: 'Boolean mask indexing selecting elements where condition is `True`' },
+          { symbol: 'np.floor(arr)', meaning: 'Rounds down toward negative infinity (unlike `.astype(int)` truncation)' },
+        ],
+        rememberHook: '`.astype()` returns a brand-new casted array copy; floats truncate toward zero (`-2.6 -> -2`).',
+        checkQuestion: 'What does `np.array([-2.6]).astype(int)` produce, and does `.astype()` share memory with the original array? Ready for Topic 4?',
       },
       {
         title: '4. Descriptive Statistics: Mean, Percentile, IQR & Variance',
+        subtopics: ['np.mean & np.median', 'np.percentile (0..100) vs np.quantile (0..1)', 'Interquartile Range (IQR = p75 - p25)', 'Population Variance np.var (ddof=0) vs Sample (ddof=1)', 'Axis Rule: axis=0 Down Columns vs axis=1 Across Rows', 'Standard Deviation np.std'],
         analogy:
           'Mean & Median find the center of your exam scores; Percentile, IQR (`p75 - p25`), and Variance tell you how widely scores spread out!',
         explanation:
-          'NumPy calculates whole-array or axis-wise stats in one call (`axis=0` works down each column; `axis=1` works across each row!). `np.percentile(a, q)` takes `q` from `0` to `100` (`np.percentile(a, 50)` == median!), whereas `np.quantile(a, q)` takes `0.0` to `1.0` (`0.5`). `np.var(a)` computes $\\sigma^2 = \\frac{\\sum (x_i - \\mu)^2}{N}$ (`ddof=0` default).',
+          'NumPy computes whole-array or axis-wise descriptive statistics in one vectorized call. **`np.mean(a)`** computes the arithmetic average and **`np.median(a)`** finds the middle value. **`np.percentile(a, q)`** takes `q` in `[0, 100]` (`np.percentile(a, 50)` equals the median!), whereas **`np.quantile(a, q)`** takes `0.0` to `1.0`; subtracting `p75 - p25` gives the **Interquartile Range (IQR)**. **`np.var(a)`** computes population variance — the mean of squared deviations `(x_i - mean)^2 / N` (`ddof=0` by default; pass `ddof=1` for sample variance dividing by `N - 1`), and `np.std(a)` is its square root. On 2D matrices, **`axis=0`** collapses **down rows** (one result per column), while **`axis=1`** collapses **across columns** (one result per row)!',
         snippet: `import numpy as np
 
 data = np.array([2, 4, 4, 4, 5, 5, 7, 9])
 p25 = np.percentile(data, 25)
 p75 = np.percentile(data, 75)
 print("Med:", np.median(data), "IQR:", p75 - p25, "Var:", np.var(data))`,
+        examples: [
+          {
+            label: 'Normal Case: Median, Percentile, IQR & Variance on 1D Data',
+            code: `import numpy as np
+
+data = np.array([2, 4, 4, 4, 5, 5, 7, 9])
+p25, p50, p75 = np.percentile(data, [25, 50, 75])
+print("p50:", float(p50), "IQR:", float(p75 - p25), "var:", float(np.var(data)))`,
+            expectedOutput: 'p50: 4.5 IQR: 1.5 var: 4.0',
+            whyItWorks: 'Passing `[25, 50, 75]` computes all three percentiles in one call; `p50` matches the median (`4.5`) and `np.var` uses `ddof=0` (`32 / 8 = 4.0`).',
+          },
+          {
+            label: 'Edge/Trap Case: axis=0 (Columns) vs axis=1 (Rows) & ddof=0 vs ddof=1',
+            code: `import numpy as np
+
+mat = np.array([[10, 20], [30, 40]])
+print("col means (axis=0):", np.mean(mat, axis=0).tolist())
+print("row means (axis=1):", np.mean(mat, axis=1).tolist())
+print("ddof=0 vs 1:", round(float(np.var([2, 4])), 2), round(float(np.var([2, 4], ddof=1)), 2))`,
+            expectedOutput: 'col means (axis=0): [20.0, 30.0]\nrow means (axis=1): [15.0, 35.0]\nddof=0 vs 1: 1.0 2.0',
+            whyItWorks: '`axis=0` averages down each column (`(10+30)/2`, `(20+40)/2`); `axis=1` averages across each row; `ddof=1` divides squared deviations by `N - 1` (`1`).',
+          },
+          {
+            label: 'Real Mini-Scenario: Detecting Outliers Using IQR Bounds',
+            code: `import numpy as np
+
+latencies = np.array([12, 14, 15, 16, 18, 95])
+q25, q75 = np.quantile(latencies, [0.25, 0.75])
+upper_fence = q75 + 1.5 * (q75 - q25)
+outliers = latencies[latencies > upper_fence]
+print("Fence:", round(float(upper_fence), 2), "| Outliers:", outliers.tolist())`,
+            expectedOutput: 'Fence: 22.12 | Outliers: [95]',
+            whyItWorks: '`np.quantile` uses `0.0..1.0` proportions, and Turkey\'s `Q3 + 1.5 * IQR` rule cleanly isolates `95` as a spike.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'np.percentile(a, 75)', meaning: '75th percentile (q in 0..100); quantile uses 0..1' },
-          { symbol: 'axis=0 vs axis=1', meaning: '0 = collapse down rows (per column); 1 = collapse across columns (per row)' },
-          { symbol: 'np.var(a)', meaning: 'Population variance by default (ddof=0); pass ddof=1 for sample variance' },
+          { symbol: 'np.percentile(a, 75)', meaning: '75th percentile (`q` in `0..100`); `np.quantile` uses `0..1`' },
+          { symbol: 'axis=0 vs axis=1', meaning: '`0` = collapse down rows (per column); `1` = collapse across columns (per row)' },
+          { symbol: 'np.var(a, ddof=0)', meaning: 'Population variance by default (`ddof=0`); pass `ddof=1` for sample variance' },
+          { symbol: 'p75 - p25', meaning: 'Interquartile Range (IQR) measuring middle 50% spread' },
         ],
         rememberHook: 'Axis rule: `axis=0` goes DOWN columns (v); `axis=1` goes ACROSS rows (->).',
+        checkQuestion: 'What is the difference between `np.percentile` and `np.quantile`, and how does `axis=0` differ from `axis=1`? Ready for Memory Trace & Python Lab 3?',
       },
     ],
     memoryHooks: [
@@ -1128,10 +1437,11 @@ col_means = np.mean(m, axis=0)`,
     conceptSteps: [
       {
         title: '1. Series & DataFrame Creation (with Named Indexes)',
+        subtopics: ['1D Labeled Series', '2D Heterogeneous DataFrame', 'Custom Row index Labels', 'Creating from Dict of Lists vs List of Lists', 'Reading CSV via pd.read_csv()', 'Inspecting Columns & .tolist()'],
         analogy:
           'A `Series` is like a single column sticky-noted with row labels (`day1 -> 420`); a `DataFrame` glues multiple columns together into a full Excel table.',
         explanation:
-          'Build a `Series` from a list (`pd.Series([1, 7, 2], index=["x", "y", "z"])`) or dictionary (`pd.Series({"day1": 420, "day2": 380})`). Build a `DataFrame` from a dictionary of equal-length lists (`pd.DataFrame(data)`), a list of lists, or `pd.read_csv("file.csv")`. Pass `index=[...]` to name your rows.',
+          'Pandas adds labeled row/column axes on top of NumPy so you can work cleanly with real-world tabular data mixing strings, numbers, and dates. A **`Series`** is a 1D labeled column built from a list (`pd.Series([1, 7, 2], index=["x", "y", "z"])`) or dictionary (`pd.Series({"day1": 420, "day2": 380})`, where dict keys become row labels). A **`DataFrame`** is a 2D table built from a dictionary of equal-length columns (`pd.DataFrame({"name": [...], "age": [...]})`), a list of rows with `columns=[...]`, or CSV files via `pd.read_csv("file.csv")`. Pass `index=[...]` whenever you want human-readable row labels instead of default `0, 1, 2`.',
         snippet: `import pandas as pd
 
 cal = pd.Series([420, 380], index=["day1", "day2"])
@@ -1141,19 +1451,56 @@ df = pd.DataFrame({
 }, index=["r1", "r2", "r3"])
 
 print(cal["day2"], df["age"].tolist()) # 380 [50, 40, 30]`,
+        examples: [
+          {
+            label: 'Normal Case: Series from Dict & DataFrame from Column Dict',
+            code: `import pandas as pd
+
+s = pd.Series({"mon": 120, "tue": 150})
+df = pd.DataFrame({"city": ["Delhi", "Pune"], "temp": [34, 29]})
+print(s["tue"], df["city"].tolist())`,
+            expectedOutput: "150 ['Delhi', 'Pune']",
+            whyItWorks: 'In `pd.Series(dict)`, keys become the row index (`"mon"`, `"tue"`); in `pd.DataFrame(dict)`, keys become column headers (`"city"`, `"temp"`).',
+          },
+          {
+            label: 'Edge/Trap Case: Dict Keys Become Row Index (Series) vs Columns (DataFrame)',
+            code: `import pandas as pd
+
+d = {"a": 1, "b": 2}
+s = pd.Series(d)
+df = pd.DataFrame([d])
+print("Series index:", s.index.tolist())
+print("DF columns:", df.columns.tolist(), "shape:", df.shape)`,
+            expectedOutput: "Series index: ['a', 'b']\nDF columns: ['a', 'b'] shape: (1, 2)",
+            whyItWorks: 'Passing `[d]` (a list of row dicts) to `pd.DataFrame` treats keys as column headers for 1 row, whereas `pd.Series(d)` makes keys the row index.',
+          },
+          {
+            label: 'Real Mini-Scenario: Parsing In-Memory CSV Text with io.StringIO',
+            code: `import io, pandas as pd
+
+csv_text = "item,qty\\npen,10\\nbook,4\\n"
+df = pd.read_csv(io.StringIO(csv_text))
+print(df.columns.tolist(), int(df["qty"].sum()))`,
+            expectedOutput: "['item', 'qty'] 14",
+            whyItWorks: '`pd.read_csv()` reads any file-like stream including `io.StringIO`, automatically inferring column headers and numeric column types.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'pd.Series(list, index=...)', meaning: '1D labeled array like one table column' },
           { symbol: 'pd.DataFrame(dict)', meaning: '2D table where dict keys become column headers' },
           { symbol: 'pd.read_csv(path)', meaning: 'Reads CSV file directly into a DataFrame' },
+          { symbol: 'index=[...]', meaning: 'Assigns custom row labels instead of `0, 1, 2...`' },
         ],
         rememberHook: 'Series = 1 Column (`dict` keys = row index). DataFrame = Full Table (`dict` keys = column names)!',
+        checkQuestion: 'When you pass a Python dictionary to `pd.Series(d)` vs `pd.DataFrame(d)`, what do the dictionary keys become in each? Ready for Topic 2?',
       },
       {
         title: '2. Selecting Columns, .loc[] vs .iloc[], and isnull()',
+        subtopics: ['Single vs Double Bracket Column Selection', '.loc[row_label, col_label] by Name', '.iloc[row_pos, col_pos] by Integer Index', 'Label vs Position KeyError Trap', 'Detecting NaN with isnull() & notnull()', 'Filling or Dropping Missing Values (.fillna)'],
         analogy:
           '`.loc["day2"]` asks the librarian by **NAME label**; `.iloc[1]` asks by **shelf NUMBER** (`i` = integer position)!',
         explanation:
-          'Select one column as a Series with `df["age"]`, or multiple columns as a smaller DataFrame with double brackets `df[["name", "age"]]`. Use `df.loc["r2"]` for row labels (or a list `df.loc[["r1", "r2"]]`), and `df.iloc[1]` for 0-based integer positions. Missing values (`np.nan`) are flagged `True`/`False` using `df.isnull()` or `df.notnull()`.',
+          'Select one column as a `Series` using single brackets `df["age"]`, or multiple columns as a sub-`DataFrame` using **double brackets** `df[["name", "age"]]` (single `df["name", "age"]` passes a tuple and raises `KeyError`!). Select rows by **label** with **`df.loc[label]`** (`df.loc[["r1", "r2"], "age"]` — notice `.loc` slices INCLUDE the end label!) or by **0-based integer position** with **`df.iloc[pos]`** (`i` stands for integer!). When datasets have missing values (`np.nan`), Python `== np.nan` is always `False`, so always detect gaps with **`df.isnull()`** or **`df.notnull()`**, count them with `.isnull().sum()`, and clean them with `.fillna(0)`.',
         snippet: `import pandas as pd
 import numpy as np
 
@@ -1161,47 +1508,157 @@ df = pd.DataFrame({"score": [100, np.nan, 95]}, index=["a", "b", "c"])
 print(df.loc["a", "score"]) # 100.0 (by label)
 print(df.iloc[2, 0])        # 95.0 (by 0-based integer pos)
 print(df["score"].isnull().sum()) # 1 missing value`,
+        examples: [
+          {
+            label: 'Normal Case: Double-Bracket Columns, .loc Labels & .iloc Positions',
+            code: `import pandas as pd
+
+df = pd.DataFrame({"name": ["Amy", "Ben", "Cat"], "age": [21, 25, 30]}, index=["r1", "r2", "r3"])
+print(df[["name", "age"]].shape)
+print(df.loc["r2", "name"], df.iloc[2, 1])`,
+            expectedOutput: '(3, 2)\nBen 30',
+            whyItWorks: '`[["name", "age"]]` returns a 2-column DataFrame `(3, 2)`, `.loc["r2", "name"]` uses string row/col labels, and `.iloc[2, 1]` uses 0-based coordinates.',
+          },
+          {
+            label: 'Edge/Trap Case: .loc Slice Is Inclusive vs .iloc Exclusive + NaN Trap',
+            code: `import numpy as np, pandas as pd
+
+df = pd.DataFrame({"v": [10, np.nan, 30]}, index=["x", "y", "z"])
+print("loc len:", len(df.loc["x":"y"]), "| iloc len:", len(df.iloc[0:1]))
+print("nulls:", int(df["v"].isnull().sum()), "| filled:", df["v"].fillna(0).astype(int).tolist())`,
+            expectedOutput: 'loc len: 2 | iloc len: 1\nnulls: 1 | filled: [10, 0, 30]',
+            whyItWorks: 'Label slicing `.loc["x":"y"]` includes both endpoints (`2` rows), whereas positional `.iloc[0:1]` excludes stop index `1` (`1` row).',
+          },
+          {
+            label: 'Real Mini-Scenario: Filtering Non-Null Exam Submissions',
+            code: `import numpy as np, pandas as pd
+
+marks = pd.DataFrame({"student": ["A", "B", "C"], "score": [88.0, np.nan, 92.0]})
+present = marks[marks["score"].notnull()]
+print(present["student"].tolist(), float(present["score"].mean()))`,
+            expectedOutput: "['A', 'C'] 90.0",
+            whyItWorks: '`marks["score"].notnull()` creates a boolean mask keeping only rows with valid numeric scores before averaging.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'df[["c1", "c2"]]', meaning: 'Double brackets select multiple columns as a DataFrame' },
-          { symbol: '.loc[label]', meaning: 'Selects rows/cols by label name' },
-          { symbol: '.iloc[int_idx]', meaning: 'Selects rows/cols by 0-based integer position' },
-          { symbol: 'isnull() / notnull()', meaning: 'Boolean mask spotting NaN missing values' },
+          { symbol: '.loc[label]', meaning: 'Selects rows/cols by label name (slices are inclusive!)' },
+          { symbol: '.iloc[int_idx]', meaning: 'Selects rows/cols by 0-based integer position (stop excluded)' },
+          { symbol: 'isnull() / notnull()', meaning: 'Boolean mask spotting `NaN` missing values' },
         ],
         rememberHook: 'Remember `i` in `iloc` stands for **integer position** (`df.iloc[0]`); `loc` looks up **labels**!',
+        checkQuestion: 'Why does `df["a", "b"]` fail while `df[["a", "b"]]` succeeds, and when does `df.loc[0]` raise `KeyError`? Ready for Topic 3?',
       },
       {
         title: '3. Querying Rows with .query() & Applying with .apply()',
+        subtopics: ['Readable Row Filtering via df.query("...")', 'Immutability Default (inplace=False)', 'Element-Wise Transform df.apply(np.sqrt)', 'Column-Wise Reduction apply(fn, axis=0)', 'Row-Wise Reduction apply(fn, axis=1)', 'Expanding Tuple/List Outputs (result_type="expand")'],
         analogy:
           '`df.query("age > 35")` asks a plain-English SQL filter question; `df.apply(fn, axis=...)` runs a machine across every column (`axis=0`) or every row (`axis=1`)!',
         explanation:
-          '`df.query("age > 35")` returns a new filtered DataFrame (default `inplace=False`). `df.apply(np.sqrt)` transforms every element. When using reductions like `np.sum`, `axis=0` (default) sums down each column, returning one result per column (`P: 27, Q: 75`), while `axis=1` sums across columns for each row (`0: 34, 1: 34, ...`). Optional `result_type="expand"` turns returned lists into columns!',
+          'Filter rows cleanly using **`df.query("age > 35 and score >= 80")`** — it reads like SQL and returns a **new** DataFrame without modifying the original (`inplace=False` by default, so assign `filtered = df.query(...)`!). Run element-wise functions across numeric tables via `df.apply(np.sqrt)`. When passing a reduction function like `np.sum` or `lambda`, the `axis` parameter controls direction: **`axis=0`** (the default!) passes each **column** down the row index (`0=index`), returning one value per column (`{"P": 27, "Q": 75}`); **`axis=1`** passes each **row** across the columns (`1=columns`), returning one value per row! Pass `result_type="expand"` when `apply` returns a list/tuple per row and you want separate columns back.',
         snippet: `import numpy as np
 import pandas as pd
 
 df = pd.DataFrame([[9, 25], [9, 25], [9, 25]], columns=["P", "Q"])
 print(df.apply(np.sum, axis=0).to_dict()) # {'P': 27, 'Q': 75}
 print(df.apply(np.sum, axis=1).tolist())  # [34, 34, 34]`,
+        examples: [
+          {
+            label: 'Normal Case: .query() Filtering & .apply(axis=0 vs axis=1)',
+            code: `import numpy as np, pandas as pd
+
+df = pd.DataFrame({"name": ["A", "B", "C"], "p": [10, 30, 50], "q": [5, 10, 15]})
+hi = df.query("p >= 30")
+print("Filtered:", hi["name"].tolist())
+print("Col sums:", df[["p", "q"]].apply(np.sum, axis=0).to_dict())
+print("Row sums:", df[["p", "q"]].apply(np.sum, axis=1).tolist())`,
+            expectedOutput: "Filtered: ['B', 'C']\nCol sums: {'p': 90, 'q': 30}\nRow sums: [15, 40, 65]",
+            whyItWorks: '`query("p >= 30")` keeps rows B and C; `axis=0` reduces down each column (`p`, `q`) while `axis=1` reduces across each row.',
+          },
+          {
+            label: 'Edge/Trap Case: Forgetting to Reassign df.query() & @var Referencing',
+            code: `import pandas as pd
+
+df = pd.DataFrame({"age": [18, 42, 31]})
+df.query("age > 30")          # Trap: return value discarded!
+limit = 30
+kept = df.query("age > @limit")
+print("Original len:", len(df), "| Kept len:", len(kept))`,
+            expectedOutput: 'Original len: 3 | Kept len: 2',
+            whyItWorks: '`query()` leaves `df` untouched unless reassigned, and `@limit` lets a query string safely read a local Python variable.',
+          },
+          {
+            label: 'Real Mini-Scenario: Computing Total & Bonus Flag per Employee Row',
+            code: `import pandas as pd
+
+sales = pd.DataFrame({"base": [100, 200], "bonus": [20, 50]})
+totals = sales.apply(lambda row: row["base"] + row["bonus"], axis=1)
+print(totals.tolist())`,
+            expectedOutput: '[120, 250]',
+            whyItWorks: 'With `axis=1`, the lambda receives each row Series so it can combine named columns `"base"` and `"bonus"` cleanly.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'df.query("age > 35")', meaning: 'Filters rows matching the boolean string expression' },
-          { symbol: 'apply(fn, axis=0)', meaning: 'Applies fn to each COLUMN down row index (0=index)' },
-          { symbol: 'apply(fn, axis=1)', meaning: 'Applies fn to each ROW across columns (1=columns)' },
+          { symbol: 'df.query("age > 35")', meaning: 'Filters rows matching the boolean expression string (returns new DataFrame)' },
+          { symbol: 'apply(fn, axis=0)', meaning: 'Applies `fn` to each COLUMN down row index (`0=index`)' },
+          { symbol: 'apply(fn, axis=1)', meaning: 'Applies `fn` to each ROW across columns (`1=columns`)' },
+          { symbol: '@var inside query', meaning: 'References local Python variable `var` inside `.query("age > @var")`' },
         ],
         rememberHook: 'In `apply`: `axis=0` outputs 1 value per COLUMN; `axis=1` outputs 1 value per ROW!',
+        checkQuestion: 'Why does `df.query("age > 35")` leave `df` unchanged if you don\'t assign it, and what does `axis=0` vs `axis=1` return in `df.apply()`? Ready for Topic 4?',
       },
       {
         title: '4. Pandas vs NumPy & the Python Data Ecosystem',
+        subtopics: ['NumPy Homogeneous Arrays vs Pandas Labeled Tables', 'Memory Footprint & Indexing Speed Trade-offs', 'Dataset Scale Sweet Spots (<50K vs 500K+ Rows)', 'Converting Between DataFrame and ndarray (.to_numpy())', 'Core Ecosystem: SciPy, Matplotlib, Scikit-learn, PyTorch/TF, Scrapy'],
         analogy:
           'NumPy is a Formula-1 engine for raw grids of numbers; Pandas is a full pickup truck built ON TOP of NumPy to haul messy labeled tables.',
         explanation:
-          'Core Python Data Science: NumPy focuses on homogeneous numerical arrays (`ndarray`), uses less memory, and indexes faster for pure math (`<= 50K` ops); Pandas provides heterogeneous `Series`/`DataFrame` tables (great for 500K+ rows of business/CSV analytics) using more memory. Other key libraries in the ecosystem: **SciPy** (scientific math), **Matplotlib** (plots/charts), **Scikit-learn** (ML), **TensorFlow / PyTorch** (deep learning), **Scrapy** (web crawling).',
+          'Knowing when to choose **NumPy** versus **Pandas** is a classic Python architecture skill. **NumPy** works best on **homogeneous** multi-dimensional numerical arrays (`ndarray`), uses less RAM, and offers faster raw indexing for pure matrix math (often shining on small-to-medium dense numeric ops). **Pandas** builds labeled `Series` and `DataFrame` tables on top of NumPy, handling **heterogeneous** column types (`str`, `int`, `float`, `datetime`), missing `NaN` gaps, CSV/Excel ingestion, and SQL-style filtering for 500K+ business rows at the cost of extra metadata memory. Call `df.to_numpy()` whenever you need to hand numeric DataFrame columns into NumPy or ML models. Surrounding them is Python\'s data stack: **SciPy** (scientific math), **Matplotlib** (charts), **Scikit-learn** (classical ML), **TensorFlow / PyTorch** (deep learning), and **Scrapy** (web scraping).',
         snippet: `# Quick ecosystem cheat sheet:
 # - NumPy: fast numerical ndarrays (vectors/matrices)
 # - Pandas: tabular Series & DataFrames (CSV/Excel cleanup)
 # - Matplotlib: charts & graphs | Scikit-learn: ML models`,
+        examples: [
+          {
+            label: 'Normal Case: Converting Clean Pandas Numeric Columns to NumPy (.to_numpy())',
+            code: `import numpy as np, pandas as pd
+
+df = pd.DataFrame({"name": ["A", "B"], "x": [3, 6], "y": [4, 8]})
+coords = df[["x", "y"]].to_numpy()
+norms = np.sqrt((coords ** 2).sum(axis=1))
+print(coords.shape, norms.tolist())`,
+            expectedOutput: '(2, 2) [5.0, 10.0]',
+            whyItWorks: 'Pandas holds the mixed table (`str` + `int`), then `.to_numpy()` hands the pure numeric columns cleanly to NumPy for vectorized Euclidean norms.',
+          },
+          {
+            label: 'Edge/Trap Case: Calling .to_numpy() on Mixed Text + Numbers Forces object Dtype',
+            code: `import pandas as pd
+
+df = pd.DataFrame({"id": ["u1", "u2"], "score": [90, 95]})
+arr_mixed = df.to_numpy()
+arr_num = df[["score"]].to_numpy()
+print(arr_mixed.dtype, arr_num.dtype)`,
+            expectedOutput: 'object int64',
+            whyItWorks: 'Including string column `"id"` forces NumPy to fall back to generic slow `object` pointers, so extract only numeric columns before `.to_numpy()`!',
+          },
+          {
+            label: 'Real Mini-Scenario: Cleaning Messy Table in Pandas, Scoring in NumPy',
+            code: `import numpy as np, pandas as pd
+
+raw = pd.DataFrame({"city": ["A", "B", "C"], "sales": [100.0, np.nan, 200.0]})
+clean = raw["sales"].fillna(raw["sales"].mean()).to_numpy()
+print("Filled vector:", clean.tolist())`,
+            expectedOutput: 'Filled vector: [100.0, 150.0, 200.0]',
+            whyItWorks: 'Pandas handles the missing `NaN` imputation cleanly by label, then `.to_numpy()` produces a contiguous numerical vector ready for downstream ML.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'NumPy vs Pandas', meaning: 'NumPy = numerical homogeneous arrays (low RAM, fast indexing); Pandas = tabular DataFrames' },
+          { symbol: 'df.to_numpy()', meaning: 'Extracts underlying NumPy `ndarray` from DataFrame values' },
+          { symbol: 'SciPy / Matplotlib / Sklearn', meaning: 'Scientific optimization / plotting / machine learning libraries built on NumPy' },
         ],
         rememberHook: 'Pure homogeneous math grids -> **NumPy**. Labeled/mixed columns, missing NaNs, CSV queries -> **Pandas**!',
+        checkQuestion: 'When would you choose NumPy over Pandas, and why should you drop string columns before calling `df.to_numpy()`? Ready for Memory Trace & Python Lab 4?',
       },
     ],
     memoryHooks: [

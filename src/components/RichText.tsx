@@ -179,8 +179,10 @@ function renderInlineSegments(
   seenTerms: Set<string>,
   enableGlossary: boolean
 ): ReactNode[] {
-  // Match **bold** (including bold wrapping `code` spans) OR standalone `code` spans
-  const parts = input.split(/(\*\*(?:[^*`]|`[^`]*`|\*(?!\*))+?\*\*|`[^`]+?`)/g);
+  // Match **bold**, safe *italic* (letters inside, no spaces next to *), OR `code` spans
+  const parts = input.split(
+    /(\*\*(?:[^*`]|`[^`]*`|\*(?!\*))+?\*\*|`[^`]+?`|(?<!\S)\*[A-Za-z][^*`]{0,48}?[A-Za-z]\*(?=[\s.,;!?)]|$))/g
+  );
   const nodes: ReactNode[] = [];
 
   parts.forEach((part, idx) => {
@@ -194,6 +196,16 @@ function renderInlineSegments(
         >
           {renderInlineSegments(inner, `${keyPrefix}-bi-${idx}`, isDark, seenTerms, enableGlossary)}
         </strong>
+      );
+      return;
+    }
+
+    if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**') && part.length > 2) {
+      const inner = part.slice(1, -1);
+      nodes.push(
+        <em key={`${keyPrefix}-em-${idx}`} className="italic">
+          {renderWordsWithGlossary(inner, `${keyPrefix}-emi-${idx}`, isDark, seenTerms, enableGlossary)}
+        </em>
       );
       return;
     }

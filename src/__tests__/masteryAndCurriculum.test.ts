@@ -33,6 +33,12 @@ describe('Curriculum & Syllabus Integrity', () => {
       expect(myth).toBeDefined();
       expect((myth?.claim ?? '').length).toBeGreaterThan(10);
       expect(lesson.challenge.testCases.length).toBeGreaterThanOrEqual(1);
+      expect(lesson.conceptSteps.length).toBeGreaterThanOrEqual(3);
+      for (const step of lesson.conceptSteps) {
+        expect(step.subtopics?.length ?? 0).toBeGreaterThanOrEqual(3);
+        expect(step.examples?.length ?? 0).toBeGreaterThanOrEqual(3);
+        expect((step.checkQuestion ?? '').length).toBeGreaterThanOrEqual(15);
+      }
     }
   });
 

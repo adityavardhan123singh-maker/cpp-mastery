@@ -19,48 +19,172 @@ export const DBMS_TRACK12_LESSONS: LessonData[] = [
     conceptSteps: [
       {
         title: '1. File Systems vs DBMS & ANSI/SPARC 3-Schema Architecture',
+        subtopics: [
+          'Flat-File Drawbacks (Redundancy & Anomalies)',
+          'ANSI/SPARC 3-Schema (External, Conceptual, Internal)',
+          'Logical vs Physical Data Independence',
+          'Query Processor (DDL/DML Compiler & Eval)',
+          'Storage Manager (Buffer, File, Auth, Transaction)',
+        ],
         analogy:
-          'Storing college records in scattered CSV files causes duplication and contradictions when a student changes address in one file but not another — DBMS acts as one guarded vault!',
+          'Storing records in scattered CSV files causes duplication and contradictions when someone changes an address in one file but not another — a DBMS acts as one guarded, synchronized vault!',
         explanation:
-          'A **DBMS** separates *data* from *programs* via three layers: (1) **External Level** (custom Views per user/role), (2) **Conceptual/Logical Level** (all tables, types, constraints), and (3) **Physical/Internal Level** (B+ tree files, pages, disk blocks). Inside the engine, the **Query Processor** (DDL interpreter, DML compiler, evaluation engine) translates SQL, while the **Storage Manager** (Buffer Manager, File Manager, Transaction/Authorization Manager) safely reads/writes disk.',
+          'Flat-file systems suffer from data redundancy, isolation, concurrent update anomalies, and partial-write crashes. A **DBMS** separates data from application programs using the **ANSI/SPARC 3-Schema Architecture**. At the top sits the **External Level** (custom role-based Views hiding sensitive columns). In the middle sits the **Conceptual (Logical) Level** (tables, data types, keys, and integrity constraints). At the bottom sits the **Internal (Physical) Level** (heap files, B+ tree pages, and disk blocks). **Physical Data Independence** lets DBAs add indexes or move storage without touching queries (easy to achieve), while **Logical Data Independence** shields user Views when tables split or evolve. Inside the engine, the **Query Processor** parses DDL/DML and optimizes plans, while the **Storage Manager** coordinates the Buffer Pool, File allocation, Authorization, and Transactions.',
         snippet: `layers = [
     "External Level (Views / Role Filters)",
     "Conceptual Level (Tables, Keys, Constraints)",
     "Internal Level (Heap Files, B+ Trees, Disk Pages)",
 ]
 print("Insulates physical tuning:", layers[1])`,
+        examples: [
+          {
+            label: 'Normal: External View Insulating Users from Table Details',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE emp(id INT PRIMARY KEY, name TEXT, salary INT);
+INSERT INTO emp VALUES (1, 'Asha', 90000), (2, 'Ben', 80000);
+CREATE VIEW public_dir AS SELECT id, name FROM emp;
+""")
+print(db.execute("SELECT * FROM public_dir").fetchall())`,
+            expectedOutput: "[(1, 'Asha'), (2, 'Ben')]",
+            whyItWorks: 'The External View `public_dir` exposes only `(id, name)` while keeping `salary` hidden inside the Conceptual table.',
+          },
+          {
+            label: 'Edge/Trap: Physical Data Independence via Index Creation',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE users(id INT PRIMARY KEY, email TEXT)")
+db.execute("INSERT INTO users VALUES (1, 'a@x.com'), (2, 'b@x.com')")
+db.execute("CREATE INDEX idx_email ON users(email)")  # Physical layer change only!
+print(db.execute("SELECT id FROM users WHERE email = 'b@x.com'").fetchone())`,
+            expectedOutput: '(2,)',
+            whyItWorks: 'Adding a physical B-Tree index changes the Internal layer only — existing SQL queries keep running untouched (**Physical Data Independence**).',
+          },
+          {
+            label: 'Real Mini-Scenario: Logical Data Independence During Table Split',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE stu_core(id INT PRIMARY KEY, name TEXT);
+CREATE TABLE stu_contact(id INT PRIMARY KEY, city TEXT);
+INSERT INTO stu_core VALUES (1, 'Ria');
+INSERT INTO stu_contact VALUES (1, 'Pune');
+CREATE VIEW student_view AS
+  SELECT c.id, c.name, k.city FROM stu_core c JOIN stu_contact k USING(id);
+""")
+print(db.execute("SELECT * FROM student_view").fetchall())`,
+            expectedOutput: "[(1, 'Ria', 'Pune')]",
+            whyItWorks: 'Even after splitting `student` into two normalized tables at the Conceptual layer, redefining the External `student_view` keeps client queries unbroken.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Physical Independence', meaning: 'Change indexes/disk layout without rewriting table schemas or queries' },
           { symbol: 'Logical Independence', meaning: 'Add/split tables without breaking External Views' },
           { symbol: 'Storage Manager', meaning: 'Coordinates Buffer Pool, File allocation, Auth & Transactions' },
         ],
-        rememberHook: 'External (Views) -> Conceptual (Logical Tables) -> Internal (Physical Disk Blocks).',
+        rememberHook: 'External (Views) -> Conceptual (Logical Tables) -> Internal (Physical Disk Blocks); Physical Independence is easiest!',
+        checkQuestion: 'How do Logical Data Independence and Physical Data Independence differ across the 3 ANSI/SPARC layers? Ready for Topic 2?',
       },
       {
         title: '2. ER Modeling & Extended ER (Cardinalities, Weak Entities, ISA)',
+        subtopics: [
+          'Simple, Composite, Multivalued & Derived Attributes',
+          'Relationship Cardinality (1:1, 1:M, M:M)',
+          'Partial vs Total Participation',
+          'Weak Entities & Identifying Owners',
+          'EER ISA Specialization/Generalization & Aggregation',
+        ],
         analogy:
-          'A **Weak Entity** (like `OrderItem` or `Dependent`) has no standalone ID badge — it borrows identity from its **Identifying Owner** via a **double-diamond** identifying relationship!',
+          'A **Weak Entity** (like `OrderItem` or `Dependent`) has no standalone ID badge — it borrows identity from its **Identifying Owner** via a double-diamond identifying relationship!',
         explanation:
-          'Attributes classify as Simple vs Composite (`Name -> First, Last`), Single-valued vs Multivalued (`{Phone}`, double oval), Stored vs Derived (`Age` from `DOB`, dashed oval). Relationships carry **Cardinality** (`1:1`, `1:M`, `M:1`, `M:M`) and **Participation** (Partial = single line vs Total = double line: every `Employee` must belong to a `Department`). **EER** adds `ISA` Inheritance (Top-down **Specialization** vs Bottom-up **Generalization**) and **Aggregation**.',
+          'Entity-Relationship (ER) modeling maps real-world domains before creating SQL tables. Attributes can be Simple or Composite (`Name` split into `First` and `Last`), Single-valued or Multivalued (`{Phone}`, double oval), and Stored or Derived (`Age` computed from `DOB`, dashed oval). Relationships express **Cardinality** (`1:1`, `1:M`, `M:1`, `M:M`) and **Participation** (single line = Partial, double line = Total, meaning every `Employee` must belong to a `Department`). **Extended ER (EER)** adds `ISA` hierarchies — top-down **Specialization** (`Employee -> Engineer, Manager`, disjoint vs overlapping, total vs partial) and bottom-up **Generalization** — plus **Aggregation** to treat a relationship set itself as a higher-level entity.',
         snippet: `# ER-to-Relational Mapping Golden Rules:
-# 1. Regular Entity      -> Table with its PK
-# 2. Weak Entity         -> Table with Owner PK + Partial Key as composite PK
-# 3. 1:M Relationship    -> Put "1"-side PK as Foreign Key inside the "Many"-side table!
-# 4. M:M Relationship    -> Create a brand-new Junction Table(PK_A, PK_B)
+# Regular Entity      -> Table with its PK
+# Weak Entity         -> Table with Owner PK + Partial Key as composite PK
+# 1:M Relationship    -> Put "1"-side PK as Foreign Key inside the "Many"-side table!
+# M:M Relationship    -> Create a brand-new Junction Table(PK_A, PK_B)
 print("1:M rule -> Foreign key goes on the MANY side!")`,
+        examples: [
+          {
+            label: 'Normal: Mapping a 1:M Relationship (Dept to Employee)',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE dept(did INT PRIMARY KEY, dname TEXT);
+CREATE TABLE emp(eid INT PRIMARY KEY, ename TEXT, did INT REFERENCES dept(did));
+INSERT INTO dept VALUES (10, 'Data');
+INSERT INTO emp VALUES (1, 'Asha', 10), (2, 'Dev', 10);
+""")
+print(db.execute("SELECT ename FROM emp WHERE did = 10").fetchall())`,
+            expectedOutput: "[('Asha',), ('Dev',)]",
+            whyItWorks: 'In `1:M` (`dept : emp`), placing `did` on the Many (`emp`) table avoids multivalued cells in `dept`.',
+          },
+          {
+            label: 'Edge/Trap: Weak Entity Composite Primary Key',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE orders(oid INT PRIMARY KEY);
+CREATE TABLE order_item(
+  oid INT REFERENCES orders(oid),
+  line_no INT,
+  sku TEXT,
+  PRIMARY KEY (oid, line_no)
+);
+INSERT INTO orders VALUES (100), (101);
+INSERT INTO order_item VALUES (100, 1, 'Pen'), (101, 1, 'Book');
+""")
+print(db.execute("SELECT oid, line_no, sku FROM order_item").fetchall())`,
+            expectedOutput: "[(100, 1, 'Pen'), (101, 1, 'Book')]",
+            whyItWorks: 'Partial key `line_no = 1` repeats across orders, so a Weak Entity MUST combine owner PK `oid` + partial key `line_no` as `(oid, line_no)`.',
+          },
+          {
+            label: 'Real Mini-Scenario: M:M Junction Table (Students <-> Courses)',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE student(sid INT PRIMARY KEY, name TEXT);
+CREATE TABLE course(cid TEXT PRIMARY KEY);
+CREATE TABLE enroll(sid INT, cid TEXT, PRIMARY KEY(sid, cid));
+INSERT INTO student VALUES (1, 'Kiran');
+INSERT INTO course VALUES ('DB'), ('ML');
+INSERT INTO enroll VALUES (1, 'DB'), (1, 'ML');
+""")
+print(db.execute("SELECT s.name, e.cid FROM student s JOIN enroll e USING(sid)").fetchall())`,
+            expectedOutput: "[('Kiran', 'DB'), ('Kiran', 'ML')]",
+            whyItWorks: 'Because one student takes many courses and one course has many students (`M:M`), a dedicated `enroll(sid, cid)` junction table is mandatory.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '1:M Mapping', meaning: 'Add PK of 1-side as Foreign Key in Many-side table' },
           { symbol: 'M:M Mapping', meaning: 'Cannot embed cleanly -> create dedicated junction table' },
-          { symbol: 'Weak Entity', meaning: 'Total participation + partial key + owner PK = full PK' },
+          { symbol: 'Weak Entity', meaning: 'Total participation + partial key + owner PK = composite PK' },
+          { symbol: 'ISA Hierarchy', meaning: 'EER specialization/generalization with attribute inheritance' },
         ],
         rememberHook: 'In `1:M`, the Foreign Key ALWAYS moves to the **Many (`M`)** side; `M:M` ALWAYS spawns a **junction table**!',
+        checkQuestion: 'Why does a Weak Entity need its Owner PK in its Primary Key, and how do `1:M` vs `M:M` map to SQL tables? Ready for Topic 3?',
       },
       {
         title: '3. Keys Hierarchy & Integrity Constraints',
+        subtopics: [
+          'Superkey vs Candidate Key (Minimality)',
+          'Primary Key & Alternate Keys',
+          'Domain & Key Uniqueness Constraints',
+          'Entity Integrity (PK != NULL)',
+          'Referential Integrity & SQLite PRAGMA',
+        ],
         analogy:
           'Every `(ID, Email)` pair is a **Superkey** (too bulky); minimal `{ID}` and `{Email}` alone are **Candidate Keys**; pick `{ID}` as **Primary Key** and `{Email}` becomes an **Alternate Key**.',
         explanation:
-          'Four fundamental constraints keep relational data trustworthy: (1) **Domain Constraint** (`age INT` rejects text), (2) **Entity Integrity** (Primary Key columns can NEVER be `NULL`), (3) **Key Uniqueness** (no two rows share the same PK or `UNIQUE` key), and (4) **Referential Integrity** (a **Foreign Key** value MUST exist in the referenced parent Primary Key or be `NULL`).',
+          'A **Superkey** is any column set that uniquely identifies every row (including extra redundant columns). A **Candidate Key** is a minimal Superkey — removing any single column destroys uniqueness. The DBA picks one Candidate Key as the **Primary Key (PK)**, and the remaining Candidate Keys become **Alternate Keys**. Four constraints protect relational integrity: **Domain Constraints** enforce valid data types and ranges, **Entity Integrity** forbids `NULL` in any Primary Key column, **Key Uniqueness** rejects duplicate PK/`UNIQUE` keys, and **Referential Integrity** ensures every non-null **Foreign Key** matches an existing parent Primary Key.',
         snippet: `import sqlite3
 conn = sqlite3.connect(":memory:")
 conn.execute("PRAGMA foreign_keys = ON")  # CRITICAL in SQLite!
@@ -69,19 +193,71 @@ conn.execute("CREATE TABLE emp(id INT PRIMARY KEY, dept_id INT REFERENCES dept(i
 conn.execute("INSERT INTO dept VALUES (1, 'CSE')")
 conn.execute("INSERT INTO emp VALUES (101, 1)")
 print(conn.execute("SELECT name FROM dept").fetchall())`,
+        examples: [
+          {
+            label: 'Normal: Enforcing Entity, Domain & Key Constraints',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE user(id INT PRIMARY KEY, email TEXT UNIQUE, age INT CHECK(age >= 0))")
+db.execute("INSERT INTO user VALUES (1, 'a@b.com', 21)")
+print(db.execute("SELECT * FROM user").fetchall())`,
+            expectedOutput: "[(1, 'a@b.com', 21)]",
+            whyItWorks: '`PRIMARY KEY` enforces Entity Integrity + uniqueness, `UNIQUE` preserves Alternate Key `email`, and `CHECK` enforces the domain constraint.',
+          },
+          {
+            label: 'Edge/Trap: SQLite Ignores Foreign Keys Until PRAGMA foreign_keys = ON',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE dept(id INT PRIMARY KEY)")
+db.execute("CREATE TABLE emp(id INT PRIMARY KEY, did INT REFERENCES dept(id))")
+db.execute("INSERT INTO emp VALUES (1, 999)")  # Allowed silently before PRAGMA!
+db.execute("PRAGMA foreign_keys = ON")
+try:
+    db.execute("INSERT INTO emp VALUES (2, 999)")
+except sqlite3.IntegrityError as err:
+    print("Blocked after PRAGMA:", err)`,
+            expectedOutput: 'Blocked after PRAGMA: FOREIGN KEY constraint failed',
+            whyItWorks: 'SQLite disables foreign key checks by default for backwards compatibility; `PRAGMA foreign_keys = ON` activates Referential Integrity enforcement.',
+          },
+          {
+            label: 'Real Mini-Scenario: Distinguishing Superkey vs Minimal Candidate Key',
+            code: `rows = [
+    {"id": 1, "email": "a@x.com", "dept": "AI"},
+    {"id": 2, "email": "b@x.com", "dept": "AI"},
+]
+def is_superkey(cols):
+    seen = {tuple(r[c] for c in cols) for r in rows}
+    return len(seen) == len(rows)
+
+print("id+dept superkey?", is_superkey(["id", "dept"]))
+print("dept alone superkey?", is_superkey(["dept"]))
+print("id minimal?", is_superkey(["id"]) and not is_superkey([]))`,
+            expectedOutput: 'id+dept superkey? True\ndept alone superkey? False\nid minimal? True',
+            whyItWorks: '`{id, dept}` uniquely identifies rows (Superkey), but dropping `dept` leaves `{id}` still unique — proving `{id, dept}` is NOT minimal (not a Candidate Key).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Superkey vs Candidate Key', meaning: 'Candidate Key is a MINIMAL Superkey (no removable column)' },
           { symbol: 'Entity Integrity', meaning: 'Primary Key attributes cannot contain NULL' },
           { symbol: 'Referential Integrity', meaning: 'Foreign Key must match an existing parent PK (or be NULL)' },
         ],
-        rememberHook: 'Every Candidate Key is a Superkey, NOT vice versa! And SQLite disables FKs until `PRAGMA foreign_keys = ON`!',
+        rememberHook: 'Every Candidate Key is a Superkey, NOT vice versa! And SQLite ignores FKs until `PRAGMA foreign_keys = ON`!',
+        checkQuestion: 'Why is `{id, dept}` a Superkey yet NOT a Candidate Key, and what does `PRAGMA foreign_keys = ON` change in SQLite? Ready for Topic 4?',
       },
       {
         title: '4. Cascading Referential Actions (ON DELETE CASCADE / SET NULL)',
+        subtopics: [
+          'ON DELETE RESTRICT / NO ACTION',
+          'ON DELETE CASCADE Auto-Cleanup',
+          'ON DELETE SET NULL Orphan Safe-Keep',
+          'ON UPDATE CASCADE Propagation',
+        ],
         analogy:
           'If a parent `Department` closes, should the DB **block** deletion (`RESTRICT`), **auto-delete** child records (`CASCADE`), or **clear** their FK (`SET NULL`)?',
         explanation:
-          'When declaring `FOREIGN KEY (dept_id) REFERENCES dept(id)`, choose a clean deletion policy: `ON DELETE RESTRICT` (default error if children exist), `ON DELETE CASCADE` (deleting a `dept` deletes every linked `emp` row automatically), or `ON DELETE SET NULL` (keeps employee rows with `dept_id = NULL`).',
+          'When a child table declares `FOREIGN KEY (dept_id) REFERENCES dept(id)`, deleting or updating a referenced parent row needs an explicit rule. By default (`ON DELETE RESTRICT` or `NO ACTION`), the DBMS raises an `IntegrityError` if any child row points to that parent. Using **`ON DELETE CASCADE`** automatically deletes all referencing child rows whenever the parent row is deleted. Using **`ON DELETE SET NULL`** preserves the child records while setting their foreign key column to `NULL` (great when keeping historical orders after a user account is removed).',
         snippet: `import sqlite3
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
@@ -93,12 +269,69 @@ INSERT INTO emp VALUES (1, 10), (2, 10);
 DELETE FROM dept WHERE id = 10;
 """)
 print("Remaining emps:", db.execute("SELECT * FROM emp").fetchall())  # []`,
+        examples: [
+          {
+            label: 'Normal: ON DELETE CASCADE Cleans Child Rows',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE post(id INTEGER PRIMARY KEY);
+CREATE TABLE comment(id INTEGER PRIMARY KEY, pid INTEGER REFERENCES post(id) ON DELETE CASCADE);
+INSERT INTO post VALUES (1);
+INSERT INTO comment VALUES (10, 1), (11, 1);
+DELETE FROM post WHERE id = 1;
+""")
+print("Comments left:", db.execute("SELECT COUNT(*) FROM comment").fetchone()[0])`,
+            expectedOutput: 'Comments left: 0',
+            whyItWorks: 'Deleting `post(1)` cascades cleanly through the foreign key constraint and removes comments `10` and `11`.',
+          },
+          {
+            label: 'Edge/Trap: Default RESTRICT Blocks Parent Deletion',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE dept(id INTEGER PRIMARY KEY);
+CREATE TABLE emp(id INTEGER PRIMARY KEY, did INTEGER REFERENCES dept(id) ON DELETE RESTRICT);
+INSERT INTO dept VALUES (5);
+INSERT INTO emp VALUES (1, 5);
+""")
+try:
+    db.execute("DELETE FROM dept WHERE id = 5")
+except sqlite3.IntegrityError:
+    print("Blocked: child emp still references dept 5")`,
+            expectedOutput: 'Blocked: child emp still references dept 5',
+            whyItWorks: '`RESTRICT` refuses to delete the parent row while any referencing child row still exists.',
+          },
+          {
+            label: 'Real Mini-Scenario: Preserving Audit Invoices via ON DELETE SET NULL',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE rep(id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE invoice(id INTEGER PRIMARY KEY, rep_id INTEGER REFERENCES rep(id) ON DELETE SET NULL, amt INT);
+INSERT INTO rep VALUES (7, 'Sam');
+INSERT INTO invoice VALUES (501, 7, 1200);
+DELETE FROM rep WHERE id = 7;
+""")
+print("Invoice retained:", db.execute("SELECT * FROM invoice").fetchall())`,
+            expectedOutput: '[(501, None, 1200)]',
+            whyItWorks: '`ON DELETE SET NULL` removes the rep without destroying financial audit history, clearing `rep_id` to `NULL` (`None`).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'PRAGMA foreign_keys = ON', meaning: 'Activates real FK & cascade enforcement in SQLite' },
           { symbol: 'ON DELETE CASCADE', meaning: 'Deleting parent automatically deletes referencing child rows' },
           { symbol: 'ON DELETE SET NULL', meaning: 'Unlinks child FK cleanly without deleting child row' },
+          { symbol: 'ON DELETE RESTRICT', meaning: 'Rejects parent deletion if any child row still references it' },
         ],
-        rememberHook: 'In SQLite/Pyodide, ALWAYS execute `PRAGMA foreign_keys = ON` first or `REFERENCES` is ignored!',
+        rememberHook: 'In SQLite/Pyodide, ALWAYS run `PRAGMA foreign_keys = ON` first; choose `CASCADE` (delete children) vs `SET NULL` (keep children)!',
+        checkQuestion: 'When would you choose `ON DELETE SET NULL` over `ON DELETE CASCADE` in a real database schema? Ready for Memory Trace & Lab 45?',
       },
     ],
     memoryHooks: [
@@ -292,10 +525,17 @@ db.execute("INSERT INTO users VALUES (?)", (name,))`,
     conceptSteps: [
       {
         title: '1. Unary & Binary Relational Algebra (σ, π, ρ, ∪, −, ×)',
+        subtopics: [
+          'Selection σ (Horizontal Row Filter)',
+          'Projection π (Vertical Column Slice + Auto-Dedupe)',
+          'Rename ρ & Cartesian Product R × S',
+          'Set Union ∪, Intersection ∩ & Difference −',
+          'Union Compatibility Rule',
+        ],
         analogy:
           '`σ` is a horizontal row-scissors (`WHERE`); `π` is a vertical column-scissors (`SELECT DISTINCT`); `R × S` pairs EVERY row of `R` with EVERY row of `S`!',
         explanation:
-          'Unlike SQL (which keeps duplicate rows unless `DISTINCT` is specified), pure **Relational Algebra operates on mathematical Sets**, so Projection `π_city(Student)` automatically eliminates duplicates! Binary Set ops (`∪`, `∩`, `−`) require **Union Compatibility**: identical column count and matching column domains.',
+          'Relational Algebra is a procedural set-based language underlying SQL query plans. Unary operators take one table: **Selection `σ_cond(R)`** keeps rows matching a predicate (`WHERE`), **Projection `π_cols(R)`** keeps only named columns (and because pure Relational Algebra works on mathematical Sets, `π` automatically removes duplicate rows just like `SELECT DISTINCT`!), and **Rename `ρ_x(R)`** aliases relations or columns. Binary operators combine two relations: **Cartesian Product `R × S`** pairs every row of `R` with every row of `S` (`|R| * |S|` rows), while **Union `∪`**, **Intersection `∩`**, and **Set Difference `−`** require **Union Compatibility** (same number of columns and compatible column domains).',
         snippet: `# SQL equivalents of Relational Algebra core ops:
 # sigma_{age > 20}(Students)    -> SELECT * FROM Students WHERE age > 20;
 # pi_{dept}(Students)           -> SELECT DISTINCT dept FROM Students;
@@ -303,19 +543,68 @@ db.execute("INSERT INTO users VALUES (?)", (name,))`,
 r = {("A",), ("B",)}
 s = {("B",)}
 print("R - S =", r - s, "R x S size =", len(r) * len(s))`,
+        examples: [
+          {
+            label: 'Normal: Selection (σ) & Deduplicated Projection (π) in SQL',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE stu(id INT, dept TEXT, gpa REAL);
+INSERT INTO stu VALUES (1,'AI',9.1), (2,'AI',8.2), (3,'SE',7.5);
+""")
+# pi_dept(sigma_{gpa > 8.0}(stu))
+rows = db.execute("SELECT DISTINCT dept FROM stu WHERE gpa > 8.0").fetchall()
+print(rows)`,
+            expectedOutput: "[('AI',)]",
+            whyItWorks: '`WHERE gpa > 8.0` performs Selection `σ`, and `SELECT DISTINCT dept` performs Set Projection `π` collapsing two `AI` rows into one.',
+          },
+          {
+            label: 'Edge/Trap: Cartesian Product Size Explosion & Union Compatibility',
+            code: `R = [(1, "A"), (2, "B"), (3, "C")]
+S = [("X",), ("Y",)]
+prod = [(r, s) for r in R for s in S]
+print("Product rows:", len(prod), "| Union-compatible?", len(R[0]) == len(S[0]))`,
+            expectedOutput: 'Product rows: 6 | Union-compatible? False',
+            whyItWorks: '`R × S` produces `3 * 2 = 6` tuples regardless of schema, whereas `R ∪ S` or `R − S` requires equal arity (`2 != 1` fails Union Compatibility).',
+          },
+          {
+            label: 'Real Mini-Scenario: Set Difference (R − S) for Unenrolled Students',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE all_stu(id INT); CREATE TABLE paid(id INT);
+INSERT INTO all_stu VALUES (1),(2),(3);
+INSERT INTO paid VALUES (1),(3);
+""")
+unpaid = db.execute("SELECT id FROM all_stu EXCEPT SELECT id FROM paid").fetchall()
+print("Unpaid IDs:", unpaid)`,
+            expectedOutput: '[(2,)]',
+            whyItWorks: 'SQL `EXCEPT` directly implements Relational Algebra Set Difference `all_stu − paid`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'σ_cond(R)', meaning: 'Selection: filters rows matching condition (SQL WHERE)' },
           { symbol: 'π_cols(R)', meaning: 'Projection: keeps columns & removes duplicate tuples (SELECT DISTINCT)' },
-          { symbol: 'R ∪ S / R − S', meaning: 'Set Union & Set Difference (must share same column schema)' },
+          { symbol: 'R ∪ S / R − S', meaning: 'Set Union & Set Difference (must share same arity & compatible domains)' },
+          { symbol: 'R × S', meaning: 'Cartesian Product yielding |R| * |S| paired tuples' },
         ],
-        rememberHook: '`σ` = Rows (horizontal); `π` = Columns (vertical, auto-DISTINCT in pure RA)!',
+        rememberHook: '`σ` = Rows (horizontal); `π` = Columns (vertical, auto-DISTINCT in pure RA); `∪`/`−` need Union Compatibility!',
+        checkQuestion: 'Why does pure Relational Algebra Projection `π` eliminate duplicates unlike plain `SELECT col`, and what does Union Compatibility require? Ready for Topic 2?',
       },
       {
         title: '2. Joins: Theta Join, Natural Join & Left/Right/Full Outer Joins',
+        subtopics: [
+          'Theta Join (R ⋈_θ S) & Equijoin',
+          'Natural Join (R ⋈ S) Shared-Name Rule',
+          'Natural Join Degrading to R × S Trap',
+          'Left, Right & Full Outer Joins (NULL Padding)',
+        ],
         analogy:
           'Inner/Natural Joins drop orphan rows with no match; **Left Outer Join** keeps every row from the left table and fills unmatched right columns with `NULL`!',
         explanation:
-          '`R ⋈ S` (**Natural Join**) equates columns having identical names across `R` and `S` and outputs one copy of each shared column. Watch out: if `R` and `S` share NO column names, Natural Join degrades into full Cartesian Product `R × S`! **Outer Joins** (`⟕` Left, `⟖` Right, `⟗` Full) preserve non-matching rows instead of discarding them.',
+          'A **Theta Join `R ⋈_θ S`** is simply `σ_θ(R × S)` — a Cartesian product filtered by a join condition `θ`. When `θ` equates columns with identical names across `R` and `S` and deduplicates those shared columns, it is a **Natural Join `R ⋈ S`**. Watch out for a classic exam trap: if `R` and `S` share NO column names, Natural Join matches on zero conditions and silently degrades into a full Cartesian Product `R × S`! When you must preserve unmatched rows instead of dropping them, use **Outer Joins** (`⟕` Left, `⟖` Right, `⟗` Full), which pad missing columns on the non-matching side with `NULL`.',
         snippet: `import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("""
@@ -325,19 +614,80 @@ INSERT INTO stu VALUES (1,'Asha'), (2,'Ben');
 INSERT INTO grade VALUES (1, 95);
 """)
 print(db.execute("SELECT stu.name, grade.marks FROM stu LEFT JOIN grade USING(id)").fetchall())`,
+        examples: [
+          {
+            label: 'Normal: Natural Join vs Left Outer Join',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE stu(id INT, name TEXT);
+CREATE TABLE grade(id INT, marks INT);
+INSERT INTO stu VALUES (1,'Asha'), (2,'Ben');
+INSERT INTO grade VALUES (1, 95);
+""")
+inner_res = db.execute("SELECT name, marks FROM stu NATURAL JOIN grade").fetchall()
+left_res = db.execute("SELECT name, marks FROM stu LEFT JOIN grade USING(id)").fetchall()
+print("Natural:", inner_res, "| Left:", left_res)`,
+            expectedOutput: "Natural: [('Asha', 95)] | Left: [('Asha', 95), ('Ben', None)]",
+            whyItWorks: 'Natural Join drops `Ben` because he has no grade row, whereas `LEFT JOIN` keeps `Ben` with `marks = None` (`NULL`).',
+          },
+          {
+            label: 'Edge/Trap: Natural Join with Zero Shared Column Names Becomes R × S',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE a(x INT); CREATE TABLE b(y INT);
+INSERT INTO a VALUES (1), (2);
+INSERT INTO b VALUES (10), (20), (30);
+""")
+rows = db.execute("SELECT * FROM a NATURAL JOIN b").fetchall()
+print("Row count:", len(rows), "| Sample:", rows[:2])`,
+            expectedOutput: 'Row count: 6 | Sample: [(1, 10), (1, 20)]',
+            whyItWorks: 'Because `a(x)` and `b(y)` share no column names, `NATURAL JOIN` returns all `2 * 3 = 6` Cartesian pairs.',
+          },
+          {
+            label: 'Real Mini-Scenario: Finding Customers With Zero Orders via LEFT JOIN',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE cust(cid INT, name TEXT);
+CREATE TABLE ord(oid INT, cid INT);
+INSERT INTO cust VALUES (1,'Maya'), (2,'Leo');
+INSERT INTO ord VALUES (100, 1);
+""")
+idle = db.execute("""
+SELECT c.name FROM cust c LEFT JOIN ord o ON c.cid = o.cid
+WHERE o.oid IS NULL
+""").fetchall()
+print("No-order customers:", idle)`,
+            expectedOutput: "[('Leo',)]",
+            whyItWorks: 'A `LEFT JOIN` followed by `WHERE o.oid IS NULL` isolates left-table rows that had zero matches on the right.',
+          },
+        ],
         symbolBreakdown: [
-          { symbol: 'R ⋈ S (Natural Join)', meaning: 'Matches on all shared column names automatically' },
+          { symbol: 'R ⋈ S (Natural Join)', meaning: 'Matches on all shared column names automatically and dedupes them' },
           { symbol: 'LEFT JOIN', meaning: 'Keeps ALL left rows; puts NULL on missing right matches' },
           { symbol: '⋈_θ (Theta Join)', meaning: 'Cartesian product filtered by arbitrary condition θ' },
         ],
-        rememberHook: 'No shared column names -> Natural Join silently becomes `R × S` (`|R| * |S|` rows)!',
+        rememberHook: 'No shared column names -> Natural Join silently becomes `R × S` (`|R| * |S|` rows)! Use `LEFT JOIN` to keep unmatched rows.',
+        checkQuestion: 'What happens when two tables have no matching column names in a Natural Join, and how does `LEFT JOIN ... WHERE right.id IS NULL` find orphans? Ready for Topic 3?',
       },
       {
         title: '3. Relational Division (÷) & Double NOT EXISTS in SQL',
+        subtopics: [
+          'Universal Quantification ("For ALL" / ÷)',
+          'R(X, Y) ÷ S(Y) Semantics',
+          'Double NOT EXISTS Translation in SQL',
+          'GROUP BY + HAVING COUNT(DISTINCT) Alternative',
+          'Empty Divisor Edge Case',
+        ],
         analogy:
           '"Students who took **ALL** required courses" = "Students for whom **there does NOT exist** any required course they **did NOT** take!"',
         explanation:
-          'Relational Division `R(X, Y) ÷ S(Y)` is one of the top viva & OA topics missing from basic SQL tutorials. Because SQL has no `DIVIDE` keyword, translate $R \\div S$ via double `NOT EXISTS`: find every student `s` such that NO required course `r` lacks a matching `(s, r)` enrollment row (AND guard empty `req` separately if needed!).',
+          'Relational Division `R(X, Y) ÷ S(Y)` finds every `X` associated in `R` with **EVERY** `Y` present in `S` (for example, students enrolled in ALL required courses). Because SQL has no built-in `DIVIDE` operator, write `R ÷ S` cleanly using **double `NOT EXISTS`**: select each candidate `e1.student` such that there does NOT exist a required course `r` for which there does NOT exist an enrollment `(e1.student, r.course)`. Alternatively, when `enroll` has valid foreign keys into `req`, you can filter `WHERE course IN (SELECT course FROM req)`, group by `student`, and check `HAVING COUNT(DISTINCT course) = (SELECT COUNT(*) FROM req)`. Watch the edge case: if `req` is empty, double `NOT EXISTS` returns every student!',
         snippet: `-- Find students enrolled in EVERY course listed in req(course):
 SELECT DISTINCT e1.student
 FROM enroll e1
@@ -348,29 +698,135 @@ WHERE NOT EXISTS (
         WHERE e2.student = e1.student AND e2.course = r.course
     )
 );`,
+        examples: [
+          {
+            label: 'Normal: Relational Division via Double NOT EXISTS in SQLite',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE req(course TEXT);
+CREATE TABLE enroll(student TEXT, course TEXT);
+INSERT INTO req VALUES ('DB'), ('OS');
+INSERT INTO enroll VALUES ('Asha','DB'),('Asha','OS'),('Ben','DB');
+""")
+res = db.execute("""
+SELECT DISTINCT e1.student FROM enroll e1
+WHERE NOT EXISTS (
+  SELECT 1 FROM req r WHERE NOT EXISTS (
+    SELECT 1 FROM enroll e2 WHERE e2.student = e1.student AND e2.course = r.course
+  )
+)""").fetchall()
+print("Took ALL required:", res)`,
+            expectedOutput: "[('Asha',)]",
+            whyItWorks: '`Asha` has enrollments for both `DB` and `OS`, whereas `Ben` is missing `OS` so the outer `NOT EXISTS` rejects `Ben`.',
+          },
+          {
+            label: 'Edge/Trap: Extra Non-Required Courses Break Naive COUNT(*)',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE req(c TEXT); CREATE TABLE enr(s TEXT, c TEXT);
+INSERT INTO req VALUES ('DB'), ('OS');
+INSERT INTO enr VALUES ('Ben','DB'), ('Ben','AI'), ('Ben','DB'); -- 3 rows, missing OS!
+""")
+safe = db.execute("""
+SELECT s FROM enr WHERE c IN (SELECT c FROM req)
+GROUP BY s HAVING COUNT(DISTINCT c) = (SELECT COUNT(*) FROM req)
+""").fetchall()
+print("Safe COUNT(DISTINCT) result:", safe)`,
+            expectedOutput: 'Safe COUNT(DISTINCT) result: []',
+            whyItWorks: '`Ben` had 3 rows (`DB`, `AI`, duplicate `DB`) yet missed `OS`; filtering `c IN (SELECT c FROM req)` and counting `DISTINCT c` prevents false positives.',
+          },
+          {
+            label: 'Real Mini-Scenario: Suppliers Providing Every Critical Part',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE crit(part TEXT); CREATE TABLE sup(sid INT, part TEXT);
+INSERT INTO crit VALUES ('CPU'),('RAM');
+INSERT INTO sup VALUES (1,'CPU'),(1,'RAM'),(1,'SSD'),(2,'CPU');
+""")
+winners = db.execute("""
+SELECT DISTINCT s1.sid FROM sup s1
+WHERE NOT EXISTS (
+  SELECT 1 FROM crit c WHERE NOT EXISTS (
+    SELECT 1 FROM sup s2 WHERE s2.sid = s1.sid AND s2.part = c.part
+  )
+)""").fetchall()
+print("Qualified suppliers:", winners)`,
+            expectedOutput: 'Qualified suppliers: [(1,)]',
+            whyItWorks: 'Supplier `1` supplies `CPU`, `RAM`, plus extra `SSD`; double `NOT EXISTS` verifies coverage of every required item in `crit`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'R(X, Y) ÷ S(Y)', meaning: 'Returns X values paired with EVERY Y value present in S' },
           { symbol: 'Double NOT EXISTS', meaning: 'Standard relational calculus "for all (∀)" SQL pattern' },
+          { symbol: 'COUNT(DISTINCT c)', meaning: 'Alternative Division check after filtering c IN req' },
         ],
-        rememberHook: '`"For ALL"` in Relational Calculus/SQL = double negation (`NOT EXISTS ... NOT EXISTS`)!',
+        rememberHook: '`"For ALL"` in Relational Calculus/SQL = double negation (`NOT EXISTS ... NOT EXISTS`) or filtered `COUNT(DISTINCT)`!',
+        checkQuestion: 'Why can a naive `HAVING COUNT(*) = (SELECT COUNT(*) FROM req)` fail on duplicate or extra rows, and how does double `NOT EXISTS` solve Division? Ready for Topic 4?',
       },
       {
         title: '4. Tuple (TRC) & Domain Relational Calculus (DRC) + Safe Queries',
+        subtopics: [
+          'Procedural RA vs Declarative Calculus',
+          'Tuple Relational Calculus {t | P(t)}',
+          'Domain Relational Calculus {<x, y> | P}',
+          'Quantifiers ∃ (EXISTS) & ∀ (FOR ALL)',
+          'Safe Expressions & Codd Equivalence Theorem',
+        ],
         analogy:
           'Relational Algebra tells the engine *steps to execute* (procedural); **Relational Calculus** writes mathematical set notation describing the desired *properties* (declarative)!',
         explanation:
-          'In **TRC**, variables range over entire tuples: `{t | t ∈ Student ∧ t.gpa > 8.5}` using `∃` (EXISTS) and `∀` (FOR ALL). In **DRC**, variables range over single column values: `{<n> | ∃id, g (<id, n, g> ∈ Student ∧ g > 8.5)}`. An **unsafe query** like `{t | ¬(t ∈ Student)}` returns infinite tuples outside the database; restrict queries so every variable is bounded by positive domain predicates (**Safety**).',
+          'In **Tuple Relational Calculus (TRC)**, variables represent entire tuples (rows), written `{t | t ∈ Student ∧ t.gpa > 8.5}`, using `∃` (there exists) and `∀` (for all). In **Domain Relational Calculus (DRC)**, variables range over single attribute values instead of whole rows, written `{<n> | ∃id, g (<id, n, g> ∈ Student ∧ g > 8.5)}`. An **unsafe expression** such as `{t | ¬(t ∈ Student)}` asks for every possible tuple NOT in the database — an infinite result! To prevent infinite answers, restrict formulas to **Safe Expressions** where every output value comes strictly from the database domain. By **Codd\'s Theorem**, Relational Algebra, Safe TRC, and Safe DRC all have identical expressive power.',
         snippet: `# Equivalence across RA, TRC, and SQL:
 # RA : pi_{name}(sigma_{gpa > 8.5}(Student))
 # TRC: {t.name | Student(t) AND t.gpa > 8.5}
 # SQL: SELECT name FROM Student WHERE gpa > 8.5;
 print("RA, Safe TRC, and Safe DRC have IDENTICAL expressive power (Codd Theorem)!")`,
+        examples: [
+          {
+            label: 'Normal: Translating TRC / DRC Predicates to Python Comprehensions',
+            code: `students = [(1, "Asha", 9.1), (2, "Ben", 7.8), (3, "Ria", 8.9)]
+# DRC: {<name> | exists id, gpa (<id, name, gpa> in students and gpa > 8.5)}
+drc_out = [name for (_id, name, gpa) in students if gpa > 8.5]
+print("DRC result:", drc_out)`,
+            expectedOutput: "DRC result: ['Asha', 'Ria']",
+            whyItWorks: 'Unpacking `(_id, name, gpa)` mirrors DRC domain variables bound strictly to tuples inside `students` (safe expression).',
+          },
+          {
+            label: 'Edge/Trap: Unsafe Negation vs Bounded Safe Negation',
+            code: `all_ids = {1, 2, 3}
+banned = {2}
+# UNSAFE: {x | x not in banned} -> infinite universe of integers!
+# SAFE  : {x | x in all_ids and x not in banned}
+safe_res = sorted(x for x in all_ids if x not in banned)
+print("Bounded safe negation:", safe_res)`,
+            expectedOutput: 'Bounded safe negation: [1, 3]',
+            whyItWorks: 'Binding `x` with a positive domain predicate (`x in all_ids`) keeps the result finite, turning an unsafe formula into a safe query.',
+          },
+          {
+            label: 'Real Mini-Scenario: Existential Quantifier (∃) Across Two Tables',
+            code: `depts = [{"did": 10, "loc": "BLR"}, {"did": 20, "loc": "DEL"}]
+emps = [{"name": "Asha", "did": 10}, {"name": "Dev", "did": 20}]
+# TRC: {e.name | e in emps and exists d in depts (d.did == e.did and d.loc == "BLR")}
+blr_emps = [e["name"] for e in emps if any(d["did"] == e["did"] and d["loc"] == "BLR" for d in depts)]
+print("BLR staff:", blr_emps)`,
+            expectedOutput: "BLR staff: ['Asha']",
+            whyItWorks: '`any(...)` directly evaluates the existential quantifier `∃ d ∈ depts` matching the join condition.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'TRC {t | P(t)}', meaning: 'Tuple Relational Calculus — variables bind to full rows' },
           { symbol: 'DRC {<x,y> | P}', meaning: 'Domain Relational Calculus — variables bind to individual column domains' },
           { symbol: 'Unsafe Query', meaning: 'E.g. NOT(R(t)) — produces infinite outside values (forbidden!)' },
+          { symbol: 'Codd Theorem', meaning: 'RA, Safe TRC, and Safe DRC are equally expressive' },
         ],
-        rememberHook: 'Codd\'s Theorem: Relational Algebra ≡ Safe TRC ≡ Safe DRC in expressive power!',
+        rememberHook: 'Codd\'s Theorem: Relational Algebra == Safe TRC == Safe DRC in expressive power; always bound negations for Safety!',
+        checkQuestion: 'What makes `{t | ¬(t ∈ Student)}` unsafe, and how do TRC and DRC differ in what their variables represent? Ready for Memory Trace & Lab 46?',
       },
     ],
     memoryHooks: [
@@ -564,10 +1020,17 @@ print("ALL:" + (",".join(all_rows) if all_rows else "NONE"))
     conceptSteps: [
       {
         title: '1. Execution Order, WHERE vs HAVING & NULL Aggregate Traps',
+        subtopics: [
+          'SQL Clause Execution Order (FROM -> LIMIT)',
+          'WHERE (Row Filter) vs HAVING (Group Filter)',
+          'SELECT Alias Visibility Trap',
+          'COUNT(*) vs COUNT(col) vs COUNT(DISTINCT)',
+          'NULL Skipping in SUM / AVG / MIN / MAX',
+        ],
         analogy:
           'You cannot filter `WHERE SUM(amt) > 500` because `WHERE` runs **BEFORE** `GROUP BY` even forms buckets — `HAVING` runs **AFTER**!',
         explanation:
-          'SQL evaluation order: `FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT`. Note two classic OA traps: (1) aliases declared in `SELECT` cannot be used inside `WHERE`, and (2) `NULL` is ignored by `SUM`, `AVG`, `MIN`, `MAX`, and `COUNT(col)`, whereas `COUNT(*)` counts every row regardless of `NULL`!',
+          'Although SQL starts with `SELECT`, the engine actually evaluates clauses in this order: `FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> LIMIT`. That execution order explains two classic bugs: `SELECT` column aliases cannot be referenced inside `WHERE` (because `SELECT` hasn\'t run yet!), and aggregate filters like `SUM(amt) > 500` belong in `HAVING` rather than `WHERE`. Also watch `NULL` behavior carefully: `COUNT(*)` counts every row including `NULL`s, whereas `COUNT(col)`, `SUM(col)`, `AVG(col)`, `MIN(col)`, and `MAX(col)` completely skip `NULL` rows — so `AVG(bonus)` divides by `COUNT(bonus)`, NOT total rows!',
         snippet: `import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("""
@@ -576,36 +1039,147 @@ INSERT INTO emp VALUES ('AI', 100), ('AI', NULL), ('SE', 200);
 """)
 print(db.execute("SELECT COUNT(*), COUNT(bonus), AVG(bonus) FROM emp").fetchone())
 # (3, 2, 150.0) -- AVG ignores NULL!`,
+        examples: [
+          {
+            label: 'Normal: WHERE Pre-Filter + GROUP BY + HAVING Post-Filter',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE sale(dept TEXT, amt INT);
+INSERT INTO sale VALUES ('AI', 100), ('AI', 300), ('SE', 50), ('SE', 80);
+""")
+q = "SELECT dept, SUM(amt) FROM sale WHERE amt >= 60 GROUP BY dept HAVING SUM(amt) >= 200"
+print(db.execute(q).fetchall())`,
+            expectedOutput: "[('AI', 400)]",
+            whyItWorks: '`WHERE amt >= 60` drops the `50` row first, `GROUP BY dept` sums the remaining rows (`AI: 400`, `SE: 80`), and `HAVING` keeps only `AI`.',
+          },
+          {
+            label: 'Edge/Trap: COUNT(*) vs COUNT(col) vs AVG(col) With NULLs',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE score(v INT);
+INSERT INTO score VALUES (10), (NULL), (20), (20);
+""")
+res = db.execute("SELECT COUNT(*), COUNT(v), COUNT(DISTINCT v), AVG(v) FROM score").fetchone()
+print(res)`,
+            expectedOutput: '(4, 3, 2, 16.666666666666668)',
+            whyItWorks: '`COUNT(*)` sees 4 rows, `COUNT(v)` skips the `NULL` (3), `COUNT(DISTINCT v)` counts `{10, 20}` (2), and `AVG(v)` computes `(10+20+20)/3`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Replacing NULL with COALESCE Before Averaging',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE bonus(emp TEXT, val INT);
+INSERT INTO bonus VALUES ('A', 300), ('B', NULL), ('C', 0);
+""")
+raw_avg, zero_avg = db.execute("SELECT AVG(val), AVG(COALESCE(val, 0)) FROM bonus").fetchone()
+print("Skip NULL:", raw_avg, "| Treat NULL as 0:", zero_avg)`,
+            expectedOutput: 'Skip NULL: 150.0 | Treat NULL as 0: 100.0',
+            whyItWorks: '`COALESCE(val, 0)` turns `NULL` into `0` before `AVG` divides across all 3 employees instead of only 2.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'COUNT(*) vs COUNT(col)', meaning: 'COUNT(*) includes NULL rows; COUNT(col) skips NULLs' },
           { symbol: 'WHERE vs HAVING', meaning: 'WHERE filters raw rows pre-group; HAVING filters aggregated groups' },
           { symbol: 'AVG(col)', meaning: 'Divides sum by NON-NULL count (NOT COUNT(*))!' },
         ],
-        rememberHook: '`WHERE` filters rows BEFORE `GROUP BY`; `HAVING` filters buckets AFTER `GROUP BY`!',
+        rememberHook: '`WHERE` filters rows BEFORE `GROUP BY`; `HAVING` filters buckets AFTER `GROUP BY`; `AVG` skips `NULL`!',
+        checkQuestion: 'Why does `AVG(col)` differ from `SUM(col) / COUNT(*)`, and why does `WHERE` reject aggregate functions? Ready for Topic 2?',
       },
       {
         title: '2. Subqueries (Correlated EXISTS), Set Ops & Updatable Views',
+        subtopics: [
+          'Non-Correlated vs Correlated Subqueries',
+          'Short-Circuiting with EXISTS / NOT EXISTS',
+          'The NOT IN + NULL Silent Zero-Row Trap',
+          'UNION vs UNION ALL & INTERSECT / EXCEPT',
+          'Updatable vs Read-Only Views',
+        ],
         analogy:
-          '`UNION ALL` simply glues two lists together fast (`O(n)`); `UNION` forces an extra sort/hash pass to remove duplicates.',
+          '`UNION ALL` simply glues two lists together fast (`O(n)`); `UNION` forces an extra sort or hash pass to remove duplicates.',
         explanation:
-          'A **Non-correlated Subquery** (`WHERE sal > (SELECT AVG(sal) FROM emp)`) executes once. A **Correlated Subquery** (`WHERE EXISTS (SELECT 1 FROM orders o WHERE o.cid = c.id)`) references the outer row (`c.id`) and **short-circuits** cleanly on the first match (`EXISTS` handles `NULL` safely unlike `NOT IN`!). **Views** encapsulate complex SELECTs — a View with `GROUP BY`, `DISTINCT`, or multi-table joins is **read-only** (not directly `INSERT`/`UPDATE`able without an `INSTEAD OF` trigger).',
+          'A **Non-correlated Subquery** (`WHERE sal > (SELECT AVG(sal) FROM emp)`) runs once independently, whereas a **Correlated Subquery** (`WHERE EXISTS (SELECT 1 FROM orders o WHERE o.cid = c.id)`) references the outer row (`c.id`) and short-circuits on the first match. Beware a notorious SQL trap: `x NOT IN (1, NULL)` evaluates `x != 1 AND x != NULL`, which becomes `UNKNOWN` under SQL three-valued logic and returns **ZERO rows**! Always prefer `NOT EXISTS` when the inner column can contain `NULL`. For Set operations, `UNION ALL` keeps all rows quickly while `UNION` deduplicates. **Views** encapsulate saved `SELECT`s (adding `WITH CHECK OPTION` validates inserts), but Views containing `GROUP BY`, `DISTINCT`, or multi-table joins are **non-updatable** directly.',
         snippet: `-- Trap: NOT IN returns ZERO rows if inner subquery contains even ONE NULL!
 -- Safe replacement:
 -- SELECT name FROM users u WHERE NOT EXISTS (SELECT 1 FROM banned b WHERE b.uid = u.id);
 print("Prefer NOT EXISTS over NOT IN whenever nullable columns exist!")`,
+        examples: [
+          {
+            label: 'Normal: UNION vs UNION ALL Row Counts',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE a(x INT); CREATE TABLE b(x INT);
+INSERT INTO a VALUES (1), (2);
+INSERT INTO b VALUES (2), (3);
+""")
+u_dedup = db.execute("SELECT x FROM a UNION SELECT x FROM b").fetchall()
+u_all = db.execute("SELECT x FROM a UNION ALL SELECT x FROM b").fetchall()
+print("UNION:", len(u_dedup), "| UNION ALL:", len(u_all))`,
+            expectedOutput: 'UNION: 3 | UNION ALL: 4',
+            whyItWorks: '`UNION` deduplicates shared `2` into 3 rows, whereas `UNION ALL` appends both result sets without deduplication.',
+          },
+          {
+            label: 'Edge/Trap: NOT IN Returns 0 Rows When Subquery Has NULL',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE u(id INT); CREATE TABLE blk(id INT);
+INSERT INTO u VALUES (1), (2), (3);
+INSERT INTO blk VALUES (2), (NULL);
+""")
+bad = db.execute("SELECT id FROM u WHERE id NOT IN (SELECT id FROM blk)").fetchall()
+good = db.execute("SELECT id FROM u WHERE NOT EXISTS (SELECT 1 FROM blk WHERE blk.id = u.id)").fetchall()
+print("NOT IN:", bad, "| NOT EXISTS:", good)`,
+            expectedOutput: 'NOT IN: [] | NOT EXISTS: [(1,), (3,)]',
+            whyItWorks: '`id != NULL` evaluates to `UNKNOWN`, poisoning the whole `AND` chain inside `NOT IN`; `NOT EXISTS` checks `blk.id = u.id` safely.',
+          },
+          {
+            label: 'Real Mini-Scenario: Correlated Subquery Finding Above-Dept-Avg Earners',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE emp(name TEXT, dept TEXT, sal INT);
+INSERT INTO emp VALUES ('A','AI',100), ('B','AI',200), ('C','SE',80), ('D','SE',90);
+""")
+top = db.execute("""
+SELECT e.name FROM emp e
+WHERE e.sal > (SELECT AVG(e2.sal) FROM emp e2 WHERE e2.dept = e.dept)
+""").fetchall()
+print("Above own dept avg:", top)`,
+            expectedOutput: "[('B',), ('D',)]",
+            whyItWorks: 'The inner query recalculates average salary for each employee\'s own `e.dept` (`150` for AI, `85` for SE).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'UNION vs UNION ALL', meaning: 'UNION removes duplicates; UNION ALL keeps all rows faster' },
           { symbol: 'NOT EXISTS vs NOT IN', meaning: 'NOT EXISTS stays safe when subquery column can hold NULL' },
           { symbol: 'Non-Updatable View', meaning: 'Views with DISTINCT, GROUP BY, or Joins block direct DML writes' },
         ],
-        rememberHook: '`x NOT IN (1, NULL)` evaluates to UNKNOWN -> **0 rows**! Use `NOT EXISTS` instead!',
+        rememberHook: '`x NOT IN (1, NULL)` evaluates to UNKNOWN -> **0 rows**! Always use `NOT EXISTS` on nullable subqueries!',
+        checkQuestion: 'Why does `NOT IN` silently return zero rows when even one `NULL` appears in the subquery, and what makes a View non-updatable? Ready for Topic 3?',
       },
       {
         title: '3. PL/SQL Blocks, Cursors, Procedures & Triggers (BEFORE/AFTER)',
+        subtopics: [
+          'PL/SQL Structure (DECLARE/BEGIN/EXCEPTION/END)',
+          '%TYPE Anchors & Explicit Cursors (%FOUND, %ROWCOUNT)',
+          'Stored Procedures (IN, OUT, IN OUT)',
+          'Triggers (BEFORE/AFTER + :OLD/:NEW)',
+          'SQLite CREATE TRIGGER Automation',
+        ],
         analogy:
           'A **Trigger** is a security camera wired directly to a table — even if an engineer runs an ad-hoc `INSERT` outside the app, `AFTER INSERT` automatically writes an audit log row!',
         explanation:
-          'Oracle/PostgreSQL procedural SQL (**PL/SQL**) uses `DECLARE` (vars anchored via `emp.sal%TYPE`), `BEGIN ... EXCEPTION ... END`, Explicit **Cursors** (`OPEN`, `FETCH`, `CLOSE` + `%FOUND`, `%NOTFOUND`, `%ISOPEN`, `%ROWCOUNT`), and Stored Procedures (`IN`, `OUT`, `IN OUT`). **Triggers** fire `BEFORE` or `AFTER` (`INSERT`/`UPDATE`/`DELETE`) with `:OLD` and `:NEW` row references (SQLite also supports `CREATE TRIGGER ... AFTER INSERT ... BEGIN ... END;` natively using `NEW.<col>`!).',
+          'Procedural SQL extensions like Oracle/PostgreSQL **PL/SQL** wrap SQL inside `DECLARE ... BEGIN ... EXCEPTION ... END` blocks. Variables anchor to column types via `emp.sal%TYPE`, Explicit **Cursors** iterate multi-row queries (`OPEN`, `FETCH`, `CLOSE` with `%FOUND`, `%NOTFOUND`, `%ISOPEN`, `%ROWCOUNT`), and Stored Procedures accept `IN`, `OUT`, and `IN OUT` parameters. **Triggers** fire automatically `BEFORE` or `AFTER` an `INSERT`, `UPDATE`, or `DELETE`, inspecting `OLD` (`:OLD`) and `NEW` (`:NEW`) row values right inside the database engine (SQLite supports `CREATE TRIGGER` natively using `NEW.<col>` and `OLD.<col>`!).',
         snippet: `import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("""
@@ -618,28 +1192,129 @@ END;
 INSERT INTO acct VALUES (7, 500);
 """)
 print(db.execute("SELECT * FROM log").fetchall())`,
+        examples: [
+          {
+            label: 'Normal: AFTER UPDATE Audit Trigger Recording OLD -> NEW',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE acct(id INT PRIMARY KEY, bal INT);
+CREATE TABLE audit(txt TEXT);
+CREATE TRIGGER trg_bal AFTER UPDATE OF bal ON acct
+BEGIN
+  INSERT INTO audit VALUES (OLD.bal || '->' || NEW.bal);
+END;
+INSERT INTO acct VALUES (1, 100);
+UPDATE acct SET bal = 250 WHERE id = 1;
+""")
+print(db.execute("SELECT * FROM audit").fetchall())`,
+            expectedOutput: "[('100->250',)]",
+            whyItWorks: 'The `AFTER UPDATE` trigger reads both `OLD.bal` and `NEW.bal` automatically whenever `acct.bal` changes.',
+          },
+          {
+            label: 'Edge/Trap: BEFORE INSERT Trigger Raising Error to Block Bad Writes',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE item(id INT PRIMARY KEY, qty INT);
+CREATE TRIGGER chk_qty BEFORE INSERT ON item
+WHEN NEW.qty < 0
+BEGIN
+  SELECT RAISE(ABORT, 'negative qty blocked');
+END;
+""")
+try:
+    db.execute("INSERT INTO item VALUES (1, -5)")
+except sqlite3.IntegrityError as err:
+    print("Trigger blocked:", err)`,
+            expectedOutput: 'Trigger blocked: negative qty blocked',
+            whyItWorks: 'A `BEFORE` trigger can validate `NEW.qty` and call `RAISE(ABORT, ...)` to cancel invalid writes regardless of which client runs SQL.',
+          },
+          {
+            label: 'Real Mini-Scenario: Cursor Batch Fetch Pattern in Python/SQLite',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE t(v INT); INSERT INTO t VALUES (10),(20),(30);")
+cur = db.execute("SELECT v FROM t")
+first_two = cur.fetchmany(2)
+print("Fetched batch:", first_two, "| Remaining:", cur.fetchall())`,
+            expectedOutput: 'Fetched batch: [(10,), (20,)] | Remaining: [(30,)]',
+            whyItWorks: 'DB-API cursors mirror PL/SQL explicit cursors (`OPEN`/`FETCH`/`CLOSE`), streaming rows in bounded batches rather than loading everything at once.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'NEW / OLD (:NEW / :OLD)', meaning: 'Access post-change / pre-change column values inside Triggers' },
           { symbol: '%TYPE / %ROWCOUNT', meaning: 'PL/SQL column-type anchor & cursor row counter' },
-          { symbol: 'CHECK Constraint', meaning: 'Rejects any INSERT/UPDATE violating domain predicate' },
+          { symbol: 'BEFORE vs AFTER Trigger', meaning: 'BEFORE validates/modifies NEW; AFTER logs/propagates committed changes' },
         ],
-        rememberHook: 'Triggers fire automatically inside the DB engine (`AFTER INSERT` sees `NEW.col`) — zero app bypass possible!',
+        rememberHook: 'Triggers execute automatically inside the DB engine (`BEFORE` validates `NEW`; `AFTER` logs `OLD`/`NEW`) — zero app bypass possible!',
+        checkQuestion: 'Why use a `BEFORE` trigger vs an `AFTER` trigger, and what do `OLD` and `NEW` refer to on `INSERT`, `UPDATE`, and `DELETE`? Ready for Topic 4?',
       },
       {
         title: '4. Query Processing Lifecycle & Hard vs Soft Parse',
+        subtopics: [
+          'Syntax & Semantic Checks',
+          'Shared Pool Plan Caching',
+          'Soft Parse (Cache Hit) vs Hard Parse (Cache Miss)',
+          'Cost-Based Optimizer (Stats & Join Order)',
+          'Row Source Generation & Execution',
+        ],
         analogy:
           'Reusing parameterized `WHERE id = ?` plans from the **Shared Pool** is like reading a cached GPS route (**Soft Parse**); building string-concatenated SQL forces full CPU re-routing (**Hard Parse**)!',
         explanation:
-          'Every SQL statement travels through: (1) **Syntax Check** -> (2) **Semantic Check** (tables/columns/permissions exist) -> (3) **Shared Pool Lookup** (match hash? **Soft Parse**! Cache miss -> **Hard Parse**) -> (4) **Optimizer** (picks cheapest index/join plan using table statistics) -> (5) **Row Source Generation** -> (6) **Execution Engine**.',
+          'Every SQL query travels through a six-stage pipeline inside the engine. First comes the **Syntax Check** (valid SQL grammar), followed by the **Semantic Check** (tables, columns, and user privileges exist). Next, the engine hashes the SQL text to check the **Shared Pool**: a cache hit performs a fast **Soft Parse** reusing the compiled execution plan, whereas a cache miss triggers an expensive **Hard Parse**. During a Hard Parse, the **Cost-Based Optimizer** uses table statistics and histograms to choose between index scans vs full table scans and pick join order, hands the winning plan to **Row Source Generation**, and finally runs it in the **Execution Engine**. Parameterized bind variables (`?`) both maximize Soft Parses and block SQL Injection!',
         snippet: `# Parameterized queries maximize Soft Parses AND block SQL Injection:
 sql_template = "SELECT * FROM orders WHERE cust = ?"
 print("Cached plan key:", sql_template)`,
+        examples: [
+          {
+            label: 'Normal: Parameterized Binding Reuses One Plan Template',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE ord(id INT, cust TEXT); INSERT INTO ord VALUES (1,'Asha'),(2,'Ben');")
+sql = "SELECT id FROM ord WHERE cust = ?"
+print(db.execute(sql, ("Asha",)).fetchone(), db.execute(sql, ("Ben",)).fetchone())`,
+            expectedOutput: '(1,) (2,)',
+            whyItWorks: 'Both queries share the exact same `sql` string with `?` bind parameters, maximizing plan cache reuse (**Soft Parse**).',
+          },
+          {
+            label: 'Edge/Trap: String Formatting Causes Hard Parses & SQL Injection',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE usr(name TEXT, role TEXT); INSERT INTO usr VALUES ('Asha','user'),('Root','admin');")
+evil = "' OR '1'='1"
+# Unsafe f-string alters query structure AND defeats plan caching:
+bad = db.execute(f"SELECT name FROM usr WHERE name = '{evil}'").fetchall()
+safe = db.execute("SELECT name FROM usr WHERE name = ?", (evil,)).fetchall()
+print("Injected:", bad, "| Parameterized:", safe)`,
+            expectedOutput: "Injected: [('Asha',), ('Root',)] | Parameterized: []",
+            whyItWorks: 'Parameter binding treats `evil` strictly as literal data after parsing, neutralizing SQL injection while keeping one cacheable SQL plan.',
+          },
+          {
+            label: 'Real Mini-Scenario: Inspecting Optimizer Plan Choice via EXPLAIN QUERY PLAN',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("CREATE TABLE item(id INT PRIMARY KEY, tag TEXT); CREATE INDEX idx_tag ON item(tag);")
+plan = db.execute("EXPLAIN QUERY PLAN SELECT id FROM item WHERE tag = 'sale'").fetchall()
+print(plan[0][-1])`,
+            expectedOutput: 'SEARCH item USING INDEX idx_tag (tag=?)',
+            whyItWorks: 'The Optimizer chose `SEARCH ... USING INDEX idx_tag` instead of `SCAN item`, avoiding a full table scan.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Soft Parse', meaning: 'Query text + binds hit cached execution plan in Shared Pool' },
-          { symbol: 'Hard Parse', meaning: 'Miss triggers full Optimizer cost search + plan generation' },
-          { symbol: 'Optimizer', meaning: 'Chooses index scan vs full table scan & join order' },
+          { symbol: 'Hard Parse', meaning: 'Cache miss triggers full Optimizer cost search + plan generation' },
+          { symbol: 'Optimizer', meaning: 'Uses table statistics to pick index vs full scan & join order' },
+          { symbol: 'WHERE col = ?', meaning: 'Bind placeholder enabling Soft Parses AND blocking SQL injection' },
         ],
-        rememberHook: 'Syntax -> Semantic -> Shared Pool (Soft vs Hard Parse) -> Optimizer -> Row Source Gen -> Execute.',
+        rememberHook: 'Syntax -> Semantic -> Shared Pool (Soft vs Hard Parse) -> Optimizer -> Row Source Gen -> Execute; always use `?` binds!',
+        checkQuestion: 'Why do string-concatenated SQL queries hurt both Shared Pool Soft Parse rates and security? Ready for Memory Trace & Lab 47?',
       },
     ],
     memoryHooks: [
@@ -836,10 +1511,17 @@ SELECT name FROM stu s WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.mentor_id 
     conceptSteps: [
       {
         title: '1. Anomalies, Functional Dependencies & Attribute Closure (X+)',
+        subtopics: [
+          'Insertion, Update & Deletion Anomalies',
+          'Functional Dependency X -> Y',
+          'Armstrong Axioms (Reflexivity, Augmentation, Transitivity)',
+          'Computing Attribute Closure X+',
+          'Finding Superkeys & Candidate Keys via X+',
+        ],
         analogy:
           'If a single table mixes `(StudentID, Name, DeptID, DeptHead)`, changing one `DeptHead` forces updating 500 student rows (**Update Anomaly**), and deleting the last student erases the department (**Deletion Anomaly**)!',
         explanation:
-          'Functional Dependency `DeptID -> DeptHead` says equal `DeptID` rows always share equal `DeptHead`. Using **Attribute Closure (`X+`)**, you start with `closure = set(X)` and loop over FDs `L -> R`: whenever `L.issubset(closure)`, add `R` into `closure` until nothing changes! `X` is a **Superkey** iff `closure == all_attributes`.',
+          'Unnormalized tables duplicate facts, causing **Insertion Anomalies** (cannot insert a new department without a student), **Update Anomalies** (partial edits leave contradictions), and **Deletion Anomalies** (deleting the last student wipes out department metadata). A **Functional Dependency `X -> Y`** means two rows sharing identical `X` values must also share identical `Y` values, governed by **Armstrong\'s Axioms** (Reflexivity, Augmentation, and Transitivity). To test whether `X` is a **Superkey** without guessing, compute its **Attribute Closure `X+`**: initialize `res = set(X)` and repeatedly add `RHS` whenever `LHS` is a subset of `res` until fixed. `X` is a Superkey iff `X+ == R` (all attributes), and a **Candidate Key** if no proper subset of `X` also closes to `R`.',
         snippet: `def attr_closure(X, fds):
     res = set(X)
     changed = True
@@ -852,36 +1534,144 @@ SELECT name FROM stu s WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.mentor_id 
     return res
 
 print(sorted(attr_closure("AB", [(set("AB"), set("C")), (set("C"), set("D"))])))`,
+        examples: [
+          {
+            label: 'Normal: Computing Transitive Attribute Closure X+',
+            code: `def closure(x, fds):
+    res = set(x)
+    while True:
+        added = [r for l, r in fds if l <= res and not r <= res]
+        if not added:
+            return sorted(res)
+        for r in added:
+            res |= r
+
+fds = [(set("A"), set("B")), (set("B"), set("CD"))]
+print("A+ =", closure("A", fds), "| Superkey for ABCD?", closure("A", fds) == list("ABCD"))`,
+            expectedOutput: "A+ = ['A', 'B', 'C', 'D'] | Superkey for ABCD? True",
+            whyItWorks: 'Starting from `{A}`, `A -> B` adds `B`, then `B -> CD` adds `C` and `D`, proving `A` alone determines the entire relation `ABCD`.',
+          },
+          {
+            label: 'Edge/Trap: Composite Candidate Key Where Neither Half Suffices',
+            code: `def closure(x, fds):
+    res = set(x)
+    while any(l <= res and not r <= res for l, r in fds):
+        for l, r in fds:
+            if l <= res:
+                res |= r
+    return res
+
+fds = [(set("AB"), set("C")), (set("C"), set("D")), (set("D"), set("A"))]
+for k in ["A", "B", "AB", "BC"]:
+    print(k, "-> Superkey?", closure(k, fds) == set("ABCD"))`,
+            expectedOutput: 'A -> Superkey? False\nB -> Superkey? False\nAB -> Superkey? True\nBC -> Superkey? True',
+            whyItWorks: '`B` never appears on the RHS of any FD, so `B` MUST appear in every Candidate Key (`AB`, `BC`, `BD` are all Candidate Keys!).',
+          },
+          {
+            label: 'Real Mini-Scenario: Finding All Minimal Candidate Keys Programmatically',
+            code: `from itertools import combinations
+
+attrs = "ABCD"
+fds = [(set("A"), set("B")), (set("B"), set("C"))]  # D not on RHS -> must be in every key!
+def cl(x):
+    r = set(x)
+    while any(a <= r and not b <= r for a, b in fds):
+        for a, b in fds:
+            if a <= r: r |= b
+    return r
+
+keys = []
+for sz in range(1, len(attrs) + 1):
+    for comb in combinations(attrs, sz):
+        s = set(comb)
+        if cl(s) == set(attrs) and not any(k <= s for k in keys):
+            keys.append(s)
+print("Candidate Keys:", ["".join(sorted(k)) for k in keys])`,
+            expectedOutput: "Candidate Keys: ['AD']",
+            whyItWorks: 'Testing subsets from smallest to largest and rejecting supersets of already-found keys finds every minimal Candidate Key cleanly.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'X -> Y', meaning: 'Two rows sharing X values MUST share Y values' },
           { symbol: 'X+ == R', meaning: 'Proves attribute set X is a Superkey of relation R' },
           { symbol: 'Armstrong Axioms', meaning: 'Reflexivity, Augmentation, Transitivity (+ Union/Decomposition)' },
         ],
-        rememberHook: 'To test whether $X$ is a Superkey, NEVER guess — compute $X^+$ and check `X+ == R`!',
+        rememberHook: 'To test whether `X` is a Superkey, NEVER guess — compute `X+` and check `X+ == R`!',
+        checkQuestion: 'Why must any attribute never appearing on the RHS of any FD belong to EVERY Candidate Key? Ready for Topic 2?',
       },
       {
         title: '2. The Normal Form Ladder: 1NF -> 2NF -> 3NF -> BCNF -> 4NF',
+        subtopics: [
+          '1NF (Atomic Cells, No Repeating Groups)',
+          '2NF (Ban Partial Key Dependencies)',
+          '3NF (Ban Transitive Non-Prime Dependencies)',
+          'BCNF (Every LHS Must Be a Superkey)',
+          '4NF (Eliminate Multivalued Dependencies X ->> Y)',
+        ],
         analogy:
           'Memory rhyme taught worldwide: **"The Key (1NF), The Whole Key (2NF), And Nothing But The Key (3NF/BCNF)!"**',
         explanation:
-          '**1NF**: every cell holds one atomic value. **2NF**: no *Partial* FD (`CandidateKey_part -> non_prime`). **3NF**: for every non-trivial FD `X -> A`, EITHER `X` is a Superkey OR `A` is a Prime attribute (part of some Candidate Key). **BCNF** removes the loophole: for EVERY non-trivial FD `X -> Y`, `X` MUST be a Superkey! (3NF is ALWAYS achievable preserving all FDs + Lossless Join; BCNF guarantees Lossless Join, though occasionally sacrifices preserving one FD.)',
+          'Each Normal Form tightens schema discipline step by step. **1NF** requires atomic cell values with no comma-separated lists or repeating groups. **2NF** bans **Partial Dependencies**, meaning no proper subset of a Candidate Key can determine a non-prime attribute (note: tables with single-column keys are automatically in 2NF!). **3NF** bans **Transitive Dependencies**: for every non-trivial FD `X -> A`, either `X` is a Superkey OR `A` is a **Prime** attribute (part of some Candidate Key). **BCNF** removes even that Prime-RHS loophole: for EVERY non-trivial FD `X -> Y`, `X` MUST be a Superkey! Finally, **4NF** removes independent **Multivalued Dependencies (`X ->> Y`)** (like storing `{Course, Hobby}` for a student in one cross-product table).',
         snippet: `# Check BCNF for every non-trivial FD (L -> R):
 # Violation iff (not R <= L) AND (closure(L) != All_Attrs)!
 # Check 3NF allows exception if every attribute in (R - L) is Prime!
 print("Every BCNF relation is automatically in 3NF -> 2NF -> 1NF!")`,
+        examples: [
+          {
+            label: 'Normal: Checking BCNF vs 3NF on Sample Functional Dependencies',
+            code: `def is_bcnf(all_attrs, fds, cl_fn):
+    for lhs, rhs in fds:
+        if not rhs.issubset(lhs) and cl_fn(lhs) != all_attrs:
+            return False, f"Violation: {''.join(sorted(lhs))} -> {''.join(sorted(rhs))}"
+    return True, "BCNF OK"
+
+cl = lambda x: set("ABC") if "AB" in "".join(sorted(x)) else set(x)
+print(is_bcnf(set("ABC"), [(set("AB"), set("C")), (set("C"), set("B"))], cl))`,
+            expectedOutput: "(False, 'Violation: C -> B')",
+            whyItWorks: 'Here Candidate Keys are `AB` and `AC` (so `B` is Prime -> 3NF holds!), yet `C -> B` fails BCNF because `C` is NOT a Superkey.',
+          },
+          {
+            label: 'Edge/Trap: Single-Column Candidate Key Auto-Satisfies 2NF, Fails 3NF',
+            code: `def check_3nf_single_pk(pk, fds):
+    # Single-attr PK has no proper non-empty subset -> always 2NF!
+    # Fails 3NF if non-key X -> non-prime Y:
+    return [f"{l}->{r}" for l, r in fds if l != pk and r != pk]
+
+print("3NF violations in Emp(ID, Dept, DeptHead):", check_3nf_single_pk("ID", [("ID", "Dept"), ("Dept", "DeptHead")]))`,
+            expectedOutput: "3NF violations in Emp(ID, Dept, DeptHead): ['Dept->DeptHead']",
+            whyItWorks: '`Emp` is already in 2NF because `{ID}` cannot have partial dependencies, yet `ID -> Dept -> DeptHead` violates 3NF (`Dept` is not a Superkey and `DeptHead` is non-prime).',
+          },
+          {
+            label: 'Real Mini-Scenario: Fixing 1NF Comma-List & 4NF Cross-Product',
+            code: `# Unnormalized 1NF violation: (Student=1, Skills="Py,SQL")
+raw = [(1, "Py,SQL"), (2, "SQL")]
+nf1 = [(sid, skill) for sid, s in raw for skill in s.split(",")]
+print("1NF atomic rows:", nf1)`,
+            expectedOutput: "1NF atomic rows: [(1, 'Py'), (1, 'SQL'), (2, 'SQL')]",
+            whyItWorks: 'Splitting `"Py,SQL"` into separate atomic rows brings the table into 1NF (and putting `(sid, skill)` alone avoids 4NF multivalued cross-products).',
+          },
+        ],
         symbolBreakdown: [
           { symbol: '2NF Ban', meaning: 'No Proper-Subset-of-Candidate-Key -> Non-Prime Attribute' },
           { symbol: '3NF Rule', meaning: 'L is Superkey OR (R - L) contains only Prime attributes' },
           { symbol: 'BCNF Rule', meaning: 'STRICT: L MUST be a Superkey for EVERY non-trivial L -> R' },
+          { symbol: '4NF Rule', meaning: 'Separates independent Multivalued Dependencies X ->> Y' },
         ],
-        rememberHook: 'BCNF check is 1 rule: for any `L -> R` (where `R ⊈ L`), is `L+ == R_all`? If NOT -> BCNF violation!',
+        rememberHook: 'BCNF check is 1 rule: for any `L -> R` (where `R` not subset of `L`), is `L+ == R_all`? If NOT -> BCNF violation!',
+        checkQuestion: 'Can a table be in 3NF yet fail BCNF, and why is a table with a single-attribute Candidate Key automatically in 2NF? Ready for Topic 3?',
       },
       {
         title: '3. Lossless Join & Dependency Preservation',
+        subtopics: [
+          'Spurious Tuples (Lossy Join Trap)',
+          'Lossless Join Test via (R1 ∩ R2)+',
+          'Dependency Preservation Meaning',
+          '3NF Synthesis vs BCNF Tradeoff',
+        ],
         analogy:
           'Chopping a table in half must guarantee you can glue the halves back with a **Natural Join** without inventing bogus phantom rows (**Lossless Join**)!',
         explanation:
-          'When decomposing `R` into `R1` and `R2`: the split is **Lossless** iff their intersection `R1 ∩ R2` is a **Superkey** of EITHER `R1` or `R2` (`(R1 ∩ R2 -> R1)` or `(R1 ∩ R2 -> R2)`). A decomposition is **Dependency-Preserving** if every original FD can be checked inside a single decomposed table without expensive cross-table joins!',
+          'Normalizing splits a big relation `R` into smaller tables `R1` and `R2`. A decomposition is a **Lossless Join** iff you can join `R1 ⋈ R2` back into the exact original rows of `R` without generating fake **spurious tuples**. The exact mathematical test: compute `(R1 ∩ R2)+` — the split is Lossless iff the shared attributes `R1 ∩ R2` form a **Superkey** of EITHER `R1` or `R2`! A decomposition is **Dependency-Preserving** if every original FD `L -> R` can be verified inside one single decomposed table without expensive cross-table joins. Every schema has a **3NF** decomposition that is BOTH Lossless and Dependency-Preserving, whereas **BCNF** always guarantees Lossless Join but may occasionally drop preservation of one cross-table FD.',
         snippet: `def is_lossless(r1, r2, fds):
     inter = set(r1) & set(r2)
     if not inter:
@@ -889,29 +1679,116 @@ print("Every BCNF relation is automatically in 3NF -> 2NF -> 1NF!")`,
     cl = attr_closure(inter, fds)
     return set(r1).issubset(cl) or set(r2).issubset(cl)
 print("Shared key -> Lossless!", is_lossless("ABC", "CD", [(set("C"), set("D"))]))`,
+        examples: [
+          {
+            label: 'Normal: Verifying Lossless Join via Shared Superkey',
+            code: `def closure(x, fds):
+    r = set(x)
+    while any(a <= r and not b <= r for a, b in fds):
+        for a, b in fds:
+            if a <= r: r |= b
+    return r
+
+fds = [(set("A"), set("B")), (set("B"), set("C"))]
+r1, r2 = set("AB"), set("BC")
+inter = r1 & r2  # {'B'}
+print("Inter:", inter, "| Lossless?", r1 <= closure(inter, fds) or r2 <= closure(inter, fds))`,
+            expectedOutput: "Inter: {'B'} | Lossless? True",
+            whyItWorks: '`R1 ∩ R2 = {B}`, and `B+ = {B, C}` covers `R2`, guaranteeing `R1 ⋈ R2` never produces spurious tuples.',
+          },
+          {
+            label: 'Edge/Trap: Lossy Split Creates Spurious Phantom Rows',
+            code: `orig = {(1, "AI", "Lab1"), (2, "AI", "Lab2")}
+r1 = {(id_, dept) for id_, dept, _ in orig}
+r2 = {(dept, lab) for _, dept, lab in orig}
+rejoined = {(id_, d, lab) for id_, d in r1 for d2, lab in r2 if d == d2}
+print("Orig count:", len(orig), "| Lossy rejoin count:", len(rejoined))`,
+            expectedOutput: 'Orig count: 2 | Lossy rejoin count: 4',
+            whyItWorks: 'Because `dept` (`"AI"`) is NOT a key of either `r1` or `r2`, joining on `dept` invents 2 bogus rows (`(1, AI, Lab2)` and `(2, AI, Lab1)`).',
+          },
+          {
+            label: 'Real Mini-Scenario: BCNF Lossless Split vs Lost Cross-Table FD',
+            code: `# Classic R(A, B, C) with AB -> C and C -> B
+# BCNF splits on C -> B into R1(C, B) and R2(A, C)
+r1, r2 = set("CB"), set("AC")
+print("Shared attr:", r1 & r2, "| R1 covers C->B?", {"C", "B"} <= r1)
+print("AB->C preserved inside one table?", {"A", "B", "C"} <= r1 or {"A", "B", "C"} <= r2)`,
+            expectedOutput: "Shared attr: {'C'} | R1 covers C->B? True\nAB->C preserved inside one table? False",
+            whyItWorks: '`{C}` is a key of `R1(C, B)` so the BCNF split is Lossless, yet `AB -> C` spans both tables and is no longer preserved in a single table.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Lossless Join Test', meaning: '`(R1 ∩ R2)+` must cover `R1` OR `R2`!' },
           { symbol: '3NF Synthesis', meaning: 'Always achieves BOTH Lossless Join + Dependency Preservation' },
           { symbol: 'BCNF Decomposition', meaning: 'Always Lossless, removes ALL FD redundancy, may drop 1 FD' },
         ],
-        rememberHook: 'Splitting `R` into `R1, R2` without sharing a key creates spurious rows (**Lossy Join**) on `R1 ⋈ R2`!',
+        rememberHook: 'Splitting `R` into `R1, R2` without `R1 ∩ R2` being a Superkey of one half creates bogus rows (**Lossy Join**)!',
+        checkQuestion: 'What exact condition on `R1 ∩ R2` guarantees a Lossless Join, and what tradeoff exists between 3NF and BCNF? Ready for Topic 4?',
       },
       {
         title: '4. Physical Indexes: Primary/Secondary, B+ Trees & Extendible Hashing',
+        subtopics: [
+          'Primary (Sparse) vs Secondary (Dense) Index',
+          'B-Tree vs B+ Tree Internal & Leaf Nodes',
+          'Linked Leaves for O(log_B N + K) Range Scans',
+          'Hash Index O(1) Equality vs Range Failure',
+          'Extendible Hashing (Global/Local Depth)',
+        ],
         analogy:
-          'Without an index, `WHERE id = 999` scans 10 million disk blocks (`O(N)`); a **B+ Tree** finds the block in 3–4 disk reads (`O(log_B N)`)!',
+          'Without an index, `WHERE id = 999` scans 10 million disk blocks (`O(N)`); a **B+ Tree** finds the block in 3 to 4 disk reads (`O(log_B N)`)!',
         explanation:
-          '**Primary Index** indexes the sorted key file (sparse — 1 entry per data block); **Secondary Index** indexes an unsorted column (MUST be dense — 1 entry per row!). **B+ Trees** dominate databases over classic B-Trees because internal nodes hold ONLY routing keys (no payload pointers -> huge fanout -> depth 3–4 holds hundreds of millions of rows!), and leaf nodes form a **linked list** for rapid `>=` / `BETWEEN` range scans. **Extendible Hashing** grows hash directories dynamically via prefix bits (`global_depth`).',
+          'Databases index disk pages to avoid full table scans. A **Primary Index** sits on a physically sorted key file and can be **sparse** (one pointer per disk block), whereas a **Secondary Index** indexes an unsorted column and MUST be **dense** (one pointer per row). **B+ Trees** outperform classic B-Trees in database engines because internal nodes store ONLY routing keys (no payload pointers!), maximizing branching factor (fanout) so 3 to 4 levels index hundreds of millions of rows; meanwhile, all record pointers live in the **linked leaf nodes**, enabling ultra-fast `BETWEEN a AND b` range scans. **Hash Indexes** and **Extendible Hashing** (which grows buckets dynamically via `global_depth` prefix bits) give `O(1)` exact-match lookups (`=`) but cannot answer range queries.',
         snippet: `# Why B+ Trees beat Hash Indexes for range queries:
 # Hash Index: O(1) for WHERE id = 50, FAILS on WHERE age BETWEEN 20 AND 30!
 # B+ Tree   : O(log_B N) seek to leaf 20, then walk linked leaf pointers to 30!
 print("Range query -> B+ Tree; Exact equality only -> Hash Index")`,
+        examples: [
+          {
+            label: 'Normal: B+ Tree Leaf Range Scan vs Binary Seek',
+            code: `from bisect import bisect_left
+
+# Simulated sorted B+ Tree leaf keys linked left-to-right:
+leaves = [10, 15, 22, 28, 35, 41, 50]
+idx = bisect_left(leaves, 20)
+range_hits = []
+while idx < len(leaves) and leaves[idx] <= 40:
+    range_hits.append(leaves[idx])
+    idx += 1
+print("BETWEEN 20 AND 40:", range_hits)`,
+            expectedOutput: 'BETWEEN 20 AND 40: [22, 28, 35]',
+            whyItWorks: 'Seeking down the tree locates the start key (`22`), then walking linked leaf pointers sequentially collects the entire range without re-traversing the tree.',
+          },
+          {
+            label: 'Edge/Trap: Sparse Index Only Works When File Is Sorted on Index Key',
+            code: `blocks = [[10, 14, 19], [20, 25, 29], [30, 33, 38]]
+sparse_idx = [(b[0], i) for i, b in enumerate(blocks)]  # 1 entry per block!
+target = 25
+blk = max(i for k, i in sparse_idx if k <= target)
+print("Sparse index entries:", len(sparse_idx), "| Found in block:", blk, target in blocks[blk])`,
+            expectedOutput: 'Sparse index entries: 3 | Found in block: 1 True',
+            whyItWorks: 'Because rows are physically sorted by key across blocks, storing just the first key per block (`sparse_idx`) locates `25` in block `1` — impossible on unsorted secondary columns.',
+          },
+          {
+            label: 'Real Mini-Scenario: Extendible Hashing Directory Prefix Lookup',
+            code: `global_depth = 2
+buckets = {"00": [4, 8], "01": [1], "10": [2, 6], "11": [3]}
+def lookup_bucket(key):
+    prefix = format(key, "04b")[-global_depth:]
+    return prefix, buckets[prefix]
+
+print("Key 6 ->", lookup_bucket(6))`,
+            expectedOutput: "Key 6 -> ('10', [2, 6])",
+            whyItWorks: 'Extendible Hashing routes keys using the last `global_depth` hash bits and doubles the directory only when a bucket with `local_depth == global_depth` overflows.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Sparse vs Dense Index', meaning: 'Sparse = 1 entry/block (sorted file only); Dense = 1 entry/record' },
           { symbol: 'B+ Tree Leaves', meaning: 'Store ALL keys + record pointers, linked sequentially for range scans' },
           { symbol: 'Hash Index', meaning: 'O(1) equality lookup; useless for BETWEEN / LIKE prefix% ranges' },
+          { symbol: 'Extendible Hashing', meaning: 'Dynamic hash directory using global_depth / local_depth bit prefixes' },
         ],
-        rememberHook: 'B+ Tree stores ALL data pointers in linked leaves (ideal for `BETWEEN`); Hash indexes only accelerate `=`!',
+        rememberHook: 'B+ Tree keeps ONLY keys in internal nodes (high fanout!) and links ALL data pointers in leaves (`BETWEEN`); Hash indexes only accelerate `=`!',
+        checkQuestion: 'Why do B+ Trees have shallower depth than B-Trees of the same order, and why must a Secondary Index be dense rather than sparse? Ready for Memory Trace & Lab 48?',
       },
     ],
     memoryHooks: [
@@ -1096,10 +1973,17 @@ print("bcnf_violations=" + (",".join(violations) if violations else "NONE"))
     conceptSteps: [
       {
         title: '1. Storage Hierarchy, RAID 0–6 & Slotted Page Layout',
+        subtopics: [
+          'RAID 0 (Striping, Zero Redundancy)',
+          'RAID 1 (Mirroring) vs RAID 5 (Single Parity)',
+          'RAID 6 (Dual P+Q Parity)',
+          'Slotted Page Layout (Offsets + End-Grown Tuples)',
+          'Buffer Manager Pin Count & Dirty Flag',
+        ],
         analogy:
           'Think of a **Slotted Page** like a two-way bus: Slot metadata headers grow **forward** from the top while variable-length records grow **backward** from the bottom — letting records move internally without breaking external `RID` `(page_id, slot_num)` pointers!',
         explanation:
-          'Disk redundancy uses **RAID**: **0** (striping, zero fault tolerance), **1** (100% mirror, fastest read safety), **5** (block striping + distributed parity, tolerates 1 failed drive), **6** (P+Q dual parity, tolerates 2 simultaneous drive failures). Inside 4KB/8KB disk blocks, Buffer Manager tracks Dirty Pages & Pin Counts (`pin_count > 0` blocks eviction!).',
+          'At the storage layer, **RAID** balances speed against fault tolerance: **RAID 0** stripes blocks across drives for speed with zero redundancy; **RAID 1** mirrors 100% of data (`50%` usable capacity); **RAID 5** distributes single parity across `N` drives (`(N - 1) / N` usable, survives 1 disk failure); and **RAID 6** uses dual P+Q parity (`(N - 2) / N` usable, survives 2 simultaneous failures). Inside 4KB/8KB disk pages, **Slotted Pages** store fixed slot offsets at the front and grow variable-length records backward from the end so compactions keep external `(page_id, slot_num)` IDs stable. Above disk, the **Buffer Manager** caches pages in RAM frames tracking `pin_count` (never evict while `pin_count > 0`) and `dirty` flags.',
         snippet: `raid = {
     "RAID 0": "Fast striping, 0 fault tolerance",
     "RAID 1": "Mirroring (50% capacity, 1+ disk safe)",
@@ -1107,67 +1991,256 @@ print("bcnf_violations=" + (",".join(violations) if violations else "NONE"))
     "RAID 6": "Striped + dual parity (2 simultaneous disk fails safe)",
 }
 print(raid["RAID 6"])`,
+        examples: [
+          {
+            label: 'Normal: Comparing Usable Capacity Across RAID Levels (4 x 2TB Disks)',
+            code: `n, tb = 4, 2
+usable = {
+    "RAID 0": n * tb,
+    "RAID 1": (n // 2) * tb,
+    "RAID 5": (n - 1) * tb,
+    "RAID 6": (n - 2) * tb,
+}
+print("Usable TB:", usable)`,
+            expectedOutput: "Usable TB: {'RAID 0': 8, 'RAID 1': 4, 'RAID 5': 6, 'RAID 6': 4}",
+            whyItWorks: 'With 4 drives, RAID 5 sacrifices 1 drive of space for single parity, while RAID 6 sacrifices 2 drives for dual-failure tolerance.',
+          },
+          {
+            label: 'Edge/Trap: Buffer Frame Eviction Blocked When pin_count > 0',
+            code: `frames = [
+    {"page": 10, "pin": 2, "dirty": True},
+    {"page": 11, "pin": 0, "dirty": True},
+]
+evictable = [f["page"] for f in frames if f["pin"] == 0]
+print("Can evict:", evictable)`,
+            expectedOutput: 'Can evict: [11]',
+            whyItWorks: 'Page `10` is actively pinned by 2 queries (`pin == 2`), so the Buffer Manager MUST choose an unpinned page (`pin == 0`, flushing first if `dirty`).',
+          },
+          {
+            label: 'Real Mini-Scenario: Slotted Page Compaction Preserving Stable RIDs',
+            code: `page_size = 100
+slots = {0: (80, 20), 1: None, 2: (40, 20)}  # Slot 1 deleted -> 20B hole!
+# Compact slot 2 to offset 60; external RID (page=5, slot=2) stays unchanged!
+slots[2] = (60, 20)
+print("Stable slot 2 offset:", slots[2], "| Free top space:", 60)`,
+            expectedOutput: 'Stable slot 2 offset: (60, 20) | Free top space: 60',
+            whyItWorks: 'Indexes point to `(page_id, slot_num)`, so moving bytes inside the page only updates slot 2\'s internal offset without updating any B+ tree!',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Slotted Page', meaning: 'Offsets grow down, variable tuples grow up (stable Row IDs!)' },
           { symbol: 'RAID 1 vs 5 vs 6', meaning: 'Mirror (50%) vs 1-parity (N-1)/N vs 2-parity (N-2)/N' },
-          { symbol: 'Buffer Manager', meaning: 'Caches disk pages in RAM frames via pin/dirty flags' },
+          { symbol: 'Buffer Manager', meaning: 'Caches disk pages in RAM frames via pin_count and dirty flags' },
         ],
-        rememberHook: 'RAID 0 = 0 redundancy; RAID 1 = Mirror; RAID 5 = 1 failure; RAID 6 = 2 simultaneous failures!',
+        rememberHook: 'RAID 0 = 0 redundancy; RAID 1 = Mirror; RAID 5 = 1 failure; RAID 6 = 2 simultaneous failures; never evict `pin_count > 0`!',
+        checkQuestion: 'How does a Slotted Page compact deleted records without breaking B+ Tree indexes, and why does RAID 6 survive two simultaneous drive failures? Ready for Topic 2?',
       },
       {
         title: '2. ACID, Anomalies & Precedence Graph (Conflict Serializability)',
+        subtopics: [
+          'ACID Properties & Transaction States',
+          'Dirty Read, Lost Update, Unrepeatable & Phantom Read',
+          'Conflict Rule (Same Item, Diff TX, >=1 Write)',
+          'Precedence Graph Cycle Check',
+        ],
         analogy:
           'If Transaction `T1` writes `X` before `T2` reads `X` (`T1 -> T2`), AND `T2` writes `Y` before `T1` reads `Y` (`T2 -> T1`), they form an impossible time-loop cycle (`T1 <-> T2`) — NOT Conflict Serializable!',
         explanation:
-          'Transaction states flow: `Active -> Partially Committed -> Committed` (or `Failed -> Aborted`). Uncontrolled interleaving causes **Dirty Read** (`W1(X)` before `T1` aborts, read by `T2`), **Lost Update**, **Unrepeatable Read**, and **Phantom Read**. To verify **Conflict Serializability**, scan pairs `(op_i, op_j)` with `i < j`: if `tx_i != tx_j`, same item `X`, and `W` in `{op_i, op_j}`, add edge `tx_i -> tx_j`. **Acyclic Precedence Graph <=> Conflict Serializable!**',
+          '**ACID** stands for **Atomicity** (all-or-nothing), **Consistency** (valid invariants), **Isolation** (concurrent execution looks serial), and **Durability** (committed changes survive crashes). Weak isolation permits **Dirty Reads** (reading uncommitted writes that later abort), **Lost Updates**, **Unrepeatable Reads** (same row changes mid-transaction), and **Phantom Reads** (new matching rows appear on re-query). To check **Conflict Serializability**, scan pairs `(op_i, op_j)` with `i < j`: two operations from different transactions on the **same item `X`** conflict iff **at least one is a Write (`W`)** — `R-R` never conflicts! Draw directed edge `Ti -> Tj` for every conflict; a schedule is Conflict Serializable iff its **Precedence Graph is ACYCLIC**.',
         snippet: `# Conflict Matrix between T_i (earlier) and T_j (later) on SAME item X:
 # R_i(X), R_j(X) -> NO conflict (reads commute!)
 # R_i(X), W_j(X) -> Conflict (T_i -> T_j)
 # W_i(X), R_j(X) -> Conflict (T_i -> T_j)
 # W_i(X), W_j(X) -> Conflict (T_i -> T_j)
 print("Only Read-Read never conflicts!")`,
+        examples: [
+          {
+            label: 'Normal: Building Precedence Graph Edges from a Schedule',
+            code: `sched = [("T1", "R", "X"), ("T2", "W", "X"), ("T2", "R", "Y"), ("T1", "R", "Y")]
+edges = set()
+for i in range(len(sched)):
+    for j in range(i + 1, len(sched)):
+        t1, o1, item1 = sched[i]
+        t2, o2, item2 = sched[j]
+        if t1 != t2 and item1 == item2 and ("W" in (o1, o2)):
+            edges.add((t1, t2))
+print("Conflict edges:", sorted(edges))`,
+            expectedOutput: "Conflict edges: [('T1', 'T2')]",
+            whyItWorks: '`R1(Y)` and `R2(Y)` do NOT conflict, leaving only `T1 -> T2` (`R1(X)` before `W2(X)`) — acyclic, so equivalent to serial `T1 -> T2`!',
+          },
+          {
+            label: 'Edge/Trap: Cycle Means NOT Conflict Serializable',
+            code: `sched = [("T1", "R", "X"), ("T2", "W", "X"), ("T2", "W", "Y"), ("T1", "R", "Y")]
+edges = {
+    (sched[i][0], sched[j][0])
+    for i in range(len(sched)) for j in range(i + 1, len(sched))
+    if sched[i][0] != sched[j][0] and sched[i][2] == sched[j][2] and "W" in (sched[i][1], sched[j][1])
+}
+has_cycle = any((b, a) in edges for a, b in edges)
+print("Edges:", sorted(edges), "| Cycle?", has_cycle)`,
+            expectedOutput: "Edges: [('T1', 'T2'), ('T2', 'T1')] | Cycle? True",
+            whyItWorks: '`T1 -> T2` on `X` plus `T2 -> T1` on `Y` forms a 2-node cycle, proving no serial order has identical conflict ordering.',
+          },
+          {
+            label: 'Real Mini-Scenario: Atomic SQLite Transaction Rollback on Error',
+            code: `import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE bank(id INT PRIMARY KEY, bal INT CHECK(bal >= 0))")
+db.execute("INSERT INTO bank VALUES (1, 100), (2, 100)")
+try:
+    with db:
+        db.execute("UPDATE bank SET bal = bal + 150 WHERE id = 2")
+        db.execute("UPDATE bank SET bal = bal - 150 WHERE id = 1")  # Fails CHECK!
+except sqlite3.IntegrityError:
+    pass
+print("Balances unchanged:", db.execute("SELECT * FROM bank").fetchall())`,
+            expectedOutput: 'Balances unchanged: [(1, 100), (2, 100)]',
+            whyItWorks: '`with db:` wraps both updates in an atomic transaction; when the second fails `CHECK(bal >= 0)`, SQLite rolls back the first automatically.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Dirty Read', meaning: 'Reading uncommitted data written by a transaction that later rolls back' },
           { symbol: 'Precedence Graph', meaning: 'Directed graph of conflicting order edges Ti -> Tj' },
           { symbol: 'Acyclic <=> Serializable', meaning: 'Topological sort exists giving an equivalent serial run order' },
         ],
         rememberHook: 'Two ops on same item by different TX conflict iff **at least one is `W`**; **cycle = NOT Conflict Serializable**!',
+        checkQuestion: 'Why do `R1(X)` and `R2(X)` never add an edge to a Precedence Graph, and what does a cycle prove? Ready for Topic 3?',
       },
       {
         title: '3. Locking (Strict 2PL), Deadlock Prevention & MVCC',
+        subtopics: [
+          'Two-Phase Locking (Growing vs Shrinking)',
+          'Strict 2PL & Cascadeless Schedules',
+          'Deadlock Prevention (Wait-Die vs Wound-Wait)',
+          'Multiple Granularity (IS, IX, SIX)',
+          'MVCC / Snapshot Isolation (Readers != Writers)',
+        ],
         analogy:
           'Strict **2PL** never drops ANY write lock until `COMMIT` — stopping dirty reads cold! And **Wait-Die** makes young transactions abort (`Die`) rather than block older ones, guaranteeing zero deadlocks!',
         explanation:
-          '**Two-Phase Locking (2PL)** separates *Growing* (acquire only) and *Shrinking* (release only) phases; **Strict 2PL** holds all exclusive (`X`) locks until commit (ensuring **Cascadeless** schedules). Deadlocks use **Wait-Die** (older waits, younger dies/restarts), **Wound-Wait** (older preempts/wounds younger, younger waits), or **Wait-For Graph** cycle detection. Modern DBs (PostgreSQL/InnoDB) also pair **MVCC / Snapshot Isolation**: readers read a consistent snapshot timestamp WITHOUT blocking writers!',
+          '**Two-Phase Locking (2PL)** guarantees conflict serializability by splitting every transaction into a **Growing Phase** (acquire locks only) and a **Shrinking Phase** (release locks only). **Strict 2PL** goes further by holding all exclusive (`X`) write locks until `COMMIT` or `ABORT`, preventing dirty reads and **cascading aborts**. To prevent deadlocks without cycle detection, **Wait-Die** (non-preemptive: older waits, younger aborts/`Dies` keeping its original timestamp) and **Wound-Wait** (preemptive: older aborts/`Wounds` younger, younger waits) impose a strict timestamp direction. Hierarchical locking uses intention locks (`IS`, `IX`, `SIX`). Modern engines like PostgreSQL and MySQL InnoDB also use **MVCC (Multi-Version Concurrency Control)** / **Snapshot Isolation**: writers create new row versions so readers read a consistent snapshot without ever blocking writers!',
         snippet: `# Wait-Die vs Wound-Wait (let T_old have smaller Timestamp, e.g. TS(1) < TS(5)):
-#Wait-Die (Non-preemptive):
+# Wait-Die (Non-preemptive):
 #   Old requests lock held by Young -> Old WAITS
 #   Young requests lock held by Old -> Young DIES (aborts + keeps same TS!)
-#Wound-Wait (Preemptive):
+# Wound-Wait (Preemptive):
 #   Old requests lock held by Young -> Young is WOUNDED (aborted!)
 print("Both guarantee zero Deadlock cycles via Timestamp ordering!")`,
+        examples: [
+          {
+            label: 'Normal: Simulating Wait-Die vs Wound-Wait Decisions',
+            code: `def resolve_lock(req_ts, holder_ts, mode):
+    req_is_older = req_ts < holder_ts
+    if mode == "wait-die":
+        return "WAIT" if req_is_older else "DIE (abort requester)"
+    return "WOUND (abort holder)" if req_is_older else "WAIT"
+
+print("Old asks Young (wait-die):", resolve_lock(1, 5, "wait-die"))
+print("Old asks Young (wound-wait):", resolve_lock(1, 5, "wound-wait"))`,
+            expectedOutput: 'Old asks Young (wait-die): WAIT\nOld asks Young (wound-wait): WOUND (abort holder)',
+            whyItWorks: 'Wait-Die only lets older transactions wait (`req_ts < holder_ts`), whereas Wound-Wait lets older transactions preempt younger holders.',
+          },
+          {
+            label: 'Edge/Trap: Wait-For Graph Deadlock Cycle Detection',
+            code: `# T1 waits for T2; T2 waits for T1 -> Deadlock!
+waits_for = {"T1": {"T2"}, "T2": {"T1"}}
+deadlock = any(b in waits_for and a in waits_for[b] for a, bs in waits_for.items() for b in bs)
+print("Deadlock detected:", deadlock)`,
+            expectedOutput: 'Deadlock detected: True',
+            whyItWorks: 'Even under Strict 2PL, two transactions requesting locks in opposite orders (`A then B` vs `B then A`) form a cycle in the Wait-For Graph.',
+          },
+          {
+            label: 'Real Mini-Scenario: MVCC Snapshot Versioning (Readers Never Block)',
+            code: `versions = [(1, 100), (5, 250)]  # (commit_ts, balance)
+def read_snapshot(snap_ts):
+    valid = [val for ts, val in versions if ts <= snap_ts]
+    return valid[-1]
+
+print("Reader @ TS=3:", read_snapshot(3), "| Reader @ TS=6:", read_snapshot(6))`,
+            expectedOutput: 'Reader @ TS=3: 100 | Reader @ TS=6: 250',
+            whyItWorks: 'Under MVCC, a reader starting at `TS=3` sees the committed `100` version even while a writer commits `250` at `TS=5`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'Strict 2PL', meaning: 'Holds Exclusive locks until Commit/Abort -> prevents cascading aborts' },
-          { symbol: 'Multiple Granularity', meaning: 'Intention locks (IS, IX, SIX) lock hierarchy top-down cleanly' },
+          { symbol: 'Wait-Die / Wound-Wait', meaning: 'Timestamp-ordered deadlock prevention (young keeps TS on restart!)' },
+          { symbol: 'IS / IX / SIX', meaning: 'Intention locks for fast Multiple Granularity (DB -> Table -> Row)' },
           { symbol: 'MVCC / Snapshot', meaning: 'Writers keep version chains so readers never block writers' },
         ],
-        rememberHook: 'Strict 2PL holds X-locks to Commit; **Wait-Die**: Old waits, Young dies; **MVCC**: Readers don\'t block writers!',
+        rememberHook: 'Strict 2PL holds X-locks to Commit; **Wait-Die**: Old waits, Young dies; **Wound-Wait**: Old wounds Young; **MVCC**: Readers never block writers!',
+        checkQuestion: 'Why must a restarted transaction in Wait-Die keep its ORIGINAL timestamp instead of getting a fresh one, and how does MVCC keep readers unblocked? Ready for Topic 4?',
       },
       {
         title: '4. WAL, ARIES 3-Pass Recovery & NoSQL Families',
+        subtopics: [
+          'Steal / No-Force Buffer Policy',
+          'Write-Ahead Logging (WAL) Rule',
+          'ARIES Phase 1: Analysis (Checkpoint + DPT)',
+          'ARIES Phase 2: Redo (PageLSN) & Phase 3: Undo (CLRs)',
+          '4 NoSQL Families (KV, Column, Document, Graph)',
+        ],
         analogy:
           '**Write-Ahead Logging (WAL)** writes edits into a sequential crash-proof diary **BEFORE** overwriting actual DB pages on disk — so even if power dies mid-update, **ARIES** knows exactly what to **Redo** and what to **Undo**!',
         explanation:
-          'In **Steal / No-Force** buffer policy (fast! Dirty pages can flush before commit, and committed pages need not flush immediately), **ARIES** runs 3 phases after crash: (1) **Analysis** scans forward from last **Checkpoint** to rebuild active TXs & Dirty Page Table (`RecLSN`); (2) **Redo** repeats history forward from earliest `RecLSN` unless `PageLSN >= log.LSN`; (3) **Undo** rolls back uncommitted losers backwards logging **CLRs** (Compensation Log Records). Beyond relational DBs, **NoSQL** splits into 4 families: **Key-Value** (Redis, DynamoDB), **Column-Family** (Cassandra, HBase), **Document** (MongoDB), and **Graph** (Neo4j).',
-        snippet: `aries_phases = ["1. Analysis (find losers + DPT)", "2. Redo (repeat history via PageLSN)", "3. Undo (rollback losers + log CLRs)"]
+          'High-speed databases use a **Steal / No-Force** buffer policy: dirty uncommitted pages may be written to disk (`Steal`), and committed pages don\'t have to flush to disk immediately (`No-Force`) as long as the **WAL** log record hits disk first! After a crash, **ARIES** recovers in three exact passes. First, **Analysis** scans forward from the last Checkpoint to rebuild the Active Transaction Table and Dirty Page Table (`RecLSN`). Second, **Redo** repeats history forward from the smallest `RecLSN`, skipping any page whose `PageLSN >= log.LSN` (idempotent!). Third, **Undo** rolls back active uncommitted loser transactions backward, writing **CLRs** (Compensation Log Records) so even a crash during recovery never repeats undo work. Beyond SQL, **NoSQL** scales horizontally via **Key-Value** (`Redis`), **Column-Family** (`Cassandra`), **Document** (`MongoDB`), and **Graph** (`Neo4j`).',
+        snippet: `aries_phases = ["Analysis (find losers + DPT)", "Redo (repeat history via PageLSN)", "Undo (rollback losers + log CLRs)"]
 nosql_map = {"Key-Value": "Redis", "Column": "Cassandra", "Document": "MongoDB", "Graph": "Neo4j"}
 print(aries_phases[0], "| Graph DB:", nosql_map["Graph"])`,
+        examples: [
+          {
+            label: 'Normal: Choosing Between the 4 NoSQL Data Models',
+            code: `def pick_nosql(workload):
+    return {
+        "session_cache": "Key-Value (Redis)",
+        "time_series_wide": "Column-Family (Cassandra)",
+        "nested_json_catalog": "Document (MongoDB)",
+        "social_shortest_path": "Graph (Neo4j)",
+    }[workload]
+
+print(pick_nosql("nested_json_catalog"), "|", pick_nosql("social_shortest_path"))`,
+            expectedOutput: 'Document (MongoDB) | Graph (Neo4j)',
+            whyItWorks: 'Document stores index flexible JSON schemas naturally, whereas Graph stores traverse multi-hop relationships in `O(degree)` without joins.',
+          },
+          {
+            label: 'Edge/Trap: ARIES Redo Idempotency Check (PageLSN >= log.LSN)',
+            code: `page_lsn = 50
+log_records = [(40, "SET x=1"), (50, "SET x=2"), (60, "SET x=3")]
+reapplied = [lsn for lsn, _ in log_records if page_lsn < lsn]
+print("Skipped <=50, Reapplied:", reapplied)`,
+            expectedOutput: 'Skipped <=50, Reapplied: [60]',
+            whyItWorks: 'Because `PageLSN == 50` proves logs `40` and `50` already reached the disk page before the crash, Redo only reapplies `LSN 60`.',
+          },
+          {
+            label: 'Real Mini-Scenario: Mini ARIES 3-Pass Crash Recovery Simulation',
+            code: `logs = [
+    (1, "T1", "W", "A", 10, 20),
+    (2, "T2", "W", "B", 50, 99),
+    (3, "T1", "COMMIT", None, None, None),
+]
+# Analysis: T1 committed, T2 is an active loser!
+# Redo: apply all writes -> A=20, B=99
+state = {"A": 10, "B": 50}
+losers = {"T1", "T2"}
+for _, tx, op, k, old, new in logs:
+    if op == "W": state[k] = new
+    elif op == "COMMIT": losers.discard(tx)
+# Undo losers backwards:
+for _, tx, op, k, old, new in reversed(logs):
+    if tx in losers and op == "W": state[k] = old
+print("Recovered:", state, "| Undone TXs:", sorted(losers))`,
+            expectedOutput: "Recovered: {'A': 20, 'B': 50} | Undone TXs: ['T2']",
+            whyItWorks: 'Analysis identifies `T2` as uncommitted, Redo repeats all logged writes (`A=20, B=99`), and Undo reverses `T2` back to `B=50` while keeping committed `T1`.',
+          },
+        ],
         symbolBreakdown: [
           { symbol: 'WAL (Write-Ahead Log)', meaning: 'Must flush undo/redo log records to disk BEFORE dirty data page writes' },
           { symbol: 'ARIES Analysis/Redo/Undo', meaning: 'Reconstructs state -> replays history idempotently -> rolls back uncommitted' },
+          { symbol: 'CLR', meaning: 'Compensation Log Record written during Undo so recovery is crash-safe' },
           { symbol: '4 NoSQL Models', meaning: 'Key-Value (Redis), Column (Cassandra), Document (MongoDB), Graph (Neo4j)' },
         ],
-        rememberHook: 'WAL = Log to disk BEFORE Data page! ARIES = **Analysis -> Redo -> Undo** (exact order!).',
+        rememberHook: 'WAL = Log to disk BEFORE Data page! ARIES = **Analysis -> Redo -> Undo** (exact order!); `PageLSN >= log.LSN` skips Redo.',
+        checkQuestion: 'Why does ARIES Redo repeat history even for loser transactions before Undo rolls them back, and when do you pick Graph vs Document NoSQL? Ready for Memory Trace & Lab 49?',
       },
     ],
     memoryHooks: [
