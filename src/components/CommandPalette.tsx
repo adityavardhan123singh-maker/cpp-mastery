@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import { PHASE1_LESSONS } from '../data/lessons';
 import { GLOSSARY_TERMS } from '../data/glossaryTerms';
 import { INTERVIEW_QA_BY_CHAPTER } from '../data/interviewQuestions';
+import { RichText } from './RichText';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -218,8 +219,12 @@ export function CommandPalette({
                       <span>{item.chapterTitle} · {item.tag}</span>
                       <span className="text-[10px] text-[#00A3B8]">Go to Chapter →</span>
                     </div>
-                    <div className="mt-0.5 font-semibold">{item.q}</div>
-                    <div className="mt-0.5 text-[11px] opacity-75">{item.a}</div>
+                    <div className="mt-0.5 font-semibold">
+                      <RichText text={item.q} isDark={isDark} enableGlossary={false} />
+                    </div>
+                    <div className="mt-0.5 text-[11px] opacity-75">
+                      <RichText text={item.a} isDark={isDark} enableGlossary={false} />
+                    </div>
                   </button>
                 ))}
               </div>

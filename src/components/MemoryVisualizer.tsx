@@ -11,6 +11,7 @@ import {
 import type { MemoryRegion, MemoryStep } from '../types/curriculum';
 import { runPythonTrace } from '../engine/pythonRunner';
 import { runCppInBrowser } from '../engine/cppCompiler';
+import { RichText } from './RichText';
 
 interface MemoryVisualizerProps {
   steps: MemoryStep[];
@@ -281,7 +282,9 @@ export function MemoryVisualizer({
         {current.codeExcerpt}
       </pre>
 
-      <p className="mb-3 text-sm font-medium leading-relaxed">{current.caption}</p>
+      <div className="mb-3 text-sm font-medium leading-relaxed">
+        <RichText text={current.caption} isDark={isDark} enableGlossary={false} />
+      </div>
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         {current.cells.map((cell, idx) => {
@@ -310,7 +313,9 @@ export function MemoryVisualizer({
                 )}
               </div>
               {cell.note && !hiddenValue && (
-                <p className="mt-1.5 text-[11px] opacity-85">{cell.note}</p>
+                <div className="mt-1.5 text-[11px] opacity-85">
+                  <RichText text={cell.note} isDark={isDark} enableGlossary={false} />
+                </div>
               )}
             </div>
           );
